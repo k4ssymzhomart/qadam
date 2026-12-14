@@ -1,0 +1,16 @@
+# planning pack and docs stay untouched (P1 §1)
+*.md
+docs/
+prompts/
+brand/
+assets/
+supabase/
+# generated or vendored
+pnpm-lock.yaml
+public/
+.next/
+src/lib/supabase/types.ts
+test-results/
+playwright-report/
+# planning-pack script: keep its diff minimal (only P1 platform fixes)
+scripts/rls-smoke.ts

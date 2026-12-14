@@ -3,13 +3,45 @@
 !.env.example
 .secrets/
 
-# dependencies and build output
-node_modules/
-.next/
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# testing
+/coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
 
 # Supabase CLI local state
 supabase/.temp/
 supabase/.branches/
 
-# OS
+# postinstall copy of the zxing WASM (docs/03 §3.4)
+/public/vendor/
+
+# misc
 .DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
