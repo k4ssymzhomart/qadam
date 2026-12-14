@@ -13,7 +13,11 @@ export function PortalViewed() {
       sessionStorage.setItem(PORTAL_VIEWED_KEY, '1')
       const stored = localStorage.getItem(PORTAL_ROLE_KEY)
       const segment = stored === 'teacher' || stored === 'committee' ? stored : 'student'
-      void trackClientEvent('portal_viewed', { segment }, window.matchMedia?.('(display-mode: standalone)').matches ?? false)
+      void trackClientEvent(
+        'portal_viewed',
+        { segment },
+        window.matchMedia?.('(display-mode: standalone)').matches ?? false,
+      )
     } catch {
       /* storage blocked: skip */
     }

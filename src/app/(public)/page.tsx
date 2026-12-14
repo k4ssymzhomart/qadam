@@ -1,0 +1,58 @@
+import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
+import { LanguageSwitcher } from '@/components/shell/language-switcher'
+import { PublicShell } from '@/components/shell/public-shell'
+import { SplitLayout } from '@/components/shell/split-layout'
+import { HeroBlock } from '@/components/ui/hero-block'
+import { Logo } from '@/components/ui/logo'
+import { Notice } from '@/components/ui/notice'
+import { PortalViewed } from '@/features/analytics/components/portal-viewed'
+import { AuthPanel } from '@/features/auth/components/auth-panel'
+
+// The portal (P1 §6.2, docs/02 §7.1, archetype A). Indexable (docs/03 §18.6). The signed-in redirect is P2's.
+export const metadata: Metadata = { robots: { index: true, follow: true } }
+
+export default async function PortalPage() {
+  const t = await getTranslations('portal')
+  const tAuth = await getTranslations('auth')
+  return (
+    <PublicShell topBar="fromTablet" cta="none">
+      <SplitLayout
+        art="stairs"
+        supports={['gradcap', 'medal-check']}
+        panel="half"
+        belowTopBar
+        hero={
+          <div className="md:px-page md:pt-6">
+            <HeroBlock
+              art="stairs"
+              size="compact"
+              data-testid="portal-hero"
+              className="md:mx-auto md:max-w-column"
+              header={
+                <div className="flex min-h-header items-center justify-between gap-2 px-page pt-(--safe-top) md:hidden">
+                  <Logo tone="light" size="sm" />
+                  <LanguageSwitcher variant="inline" tone="onViolet" />
+                </div>
+              }
+            />
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            <h1 data-testid="portal-headline" className="text-title lg:text-title-xl">
+              {t('headline')}
+            </h1>
+            <p className="text-body text-muted">{t('lead')}</p>
+          </div>
+          <Notice tone="info" data-testid="portal-installed-notice" className="hidden standalone:flex">
+            {tAuth('installedSignIn')}
+          </Notice>
+          <AuthPanel />
+          <PortalViewed />
+        </div>
+      </SplitLayout>
+    </PublicShell>
+  )
+}
