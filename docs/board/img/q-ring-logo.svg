@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="95" height="28" viewBox="0 0 95 28" fill="none">
+  <g transform="translate(0 5) scale(0.90000)">
+  <circle cx="9" cy="9" r="6.7" fill="none" stroke="#0B0B0F" stroke-width="4.6"/>
+  <rect x="9.6" y="15.4" width="12.4" height="4.6" rx="2.3" fill="#5B52FF"/>
+  </g>
+  <text x="28.23" y="21" font-family="Inter, 'Inter Variable', 'SF Pro Display', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif" font-weight="600" font-size="20" letter-spacing="-0.4" fill="#0B0B0F">Qadam</text>
+</svg>

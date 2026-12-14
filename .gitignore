@@ -1,0 +1,15 @@
+# secrets: env files (except the example) and generated passwords
+.env*
+!.env.example
+.secrets/
+
+# dependencies and build output
+node_modules/
+.next/
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
+# OS
+.DS_Store
