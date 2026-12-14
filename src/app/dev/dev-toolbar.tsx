@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useLocale } from 'next-intl'
 import { useTransition } from 'react'
 import { setLocale } from '@/features/profile/actions'
@@ -17,9 +18,12 @@ const LINKS = [
 /** /dev navigation, a locale switcher and the pseudo-locale toggle (P1 §6.4 "Gallery"). */
 export function DevToolbar({ pseudo }: { pseudo: boolean }) {
   const locale = useLocale()
+  const pathname = usePathname()
   const [pending, start] = useTransition()
+  // /dev/ui/shells renders the 88 px rail from 768 px: keep the toolbar beside it
+  const besideRail = pathname === '/dev/ui/shells'
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-line bg-white px-page py-2">
+    <div className={cn('flex flex-wrap items-center gap-2 border-b border-line bg-white px-page py-2', besideRail && 'md:pl-[calc(var(--spacing-rail)+1.5rem)]')}>
       <nav aria-label="Dev" className="flex flex-wrap gap-1">
         {LINKS.map((l) => (
           <Link
