@@ -1,0 +1,154 @@
+'use client'
+import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { IconButton } from '@/components/ui/icon-button'
+import { Logo } from '@/components/ui/logo'
+import { StepProgress } from '@/components/ui/step-progress'
+import { cn } from '@/lib/cn'
+import { LanguageSwitcher } from './language-switcher'
+
+type AppHeaderProps = {
+  variant: 'root' | 'pushed' | 'focused'
+  /** The page title: the large `h1` under root and pushed bars, the header's name in focused flows. */
+  title: string
+  tone?: 'white' | 'violet'
+  /** pushed / focused: an href, or `true` for history back */
+  back?: string | true
+  /** focused: close instead of back */
+  close?: string
+  /** pushed: ≤ 2 IconButtons */
+  actions?: ReactNode
+  /** root: a search IconButton → /search (docs/02 §5.3.1, optional) */
+  showSearch?: boolean
+  /** root: the bell shows the unread dot */
+  bellBadge?: boolean
+  /** root from 768 px: page actions beside the title */
+  desktopActions?: ReactNode
+  /** hero roots (Home, Profile): the h1 sits in the words block instead */
+  hideTitle?: boolean
+  /** focused: the step dashes */
+  progress?: { total: number; current: number }
+  /** home of the logo link */
+  homeHref?: string
+}
+
+/** Fammy header/nav (docs/02 §5.3.1, P1 §6.3): 44 tall + safe area, sticky; the large title is the page h1. */
+export function AppHeader({
+  variant,
+  title,
+  tone = 'white',
+  back,
+  close,
+  actions,
+  showSearch,
+  bellBadge,
+  desktopActions,
+  hideTitle,
+  progress,
+  homeHref = '/',
+}: AppHeaderProps) {
+  const t = useTranslations('ui')
+  const router = useRouter()
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const [scrolled, setScrolled] = useState(false)
+  const [titleHidden, setTitleHidden] = useState(false)
+
+  useEffect(() => {
+    const threshold = tone === 'violet' ? 200 : 0 // violet bars turn white once the hero leaves
+    const onScroll = () => setScrolled(window.scrollY > threshold)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [tone])
+
+  useEffect(() => {
+    const el = titleRef.current
+    if (variant !== 'pushed' || !el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([entry]) => setTitleHidden(!entry?.isIntersecting), {
+      rootMargin: '-44px 0px 0px 0px',
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [variant])
+
+  const onViolet = tone === 'violet' && !scrolled
+  const glyphVariant = onViolet ? 'onViolet' : 'plain'
+  const backButton = (href: string | true | undefined, glyph: 'back' | 'close', label: string) =>
+    href === true ? (
+      <IconButton glyph={glyph} label={label} variant={glyphVariant} onClick={() => router.back()} />
+    ) : href ? (
+      <IconButton glyph={glyph} label={label} variant={glyphVariant} href={href} />
+    ) : null
+
+  return (
+    <>
+      <header
+        data-testid="app-header"
+        aria-label={variant === 'focused' ? title : undefined}
+        data-surface={onViolet ? 'violet' : undefined}
+        className={cn(
+          'sticky top-0 z-(--z-sticky) flex min-h-header items-center gap-2 px-3 pt-(--safe-top) transition-colors duration-(--dur-fast)',
+          onViolet ? 'bg-transparent text-white' : 'bg-white text-ink',
+          scrolled && !onViolet && 'border-b border-line',
+          variant === 'root' && 'md:hidden',
+        )}
+      >
+        {variant === 'root' && (
+          <>
+            <Logo size="sm" tone={onViolet ? 'light' : 'dark'} href={homeHref} className="px-1" />
+            <div className="ml-auto flex items-center gap-1">
+              {showSearch && <IconButton glyph="search" label={t('search')} variant={glyphVariant} href="/search" />}
+              <IconButton
+                glyph="bell"
+                label={bellBadge ? t('notificationsNew') : t('notifications')}
+                badge={bellBadge}
+                variant={glyphVariant}
+                href="/notifications"
+              />
+              <LanguageSwitcher variant="compact" tone={onViolet ? 'onViolet' : 'onWhite'} />
+            </div>
+          </>
+        )}
+        {variant === 'pushed' && (
+          <>
+            {backButton(back ?? true, 'back', t('back'))}
+            <span
+              aria-hidden="true"
+              className={cn(
+                'min-w-0 flex-1 truncate text-center text-body-strong transition-opacity duration-(--dur-fast)',
+                titleHidden ? 'opacity-100' : 'opacity-0',
+              )}
+            >
+              {title}
+            </span>
+            <div className="flex min-w-11 items-center justify-end gap-1">{actions}</div>
+          </>
+        )}
+        {variant === 'focused' && (
+          <>
+            {close ? backButton(close, 'close', t('close')) : backButton(back ?? true, 'back', t('back'))}
+            {progress && (
+              <StepProgress
+                total={progress.total}
+                current={progress.current}
+                tone={onViolet ? 'onViolet' : 'onWhite'}
+                className="mr-3 flex-1"
+              />
+            )}
+          </>
+        )}
+      </header>
+      {variant !== 'focused' && !hideTitle && (
+        <div className="flex items-end justify-between gap-4 px-page pb-2 pt-2 md:pt-8 lg:px-page-lg lg:pt-10">
+          <h1 ref={titleRef} className="text-title lg:text-title-xl">
+            {title}
+          </h1>
+          {variant === 'root' && desktopActions && (
+            <div className="hidden items-center gap-3 md:flex">{desktopActions}</div>
+          )}
+        </div>
+      )}
+    </>
+  )
+}

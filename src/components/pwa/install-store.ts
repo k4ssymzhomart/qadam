@@ -68,7 +68,12 @@ export type InstallState = {
 export function useInstallState(): InstallState | null {
   const snap = useSyncExternalStore(subscribe, snapshot, (): Snapshot => 'server')
   if (snap === 'server') return null
-  const [canPrompt, ios, standalone, dismissed] = snap.split('|').map((v) => v === 'true') as [boolean, boolean, boolean, boolean]
+  const [canPrompt, ios, standalone, dismissed] = snap.split('|').map((v) => v === 'true') as [
+    boolean,
+    boolean,
+    boolean,
+    boolean,
+  ]
   return { canPrompt, ios, standalone, dismissed }
 }
 
