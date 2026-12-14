@@ -37,7 +37,8 @@ for (const key of errorKeys) if (!keys.ru.has(`errors.${key}`)) problems.push(`r
 const sources = walk('src')
   .filter((path) => ['.ts', '.tsx', '.js', '.jsx', '.mjs'].includes(extname(path)))
   .map((path) => readFileSync(path, 'utf8'))
-const quoted = (value, text) => text.includes(`'${value}'`) || text.includes(`"${value}"`) || text.includes(`\`${value}\``)
+const quoted = (value, text) =>
+  text.includes(`'${value}'`) || text.includes(`"${value}"`) || text.includes(`\`${value}\``)
 const { prefixes } = readJson('scripts/i18n-dynamic.json')
 for (const key of keys.ru) {
   if (prefixes.some((prefix) => key.startsWith(prefix))) continue

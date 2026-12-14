@@ -21,6 +21,7 @@ describe('error mapping (docs/03 §3.8)', () => {
 
   it('lists every docs/03 §8.13 key (base and delta rows)', () => {
     expect(DB_ERROR_KEYS.size).toBe(108)
-    for (const key of ['rate_limited', 'join_code_invalid', 'correction_window_closed']) expect(DB_ERROR_KEYS.has(key)).toBe(true)
+    for (const key of ['rate_limited', 'join_code_invalid', 'correction_window_closed'])
+      expect(DB_ERROR_KEYS.has(key)).toBe(true)
   })
 })

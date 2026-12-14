@@ -18,7 +18,8 @@ async function reportMissingOnce() {
   reported = true
   for (const locale of ['kk', 'en'] as const) {
     const missing = missingKeys(ru, await load[locale]())
-    if (missing.length) console.warn(`[i18n] ${locale}.json lacks ${missing.length} key(s), RU renders: ${missing.join(', ')}`)
+    if (missing.length)
+      console.warn(`[i18n] ${locale}.json lacks ${missing.length} key(s), RU renders: ${missing.join(', ')}`)
   }
 }
 

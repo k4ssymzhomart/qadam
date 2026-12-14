@@ -23,8 +23,18 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       // research ruling: a «Сканер» shortcut; people without a live grant land on the no-access result
-      { name: 'Мой QR', short_name: 'Мой QR', url: '/me/qr', icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
-      { name: 'Сканер', short_name: 'Сканер', url: '/scan', icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
+      {
+        name: 'Мой QR',
+        short_name: 'Мой QR',
+        url: '/me/qr',
+        icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+      },
+      {
+        name: 'Сканер',
+        short_name: 'Сканер',
+        url: '/scan',
+        icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+      },
     ],
   }
 }

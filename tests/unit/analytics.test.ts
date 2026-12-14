@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { actorKey, almatyDay, buildEventRow, gradeBand, platformFromUserAgent, shouldPing } from '@/features/analytics/context'
+import {
+  actorKey,
+  almatyDay,
+  buildEventRow,
+  gradeBand,
+  platformFromUserAgent,
+  shouldPing,
+} from '@/features/analytics/context'
 import { CLIENT_EVENTS, EVENTS, isClientEvent } from '@/features/analytics/events'
 
 const SECRET = 'test-secret'
@@ -21,13 +28,25 @@ describe('analytics whitelist (docs/01 §12)', () => {
   it('drops unknown events and invalid values, strips unknown properties', () => {
     expect(buildEventRow('page_viewed', {}, {}, SECRET)).toBeNull()
     expect(buildEventRow('portal_viewed', { segment: 'Аружан Сейткали' }, {}, SECRET)).toBeNull() // free text fails
-    expect(buildEventRow('search_performed', { surface: 'global', filters_count: 1, results_bucket: 'many', clicked: true }, {}, SECRET)).toBeNull()
+    expect(
+      buildEventRow(
+        'search_performed',
+        { surface: 'global', filters_count: 1, results_bucket: 'many', clicked: true },
+        {},
+        SECRET,
+      ),
+    ).toBeNull()
     const row = buildEventRow('portal_viewed', { segment: 'teacher', email: 'a@b.kz', query: 'name' }, {}, SECRET)
     expect(row?.props).toEqual({ segment: 'teacher', platform: 'other' })
   })
 
   it('keeps guests anonymous and keys users with an HMAC', () => {
-    const guest = buildEventRow('portal_viewed', { segment: 'student' }, { userAgent: UA.android, standalone: false }, SECRET)
+    const guest = buildEventRow(
+      'portal_viewed',
+      { segment: 'student' },
+      { userAgent: UA.android, standalone: false },
+      SECRET,
+    )
     expect(guest).toMatchObject({ actor_key: null, role: null, school_id: null })
     expect(guest?.props).toEqual({ segment: 'student', platform: 'android', standalone: false })
 
@@ -36,8 +55,18 @@ describe('analytics whitelist (docs/01 §12)', () => {
     expect(key).toMatch(/^[0-9a-f]{64}$/)
     expect(key).toBe(actorKey(id, SECRET))
     expect(key).not.toContain(id)
-    const user = buildEventRow('app_opened', {}, { userId: id, role: 'student', grade: 9, locale: 'kk', schoolId: 's1' }, SECRET)
-    expect(user).toMatchObject({ actor_key: key, role: 'student', school_id: 's1', props: { grade_band: '9-11', locale: 'kk' } })
+    const user = buildEventRow(
+      'app_opened',
+      {},
+      { userId: id, role: 'student', grade: 9, locale: 'kk', schoolId: 's1' },
+      SECRET,
+    )
+    expect(user).toMatchObject({
+      actor_key: key,
+      role: 'student',
+      school_id: 's1',
+      props: { grade_band: '9-11', locale: 'kk' },
+    })
   })
 
   it('parses platforms and grade bands', () => {
@@ -46,7 +75,17 @@ describe('analytics whitelist (docs/01 §12)', () => {
     expect(platformFromUserAgent(UA.android)).toBe('android')
     expect(platformFromUserAgent(UA.desktop)).toBe('desktop')
     expect(platformFromUserAgent('curl/8.0')).toBe('other')
-    expect([5, 6, 7, 8, 9, 11, 4, 12, null].map((g) => gradeBand(g))).toEqual(['5-6', '5-6', '7-8', '7-8', '9-11', '9-11', undefined, undefined, undefined])
+    expect([5, 6, 7, 8, 9, 11, 4, 12, null].map((g) => gradeBand(g))).toEqual([
+      '5-6',
+      '5-6',
+      '7-8',
+      '7-8',
+      '9-11',
+      '9-11',
+      undefined,
+      undefined,
+      undefined,
+    ])
   })
 
   it('pings once per Almaty day', () => {

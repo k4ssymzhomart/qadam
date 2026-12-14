@@ -44,12 +44,50 @@ function remember(label: string, email: string, pw: string) {
   chmodSync(secretsFile(), 0o600)
 }
 
-const SCHOOL = { slug: 'binom', name_ru: 'Школа BINOM', name_kk: 'BINOM мектебі', name_en: 'BINOM School', city: 'Астана' }
+const SCHOOL = {
+  slug: 'binom',
+  name_ru: 'Школа BINOM',
+  name_kk: 'BINOM мектебі',
+  name_en: 'BINOM School',
+  city: 'Астана',
+}
 const PARTNERS = [
-  { slug: 'binom', name_ru: 'Школа BINOM', name_kk: 'BINOM мектебі', name_en: 'BINOM School', kind: 'school', is_active: true, sort_order: 1 },
-  { slug: 'bi-group', name_ru: 'BI Group', name_kk: 'BI Group', name_en: 'BI Group', kind: 'company', is_active: true, sort_order: 2 },
-  { slug: 'fc-astana', name_ru: 'ФК «Астана»', name_kk: '«Астана» ФК', name_en: 'FC Astana', kind: 'sports_club', is_active: false, sort_order: 3 },
-  { slug: 'barys-arena', name_ru: '«Барыс Арена»', name_kk: '«Барыс Арена»', name_en: 'Barys Arena', kind: 'venue', is_active: false, sort_order: 4 },
+  {
+    slug: 'binom',
+    name_ru: 'Школа BINOM',
+    name_kk: 'BINOM мектебі',
+    name_en: 'BINOM School',
+    kind: 'school',
+    is_active: true,
+    sort_order: 1,
+  },
+  {
+    slug: 'bi-group',
+    name_ru: 'BI Group',
+    name_kk: 'BI Group',
+    name_en: 'BI Group',
+    kind: 'company',
+    is_active: true,
+    sort_order: 2,
+  },
+  {
+    slug: 'fc-astana',
+    name_ru: 'ФК «Астана»',
+    name_kk: '«Астана» ФК',
+    name_en: 'FC Astana',
+    kind: 'sports_club',
+    is_active: false,
+    sort_order: 3,
+  },
+  {
+    slug: 'barys-arena',
+    name_ru: '«Барыс Арена»',
+    name_kk: '«Барыс Арена»',
+    name_en: 'Barys Arena',
+    kind: 'venue',
+    is_active: false,
+    sort_order: 4,
+  },
 ] as const
 
 async function confirm() {
@@ -94,19 +132,28 @@ async function signIn(email: string, pw: string): Promise<Client> {
 async function main() {
   if (!target || !['staging', 'prod'].includes(target)) fail('pass --target=staging or --target=prod')
   if (demo && target === 'prod') fail('--demo is staging only')
-  if (!URL || !PUBLISHABLE || !SECRET) fail('SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY are required')
-  if (/localhost|127\.0\.0\.1|\[::1\]/.test(URL)) fail('refusing a local SUPABASE_URL (the local stack uses supabase/seed.sql)')
+  if (!URL || !PUBLISHABLE || !SECRET)
+    fail('SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY are required')
+  if (/localhost|127\.0\.0\.1|\[::1\]/.test(URL))
+    fail('refusing a local SUPABASE_URL (the local stack uses supabase/seed.sql)')
   if (!ADMIN_EMAIL) fail('ADMIN_EMAIL is required')
   await confirm()
 
   const admin = createClient<Database>(URL, SECRET, { auth: { persistSession: false, autoRefreshToken: false } })
 
   // 1. Reference data (upserts by natural key)
-  const { data: school, error: schoolError } = await admin.from('schools').upsert(SCHOOL, { onConflict: 'slug' }).select('id').single()
+  const { data: school, error: schoolError } = await admin
+    .from('schools')
+    .upsert(SCHOOL, { onConflict: 'slug' })
+    .select('id')
+    .single()
   if (schoolError || !school) fail(`school: ${schoolError?.message}`)
   const { data: partners, error: partnerError } = await admin
     .from('partners')
-    .upsert(PARTNERS.map((p) => ({ ...p, logo_path: null, seal_path: null })), { onConflict: 'slug' })
+    .upsert(
+      PARTNERS.map((p) => ({ ...p, logo_path: null, seal_path: null })),
+      { onConflict: 'slug' },
+    )
     .select('id, slug')
   if (partnerError || !partners) fail(`partners: ${partnerError?.message}`)
   const partnerId = (slug: string) => partners.find((p) => p.slug === slug)?.id
@@ -177,12 +224,19 @@ async function seedDemo(admin: Client, adminSession: Client, schoolId: string, j
     return user.id
   }
 
-  const zavuch = await onboard('demo-zavuch@example.com', 'Айдос', 'Демо', { p_role: 'teacher', p_school_id: schoolId, p_staff_title: 'Завуч' })
+  const zavuch = await onboard('demo-zavuch@example.com', 'Айдос', 'Демо', {
+    p_role: 'teacher',
+    p_school_id: schoolId,
+    p_staff_title: 'Завуч',
+  })
   if (zavuch) {
     await rpcOrFail(adminSession, 'set_teacher_status', { p_user_id: zavuch, p_status: 'verified' })
     await rpcOrFail(adminSession, 'set_user_role', { p_user_id: zavuch, p_role: 'school_admin' })
   }
-  const teacher = await onboard('demo-teacher@example.com', 'Гульнара', 'Демо', { p_role: 'teacher', p_school_id: schoolId })
+  const teacher = await onboard('demo-teacher@example.com', 'Гульнара', 'Демо', {
+    p_role: 'teacher',
+    p_school_id: schoolId,
+  })
   if (teacher) await rpcOrFail(adminSession, 'set_teacher_status', { p_user_id: teacher, p_status: 'verified' })
 
   if (!joinCode) console.log('seed-hosted: no join code from this run, so new demo students stay unverified')
@@ -196,7 +250,11 @@ async function seedDemo(admin: Client, adminSession: Client, schoolId: string, j
   }
 
   if (!(await findUserId(admin, 'demo-committee@example.com'))) {
-    const { data: invite, error } = await adminSession.rpc('create_committee_invite', { p_institution_name: 'Demo University', p_max_uses: 1, p_valid_days: 30 })
+    const { data: invite, error } = await adminSession.rpc('create_committee_invite', {
+      p_institution_name: 'Demo University',
+      p_max_uses: 1,
+      p_valid_days: 30,
+    })
     if (error || !invite) fail(`create_committee_invite: ${error?.message}`)
     await onboard('demo-committee@example.com', 'Динара', 'Демо', { p_role: 'committee', p_invite_code: invite })
   } else {

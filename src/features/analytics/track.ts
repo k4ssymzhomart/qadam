@@ -9,13 +9,16 @@ import { buildEventRow, type TrackContext } from './context'
 export async function track(event: string, props: unknown, ctx: TrackContext = {}): Promise<void> {
   const secret = process.env.ANALYTICS_SECRET
   if (!secret || !process.env.SUPABASE_SECRET_KEY || !process.env.NEXT_PUBLIC_SUPABASE_URL) {
-    if (process.env.NODE_ENV === 'development') console.warn(`[analytics] secret key or ANALYTICS_SECRET missing: "${event}" not stored`)
+    if (process.env.NODE_ENV === 'development')
+      console.warn(`[analytics] secret key or ANALYTICS_SECRET missing: "${event}" not stored`)
     return
   }
   const row = buildEventRow(event, props, ctx, secret)
   if (!row) return
   after(async () => {
-    const { error } = await createAdminClient().from('analytics_events').insert({ ...row, props: row.props as { [key: string]: Json | undefined } })
+    const { error } = await createAdminClient()
+      .from('analytics_events')
+      .insert({ ...row, props: row.props as { [key: string]: Json | undefined } })
     if (error) console.error(`[analytics] insert failed: ${error.code}`) // never log the payload
   })
 }

@@ -27,7 +27,12 @@ export const capitalizeFirst = (s: string) => (s ? s.charAt(0).toLocaleUpperCase
 
 /** «пн, 14 дек., 10:00» · «14 жел., дс, 10:00» · "Mon 14 Dec, 10:00" */
 export const formatCardDateTime = dateFormat('card', {
-  weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
 })
 const overline = dateFormat('overline', { weekday: 'long', day: 'numeric', month: 'long' })
 /** «Понедельник, 14 декабря» (starts a line, so the first letter is upper-cased) */

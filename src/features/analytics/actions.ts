@@ -33,13 +33,21 @@ export async function pingActivity(standalone = false): Promise<void> {
   const userId = data?.claims?.sub
   if (!userId) return
   await supabase.rpc('touch_activity')
-  const { data: profile } = await supabase.from('profiles').select('role, school_id, grade').eq('id', userId).maybeSingle()
-  await track('app_opened', {}, {
-    ...(await requestContext()),
-    userId,
-    role: profile?.role ?? null,
-    schoolId: profile?.school_id ?? null,
-    grade: profile?.grade ?? null,
-    standalone: standalone === true,
-  })
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role, school_id, grade')
+    .eq('id', userId)
+    .maybeSingle()
+  await track(
+    'app_opened',
+    {},
+    {
+      ...(await requestContext()),
+      userId,
+      role: profile?.role ?? null,
+      schoolId: profile?.school_id ?? null,
+      grade: profile?.grade ?? null,
+      standalone: standalone === true,
+    },
+  )
 }

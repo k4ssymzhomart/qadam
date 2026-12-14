@@ -3,8 +3,20 @@ import type { MetadataRoute } from 'next'
 import { getSiteUrl } from '@/lib/site-url'
 
 export const DISALLOWED = [
-  '/home', '/volunteer', '/projects', '/teams', '/hackathons', '/me', '/notifications',
-  '/search', '/scan', '/onboarding', '/teacher', '/committee', '/admin', '/api/',
+  '/home',
+  '/volunteer',
+  '/projects',
+  '/teams',
+  '/hackathons',
+  '/me',
+  '/notifications',
+  '/search',
+  '/scan',
+  '/onboarding',
+  '/teacher',
+  '/committee',
+  '/admin',
+  '/api/',
 ]
 
 export default function robots(): MetadataRoute.Robots {
