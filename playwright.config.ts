@@ -7,6 +7,10 @@ if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 // `@screens` specs write docs/screens/<phase>/ and run only on demand: SCREENS=1 pnpm test:e2e
 const screens = Boolean(process.env.SCREENS)
 
+// Default 3000 (CI). Locally another app may hold 3000: E2E_PORT=3100 pnpm test:e2e (never reuse a foreign server).
+const port = Number(process.env.E2E_PORT ?? 3000)
+const baseURL = `http://localhost:${port}`
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
@@ -16,7 +20,9 @@ export default defineConfig({
   grep: screens ? /@screens/ : undefined,
   grepInvert: screens ? undefined : /@screens/,
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL,
+    // The app's default language; specs that test other languages set a cookie or their own context.
+    locale: 'ru-RU',
     trace: 'retain-on-failure',
   },
   projects: [
@@ -26,8 +32,8 @@ export default defineConfig({
   ],
   webServer: {
     // The default 60 s would also have to cover `next build` on a cold runner.
-    command: 'pnpm build && pnpm start',
-    url: 'http://localhost:3000',
+    command: `pnpm build && pnpm start --port ${port}`,
+    url: baseURL,
     timeout: 300_000,
     reuseExistingServer: !process.env.CI,
     // Build-time test flags only (later phases add theirs here, never on Vercel).

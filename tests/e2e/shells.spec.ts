@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test'
+import { hydrated, ROLES, SAMPLE, smallTargets } from './helpers'
+
+// P1-S2 · G1, N1: role shells in /dev/ui/shells. Width-driven: Desktop Chrome with explicit sizes.
+test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || isMobile, 'runs once, in Desktop Chrome')
+
+for (const role of ROLES) {
+  test(`${role}: four tabs at 390, the rail with extras at 768 and 1440`, async ({ page }) => {
+    const s = SAMPLE[role]
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/dev/ui/shells?role=${role}&path=${encodeURIComponent(s.path)}`)
+    await hydrated(page)
+    const tabbar = page.getByTestId('tabbar')
+    await expect(tabbar).toBeVisible()
+    for (const key of s.tabs) await expect(tabbar.getByTestId(`tab-${key}`)).toBeVisible()
+    await expect(tabbar.getByRole('link')).toHaveCount(4)
+    await expect(tabbar.getByTestId(`tab-${s.active}`)).toHaveAttribute('aria-current', 'page')
+    await expect(tabbar.getByTestId('tab-label').first()).not.toBeEmpty()
+    await expect(page.getByTestId('rail')).toBeHidden()
+    expect(await smallTargets(page)).toEqual([])
+
+    for (const width of [768, 1440]) {
+      await page.setViewportSize({ width, height: width === 768 ? 1024 : 900 })
+      await expect(page.getByTestId('tabbar')).toBeHidden()
+      const rail = page.getByTestId('rail')
+      await expect(rail).toBeVisible()
+      for (const key of [...s.tabs, ...s.extras]) await expect(rail.getByTestId(`rail-${key}`)).toBeVisible()
+      expect(await smallTargets(page)).toEqual([])
+    }
+  })
+}
+
+test('the focused variant shows no tab bar and no rail', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/dev/ui/shells?role=student&path=/home&variant=focused')
+  await hydrated(page)
+  await expect(page.getByTestId('tabbar')).toHaveCount(0)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(page.getByTestId('rail')).toHaveCount(0)
+})
