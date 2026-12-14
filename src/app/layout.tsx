@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getMessages, getTranslations } from 'next-intl/server'
+import { HydrationMark } from '@/components/pwa/hydration-mark'
+import { InstallProvider } from '@/components/pwa/install-provider'
+import { RegisterSW } from '@/components/pwa/register-sw'
 import { brand } from '@/config/brand'
 import { clientNamespaces } from '@/i18n/client-namespaces'
 import { inter } from './fonts'
@@ -42,7 +45,11 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang={locale} className={inter.variable}>
       <body>
-        <NextIntlClientProvider messages={clientMessages}>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={clientMessages}>
+          <InstallProvider>{children}</InstallProvider>
+        </NextIntlClientProvider>
+        <RegisterSW />
+        <HydrationMark />
       </body>
     </html>
   )
