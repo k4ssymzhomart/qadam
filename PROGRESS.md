@@ -8,43 +8,43 @@ Prompt: `prompts/P1-foundation.md` · branch `p1-foundation` · started 2026-12-
 
 ### Definition of done (P1 §10)
 - [ ] P1-S1…P1-S10 acceptance criteria pass, except the three hand-offs named in §11 (signed-in redirect on `/`, `InstallPrompt` on `/me`, mounting `ActivityPing`).
-- [ ] **G1, N1:** 390 / 768 / 1440 without sideways scroll and with 44 px targets (`shells.spec.ts`, `overflow.spec.ts`, `portal.spec.ts` green).
+- [x] **G1, N1:** 390 / 768 / 1440 without sideways scroll and with 44 px targets (`shells.spec.ts`, `overflow.spec.ts`, `portal.spec.ts` green). — 2026-12-15: `E2E_PORT=3100 pnpm test:e2e` 35 passed (all three specs green).
 - [ ] **G4:** Vercel Hobby, Supabase Free, Gmail, GitHub free; no card on file; listed in `PROGRESS.md`.
-- [ ] **U1:** installable (DevTools shows no manifest errors), `pwa.spec.ts` and `install.spec.ts` green, installed on one real Android phone and the iOS sheet checked on a real iPhone.
-- [ ] **U2:** `globals.css` and `tokens.ts` verbatim; every P1 row of docs/02 §5.0.1 built and shown in `/dev/ui`; the owner reviewed the gallery.
-- [ ] **U3:** `Logo`/`Mark` from the brand geometry, brand icons in place, the `brand.name` rename test green.
-- [ ] **N2:** switcher in the portal hero, the public top bar, the app header and the rail; `pnpm i18n:check` green; every namespace present; `kk.review.md` complete.
-- [ ] **N3:** the portal has one ink action and works at 360 px; Lighthouse mobile accessibility ≥ 95 on `/` (scores recorded in `PROGRESS.md`); DevTools › Application › Manifest still shows the app installable.
-- [ ] **N8:** test `001` green with `analytics_events`; hosted `tables_without_rls = 0` on both projects.
-- [ ] **S1:** Next 16.5.1 + Tailwind 4.3.5 pinned exactly, deployed on Vercel Hobby (preview on staging; production follows the owner's merge, checked in §9.4 step 12 and recorded under P1 by P2).
-- [ ] **S2:** local stack + `qadam-staging` + `qadam-prod` in Frankfurt with 15/15 migrations; `src/lib/supabase/types.ts` generated and committed.
+- [ ] (local part done: `pwa.spec.ts` and `install.spec.ts` green; real Android install and real iPhone sheet check are the owner's) **U1:** installable (DevTools shows no manifest errors), `pwa.spec.ts` and `install.spec.ts` green, installed on one real Android phone and the iOS sheet checked on a real iPhone.
+- [ ] (local part done: verbatim files proven by `tests/unit/design.test.ts`, every P1 row in `/dev/ui`; waiting for the owner's gallery review) **U2:** `globals.css` and `tokens.ts` verbatim; every P1 row of docs/02 §5.0.1 built and shown in `/dev/ui`; the owner reviewed the gallery.
+- [x] **U3:** `Logo`/`Mark` from the brand geometry, brand icons in place, the `brand.name` rename test green. — rename test `tests/unit/brand.test.tsx` green (manifest, wordmark, link label, `{brand}` messages).
+- [x] **N2:** switcher in the portal hero, the public top bar, the app header and the rail; `pnpm i18n:check` green; every namespace present; `kk.review.md` complete. — `pnpm i18n:check`: ok (299 keys, no warnings).
+- [ ] (local part done: one ink action, 360 px, Lighthouse mobile accessibility **100**; DevTools manifest check on the preview pending) **N3:** the portal has one ink action and works at 360 px; Lighthouse mobile accessibility ≥ 95 on `/` (scores recorded in `PROGRESS.md`); DevTools › Application › Manifest still shows the app installable.
+- [ ] (local part done: `001` green with `analytics_events`) **N8:** test `001` green with `analytics_events`; hosted `tables_without_rls = 0` on both projects.
+- [ ] (pins done; Vercel pending STOP A) **S1:** Next 16.5.1 + Tailwind 4.3.5 pinned exactly, deployed on Vercel Hobby (preview on staging; production follows the owner's merge, checked in §9.4 step 12 and recorded under P1 by P2).
+- [ ] (local 15/15 and types done; hosted pending) **S2:** local stack + `qadam-staging` + `qadam-prod` in Frankfurt with 15/15 migrations; `src/lib/supabase/types.ts` generated and committed.
 - [ ] **Staging push (STOP B):** after the owner's go, `pnpm exec supabase db push --remote=$SUPABASE_PROJECT_REF` with `.env.staging.local` (`--dry-run` shown to the owner, then `--yes`); `migration list --remote=…` shows 15; no `supabase link` used; the PR preview checked at 390 × 844.
 - [ ] **Production push before the merge (STOP C):** the same with `.env.prod.local` after the owner's second go, then `seed-hosted --target=prod`; only then the owner merges.
-- [ ] **D1:** STOP A ticked; the Day-1 mock-up set saved in `docs/screens/P1/`; `PROGRESS.md` created.
-- [ ] **FLOW1 (UI)** portal per P1-S4; **N6** baseline verified with `curl -I` on the PR preview (`X-Robots-Tag` on `/explore`, none on `/`, `/privacy`, `/terms`); the production re-check is §9.4 step 12 after the merge, recorded under P1 by P2; **G3** `portal_viewed` rows on staging and Δ1 live; **N4** five buckets verified locally and on both projects.
-- [ ] Database: 98/98 assertions, expected advisor lints only, smoke passed (local or CI), platform fixes logged.
-- [ ] Commands of §9.5 green; both CI jobs green on the PR.
+- [ ] (screens and this file done; STOP A pending) **D1:** STOP A ticked; the Day-1 mock-up set saved in `docs/screens/P1/`; `PROGRESS.md` created.
+- [ ] (local part done: portal, `curl -I` headers on `next start`, `portal_viewed` path, buckets locally) **FLOW1 (UI)** portal per P1-S4; **N6** baseline verified with `curl -I` on the PR preview (`X-Robots-Tag` on `/explore`, none on `/`, `/privacy`, `/terms`); the production re-check is §9.4 step 12 after the merge, recorded under P1 by P2; **G3** `portal_viewed` rows on staging and Δ1 live; **N4** five buckets verified locally and on both projects.
+- [x] Database: 98/98 assertions, expected advisor lints only, smoke passed (local or CI), platform fixes logged. — 13 files / **101** assertions (the 98 + test 006, see Decisions), advisors compared, smoke passed, fixes logged.
+- [ ] (local part done: lint, typecheck, unit 121/121, i18n:check, build, db:reset + db:test, advisors, smoke, e2e 35/35) Commands of §9.5 green; both CI jobs green on the PR.
 - [ ] `PROGRESS.md` › P1: what was built; decisions (§0.5, platform fixes, deviations: `/dev` public prefix, `StatusPill` labels, Prettier added, error copy drafts); known gaps (legal text awaits the school, anonymous analytics endpoint, links to later-phase routes 404); how to demo (§2); measurements (WebP total and `stairs.webp`, Lighthouse scores, `rate_limit_*` read-back, hosted check rows, advisors lists, versions of Node, pnpm, CLI, every [UNVERIFIED] item resolved); the §11 hand-off copied.
-- [ ] The screenshots of §9.3 `screens.spec.ts` are in `docs/screens/P1/`.
-- [ ] No secret in git history (`git log -p` holds no `sb_secret_` value other than the `.env.example` placeholder; `git ls-files` lists no `.env*.local` file and nothing under `.secrets/`).
+- [x] The screenshots of §9.3 `screens.spec.ts` are in `docs/screens/P1/`. — 16 files.
+- [x] No secret in git history (`git log -p` holds no `sb_secret_` value other than the `.env.example` placeholder; `git ls-files` lists no `.env*.local` file and nothing under `.secrets/`). — checked 2026-12-15: only `sb_secret_replace_me`; only `.env.example` tracked.
 
 ### Work order (P1 §0.4)
 - [x] 1. STOP A posted to the owner; `.gitignore`, `git init -b main`, `chore: import planning pack`, branch `p1-foundation`, this file.
 - [x] 2. Scaffold and tooling (§5.6 items 1–4).
 - [x] 3. Local database (§5.2–§5.4), types.
-- [ ] 4. i18n core, tokens, fonts, brand files, art.
-- [ ] 5. UI kit and `/dev/ui`.
-- [ ] 6. Shells and navigation.
-- [ ] 7. Portal, legal and error pages.
-- [ ] 8. PWA and headers.
-- [ ] 9. Analytics, tick, `vercel.json`, `seed-hosted`.
-- [ ] 10. Tests and CI.
+- [x] 4. i18n core, tokens, fonts, brand files, art.
+- [x] 5. UI kit and `/dev/ui`.
+- [x] 6. Shells and navigation.
+- [x] 7. Portal, legal and error pages.
+- [x] 8. PWA and headers.
+- [x] 9. Analytics, tick, `vercel.json`, `seed-hosted`.
+- [x] 10. Tests and CI.
 - [ ] 11. "push" from the owner → push, pull request, CI green → STOP B (staging) → preview at 390 × 844 → STOP C (production).
 - [ ] 12. `PROGRESS.md` › P1 completed, screenshots, §10 ticked; the owner merges; §9.4 step 12 after the production deploy.
 
 ### STOP A · owner's account setup (P1 §0.3)
 Posted 2026-12-15. The agent runs no hosted step until the matching block is ticked.
-- [ ] Local tools: Node 24.x (v24.16.0), Git, Docker Desktop running (`docker info`).
+- [x] Local tools: Node 24.x (v24.16.0), Git, Docker Desktop running (`docker info`: 29.5.3; started by the agent). `psql` is not installed (the hosted check row can run in the Dashboard SQL editor).
 - [ ] GitHub: empty private repository `qadam`; URL sent; "push" given.
 - [ ] Supabase: `qadam-prod` and `qadam-staging` in Frankfurt, keys, JWT ECC key, Data API `public` only, `pg_graphql` off, URL configuration, Email + "Confirm email", Gmail SMTP, rate limits, access token, `.env.staging.local` and `.env.prod.local` written.
 - [ ] Gmail: dedicated sender with an app password (entered only in Supabase SMTP).
@@ -52,6 +52,7 @@ Posted 2026-12-15. The agent runs no hosted step until the matching block is tic
 - [ ] Vercel: repository imported, Node 24.x, `fra1`, Production and Preview env vars, Deployment Protection on; project name and team slug sent.
 
 ### Decisions
+- **P1 §0.5 items, as applied:** (1) Docker runs locally, so the local stack verified the SQL; hosted projects will receive migrations only (no hook, no `seed.sql`). (2) Auth rate limits are set by the owner in STOP A on both projects and read back at STOP B/C. (3) docs/01 §11 wording wins over docs/02 tables (`auth.orEmail` «или по почте», `nav.shortlist` KK «Іріктелгендер», `auth.getCode` «Получить код на почту»); docs/02-only strings (status screens, `ui`, install prompt, public top bar) come from docs/02 under the §7 keys. (4) Mobile tab-root header = logo + bell + switcher (search optional); from 768 px the bar keeps only the title block and the bell and switcher live in the rail footer. (5) Manifest: docs/02 §3.4 description (= `portal.lead`), `brand.name`, PNG shortcut icons. (6) `StatusPill` takes a required `label`; tone and glyph come from docs/02 §8.6. (7) `/dev` is a public proxy prefix and `src/app/dev/layout.tsx` calls `notFound()` when `VERCEL_ENV=production`. (8) The root layout exports only `generateMetadata()`. (9) `request.ts` honours an explicit locale first (unit-tested). (10) Scripts per docs/03 §2.6 + `format` + `db:advisors`; approvals in `pnpm-workspace.yaml` (pnpm 10 syntax). (11) Hosted pushes follow AGENTS.md › Release (explicit `--remote`, dry-run first, staging → preview → production before the merge). (12) `pnpm db:advisors` runs `--level info` and is compared by hand; CI adds `--fail-on error`.
 - **Tailwind integration (S1):** create-next-app 16.5.1 now scaffolds Tailwind through `@tailwindcss/turbopack` (a `turbopack.rules` loader in `next.config.ts`, no PostCSS config). docs/03 §2.3 and P1 §5.6 item 2 pin `@tailwindcss/postcss` 4.3.5 + `postcss` 8.5.35 and list `postcss.config.mjs`, so the loader rule and `@tailwindcss/turbopack` were dropped for `postcss.config.mjs` (Next's built-in PostCSS support under Turbopack).
 - **pnpm 10.34.6 (§0.5 item 10):** the installed pnpm is 10.x, so build approvals use `onlyBuiltDependencies` (allowed: `esbuild`, `sharp`, `supabase`) and `ignoredBuiltDependencies` (refused: `@parcel/watcher`, `@swc/core`, `unrs-resolver`) in `pnpm-workspace.yaml`; nothing in `package.json`, no `strictDepBuilds: false`. `pnpm ignored-builds` reports none; `supabase` 3.6.0 and `sharp` 0.35.6 ship no install hook today.
 - **ESLint 10 peer warnings:** `eslint-config-next` 16.5.1 brings `eslint-plugin-import`, `-jsx-a11y` and `-react` whose peer ranges stop at ESLint 9; ESLint 10.17.0 is the pinned version (docs/03 §2.3) and the one create-next-app installs. Accepted: lint runs clean.
@@ -64,6 +65,22 @@ Posted 2026-12-15. The agent runs no hosted step until the matching block is tic
 - **Messages naming the product:** «Qadam» is never literal; `portal.committeeHelper` and `pwa.promptTitle` take `{brand}`. The unit test checks Latin «Qadam» in any case and the capitalised whole word «Қадам»: lower-case «қадам» is the everyday Kazakh word for "step" (`portal.headline`, `ui.step`) and stays.
 - **Extra `ui` keys** (component microcopy that docs/02 names without a key): `ui.logoHome` (§3.3 link label), `ui.tabNew` (§5.3.3 badge name), `ui.filters` (§5.5.13), `ui.found` (§5.5.4), `ui.ringValue` (§5.6.4), `ui.membersShown` (§5.6.13), `ui.dayConfirmed` / `ui.dayPlanned` / `ui.dayNone` (§5.6.6). KK drafts listed in `messages/kk.review.md`.
 - **Copy precedence (§0.5 item 3):** docs/01 §11.12 wording wins for `errors.offline` «Нет сети» and `errors.notFound` «Страница не найдена» (docs/02 §7.33 adds a period) and `common.home` "Go home" (docs/02: "Go to home").
+- **Proxy redirect headers (§5.6 item 6):** the signed-out redirect of `/me`, `/me/*` and `/coupon/*` also sends `Referrer-Policy: no-referrer` and `Cache-Control: private, no-store` (set in `src/lib/supabase/proxy.ts`); checked with `curl -I /me/qr` → 307 to `/login?next=%2Fme%2Fqr` with both headers.
+- **`vercel.json` (§5.6 item 12):** `regions: ["fra1"]` and the two daily crons only. docs/03 §20.2's `schedules.tick` (15-minute Schedule) is P7's (P1 §3 out of scope; P1-S9 asks for the two crons); the tick route already answers GET and POST.
+- **E2E port:** another local app (a Docker container of the owner's) listens on port 3000, so `playwright.config.ts` reads `E2E_PORT` (default 3000, CI unchanged) and never reuses a foreign server; local runs use `E2E_PORT=3100 pnpm test:e2e`. The specs build cookies from the same origin.
+- **Analytics:** `trackClientEvent` refuses `app_opened` (only `pingActivity` sends it, after `touch_activity`); `PortalViewed` reads the stored segment (`qadam:portal:role`, default `student`); `pingActivity(standalone)` takes the installed-PWA flag from `ActivityPing`.
+- **Hydration marker:** `HydrationMark` sets `<html data-hydrated>` after hydration so e2e specs wait for interactivity.
+- **Legal pages:** `LegalDocument` renders `privacy.policy.*` / `privacy.terms.*` (blank-line paragraphs, `- ` lists, the «Кто что видит» table); `privacy.` joins `scripts/i18n-dynamic.json` because the section keys are iterated.
+- **Copy drafting:** the first-draft `errors.<key>` copy (108 keys) and the legal drafts were written by delegated drafting passes against docs/01–04 and reviewed here; all KK strings are flagged ⚑ in `messages/kk.review.md`.
+- **Kit build:** the foundation (`Logo`/`Mark`, `Art`, `Glyph`, `RepsPattern`, `VisuallyHidden`, `SkipLink`, `Spinner`, `Button`, `IconButton`, `TextLink`, `GoogleButton`), `SelectField`, the shells, layouts and PWA parts were written here; the inputs, overlays and display groups of docs/02 §5.0.1 were written by three parallel implementation passes against the same conventions and reviewed here. Every class name is a full literal (Tailwind's scanner), every kit string comes from `ui.*`, `errors.*` or props.
+- **`Glyph` map (lucide-react 1.91):** lucide 1.x renamed several icons; `alert` → `CircleExclamationPoint`, `trash` → `Trash`, `filter` → `SlidersHorizontal`, `more` → `Ellipsis`, `check-circle` → `CircleCheck`, `x-circle` → `CircleX`; there is no QR-off icon, so `qr-off` → `CircleSlash` ("not this code"); `star-filled` = `Star` with `fill="currentColor"`.
+- **`SelectField` (docs/02 §5.5.5):** opens a `Sheet`, which is a centred `Dialog` from 768 px, on every width; docs/02 asks for a `Menu` on desktop, but a menu cannot hold the radio `OptionRow`s and the >8-option `SearchField`. `aria-invalid` is not set on the trigger button (not allowed on role button); the error text is linked with `aria-describedby`.
+- **Test hooks added to the kit:** `MenuItem.testId` and `PromoAction.testId` (for `lang-option-*` and `install-action`), `OfflineBanner preview` and `InstallPrompt preview` (gallery only; previews use other test ids), `RepsPattern className` (layout only, to switch scales at a breakpoint).
+- **Overlays notes:** a toast shown while a modal `<dialog>` is open sits under the top layer (browser rule), so flows close the sheet first; `ConfirmSheet` leaves closing to the caller's `onConfirm` and has an `onCancel`; `Menu` items use `rounded-tile` (13 px; no 12 px token); `HeroBlock` uses `overflow-clip` so a sticky header inside it still sticks, and its tablet card is `min-h-70`.
+- **Rail order (docs/01 §4.6):** rail-only places follow «Проверка» (school_admin «Школа») and «Школы» (admin «Партнёры», «Инвайты»): `NAV[role].railAfter` + `railItems()`.
+- **Portal role segment:** `SegmentedControl` with radio semantics (native radios); the last role is read from `localStorage` through `useSyncExternalStore` (no hydration mismatch); `portal-role-*` test ids sit on the options.
+- **Inputs group gap fills:** form controls put native props (`data-testid`, `ref`, `name`) on the real input and `className` on the root (Playwright `fill()`/`check()` and form submission need the input); `Checkbox` is a client component (`indeterminate` is a DOM property); `OptionRow` keeps docs/02's `value` (text on the right) and adds `inputValue` for the native value; a removable `Chip` is one button named «Убрать фильтр «…»»; `TextArea`/`TextField` `counter` is a soft limit (no `maxLength`) announced politely after 1 s; `SearchField` `onChange(value)` + `onDebouncedChange` (300 ms) + `onSubmit` + `resultCount`; `DateTimeField` ranges take `start`/`end` objects with an optional fieldset legend. **To confirm with the owner:** `NumberTile size="lg"` is 62 × 62 (docs/02 §5.5.12 gives both "min-h 74" and "62 × 62"; only 62 fits five tiles in 342 px).
+- **Display group gap fills:** interactive lilac `Card` hovers with a 1 px inset `lilac-2` ring (a `lilac-2` fill would drop muted text to 4.20:1); the stretched-link focus ring sits inside the card edge (an outside ring is clipped by violet cards); `card.tsx` also exports `CARD_LINK`; `Avatar` initials scale at ~36 % of the circle like the Logo (24 and 32 px avatars show 9 and 12 px initials, a graphic like the wordmark); a `ListRow` toggle row is a `<label>` so the row names the switch; rows bleed 12 px (`-mx-3 px-3`); the `ActivityStrip` header link is 44 px tall (target size) instead of 36; an indeterminate `ProgressBar` adds `ui.loading` text under reduced motion. `StatusPill` is typed against the generated DB enums (`statusTone(kind, status, confirmed)`), `teacher_status` `none` has no pill, and `campaign_mode` is declared locally until P6.
 - **`vite-tsconfig-paths` kept:** Vite 8 prints that `resolve.tsconfigPaths` now exists natively; docs/03 §19.2 pins the plugin, so it stays (notice only).
 
 ### Platform and tooling fixes (file · line · before → after · why)
@@ -82,6 +99,10 @@ Stack: `supabase start` (CLI 3.6.0) with postgres 17.12.0.006, gotrue v2.199.0, 
 - `src/lib/supabase/types.ts` generated by `pnpm db:types` (1,441 lines, unformatted generator output, kept out of Prettier) and committed.
 
 ### Measurements
+- **Lighthouse 13.8.0, mobile, `/` on `next start` (2026-12-15):** performance 100 · **accessibility 100** · best practices 96 · SEO 100. Best practices loses points only for console 404s from Next prefetching later-phase routes (`/explore`, `/signup`, `/verify`). Accessibility note (informative, unscored): axe's label-in-name rule flags the inline language pills (visible «Қаз», name «Қазақша»).
+- **Tests (2026-12-15):** `pnpm test` 18 files, 121 tests · `E2E_PORT=3100 pnpm test:e2e` 35 passed (40 skipped by design: specs pinned to one project) · `pnpm i18n:check` ok, 299 keys · `pnpm db:test` 13 files, 101 assertions · `pnpm smoke:rls` passed.
+- **Pseudo-locale overflow (recorded, not enforced; real KK passes everywhere):** `/` at 320 and 390 (`scrollWidth` 446) and at 1440 (1471); `/dev/ui` at 320 (373). Cause: the +30 % `Ә…` padding is appended to the last word without a space (P1 §5.6 item 8), so headline words such as «портфолиоңда.ӘӘӘӘӘӘӘӘ» become unbreakable; tab labels and pills stay within bounds.
+- **`curl -I` on `next start` (port 3100):** `X-Robots-Tag: noindex, nofollow` on `/explore` and `/dev/ui`, none on `/`; `/me/qr` → 307 `/login?next=%2Fme%2Fqr` with `Referrer-Policy: no-referrer` and `Cache-Control: private, no-store`; `/coupon/x` with both; `/sw.js` `no-cache, no-store, must-revalidate`; the four security headers on `/`; `/api/cron/tick` 401 without the bearer, `{ ok: true, tasks: { keepalive: "ok" } }` with it. The PR preview re-check is pending.
 - **Art (§5.7, P1-S1):** `node scripts/convert-art.mjs` → 74 WebP files, **1,290 KB** in total (the PNG sources weigh about 10 MB); `stairs.webp` **11.0 KB** (11,298 bytes; limit 80 KB). Sizes: 63 files at 512 px, the 10 sources at 384 px stay 384 (`badge`, `blocks`, `gift`, `hourglass`, `lightbulb`, `lock`, `party`, `shield`, `streak`, `trophy`), `rings` 1200 px.
 
 ### Versions (install day, 2026-12-15)
@@ -96,5 +117,59 @@ Install-day choices: lucide-react 1.91.0, @types/react-dom 19.3.0 (create-next-a
 - docs/03 §2.6 `tsx --env-file`: works with tsx 4.23.16 (`pnpm smoke:rls` reads `.env.local`).
 - docs/03 §19.4 `[auth.rate_limit]` key names for CLI v3: `email_sent`, `token_refresh`, `sign_in_sign_ups`, `token_verifications` exist under `auth.rate_limit` in the generated `config.jsonc`.
 - docs/02 §3.4 / docs/03 §11.1 `appleWebApp` keys (`capable`, `title`, `statusBarStyle`) and `viewportFit: 'cover'`: present in the bundled Next 16.5.1 docs (`generate-metadata.md`, `generate-viewport.md`).
-- docs/02 §2.5 Inter glyph coverage: checked in `/dev/ui/type` (P1-S3, screenshot `type-kk-glyphs.png`).
+- docs/02 §2.5 Inter glyph coverage: «Әә Ғғ Ққ Ңң Өө Ұұ Үү Һһ Іі ₸ №» render in Inter at 400, 500, 600 and 700 without fallback glyphs (`docs/screens/P1/type-kk-glyphs.png`).
+- docs/02 §4.2 / §5.1.2 `Image` eager props: Next 16 deprecates `priority`; `Art priority` sets `loading="eager"` + `fetchPriority="high"` (bundled `image.md`).
+- docs/03 §18.9 header precedence: "the last header key will override the first" (bundled `headers.md`), confirmed with `curl -I`.
+- docs/03 §11.4 `/offline` rewrite to a public file: works (`curl /offline` → 200, the static page).
+- docs/03 §3.2 / §11.1 manifest path: served at `/manifest.webmanifest` (build output).
+- docs/03 §5.2 / §5.12 `setAll(cookies, headers)` in `@supabase/ssr` 0.12.7: the second argument exists (cache headers for auth cookies).
+- docs/03 §4.2 Vercel system variables: `VERCEL_ENV` (production / preview / development), `VERCEL_BRANCH_URL` and `VERCEL_URL` (host names without the protocol) exist (Vercel docs, system environment variables). Note: Vercel says `VERCEL_URL` does not work with Standard Deployment Protection; `getSiteUrl()` prefers `VERCEL_BRANCH_URL` on previews.
 - docs/03 §14.2 / R21 local `realtime` and `analytics` switches: `"realtime": { "enabled" }` and top-level `"analytics": { "enabled" }` in `config.jsonc`.
+
+### What was built (local, 2026-12-15)
+- Next 16.5.1 app with strict TypeScript, ESLint + Prettier, Vitest, Playwright, CI (`app`, `database`, `e2e` on demand).
+- Database v1 on the real local stack: the 14 tested migrations (two platform fixes) + Δ1 `analytics_events`, pgTAP 005/006/080, generated types; `scripts/seed-hosted.ts`.
+- Design system: verbatim tokens and globals, Inter, brand files, 74 WebP art files, the whole P1 kit (docs/02 §5.0.1) with the `/dev/ui` gallery, `/dev/ui/shells`, `/dev/ui/art`, `/dev/ui/type`.
+- i18n without routing (RU source, KK drafts flagged, EN), `setLocale`, the pseudo-locale, server dates, `pnpm i18n:check`; error copy for every §8.13 key; legal drafts.
+- Shells for five roles (`AppShell`, `FocusedShell`, `PublicShell`, TabBar, Rail, headers, layouts) and `src/config/nav.ts`.
+- The portal `/` (UI only), `/privacy`, `/terms`, 404 / error / global-error.
+- PWA: manifest, `public/sw.js`, static `public/offline.html` with saved QR / coupon cards, install store + `InstallPrompt`, `OfflineBanner`.
+- Headers and the N6 baseline (`X-Robots-Tag`, robots, sitemap, private headers), `src/proxy.ts`.
+- First-party analytics plumbing (`track`, `trackClientEvent`, `pingActivity`, `ActivityPing`, `PortalViewed`), `/api/cron/tick`, `vercel.json`.
+
+### Known gaps
+- Hosted work waits for STOP A: both Supabase projects, the staging and production pushes (STOP B, STOP C), hosted check rows, hosted advisors, `rate_limit_*` read-back, JWKS, the Gmail test mail, `seed-hosted`, the Vercel project and preview, CI on GitHub (needs the repository and the owner's "push").
+- Legal texts (`/privacy`, `/terms`) are drafts awaiting the school's sign-off; points the school should check: the platform administrator's access, the services listed under "where data lives", the change-notice wording.
+- `trackClientEvent` is an anonymous Server Action (whitelist + 1 KB cap): it can be spammed with valid `portal_viewed` events; rate limiting is a later hardening item (P7).
+- Links to later-phase routes (`/explore`, `/verify`, `/login`, `/signup`, `/notifications`, `/search`) answer 404 until those phases ship; Next's prefetch logs them in the console.
+- Real-device checks are the owner's: Android install and the iPhone sheet (U1), the Google button's ink style vs Google's branding guidance (docs/02 §0.3 #3), the gallery review (U2).
+- `NumberTile size="lg"` 62 × 62 to confirm (Decisions).
+- Locally, port 3000 is taken by another app; run the e2e suite with `E2E_PORT=3100`.
+
+### How to demo (P1 §2)
+1. `pnpm install`, `pnpm db:start`, write `.env.local` (P1 §5.2 step 2), `pnpm dev`, open `/` at 390 px: the portal in Russian; switch to «Қазақша», then «English» in the hero (URL stays `/`, `<html lang>` changes, a reload keeps it).
+2. Pick «Учитель» / «Комиссия»: the helper line changes; «Войти с паролем» reveals the password field; «Продолжить с Google» shows the toast «Вход откроется совсем скоро.».
+3. Widen to 768 (top bar + violet hero card) and 1440 (Split, `stairs` 420 on violet).
+4. `/dev/ui`, `/dev/ui/shells?role=teacher&path=/teacher/reviews`, `/dev/ui/art`, `/dev/ui/type`.
+5. `pnpm build && pnpm start`, open `/`, go offline in DevTools and open `/explore`: the trilingual offline page.
+6. `pnpm db:reset && pnpm db:test` (13 files, 101 assertions), `pnpm db:advisors`, `pnpm smoke:rls`.
+7. After STOP A–C: the Vercel preview on a phone; `curl -I` shows `X-Robots-Tag` on `/explore` and none on `/`, `/privacy`, `/terms`.
+
+### Hand-off to P2 (P1 §11, copied)
+P2 can rely on:
+- `PublicShell`, `FocusedShell`, `AppShell({ role, profile })`, the five layouts and the whole P1 kit (`/dev/ui` shows usage); `src/config/nav.ts` for all roles; `GoogleButton` (UI); `auth-panel.tsx` with `onGoogle`, `onEmailCode`, `onPassword` props.
+- next-intl without routing, `setLocale` (already writes `profiles.locale` for signed-in users), the RU fallback, `src/lib/dates.ts`, `pnpm i18n:check` with `scripts/i18n-dynamic.json`.
+- Supabase clients, `src/proxy.ts` (signed-out visitors of app routes go to `/login?next=…`), `src/lib/errors.ts` + `error-keys.ts` with copy for every docs/03 §8.13 key, `src/lib/site-url.ts`, generated types, `PRIVACY_VERSION`, `clearOfflineCaches()`.
+- Database v1 + Δ1 on the local stack, `qadam-staging` (demo accounts from `seed-hosted --demo`, passwords in the git-ignored `.secrets/staging-passwords.txt`) and `qadam-prod` (admin + BINOM join code); Auth URL configuration, Email + confirmation, Gmail SMTP and rate limits set; Google provider configured by the owner (STOP A).
+- CI with app and database jobs and the e2e job (`workflow_dispatch`, its own seeded local stack); `playwright.config.ts` with `webServer.env` for build-time test flags and `.env.local` loading; `pnpm db:advisors`; the Vercel project with Preview → staging and Production → prod.
+
+P2 must pick up:
+1. Wire the portal: replace the three `portal.soon` handlers with `startGoogle` and the email flows, delete `portal.soon`, add the signed-in redirect to `roleHome` (US-FND-04 AC 2), reuse the standalone `auth.installedSignIn` notice on `/login`.
+2. Create the `(auth)` and `(app)` route groups with `getViewer`/guards; render `AppShell` with `viewer.role` and the profile; mount `ActivityPing` in the `(app)` layout for onboarded viewers (US-FND-07 AC 1).
+3. Place `InstallPrompt` on `/me` with the docs/01 `pwa.install` row (US-FND-01 AC 1, Profile part).
+4. Copy `profiles.locale` into `NEXT_LOCALE` at sign-in and onboarding when the cookie is missing (docs/03 §10.1); call `clearOfflineCaches()` on sign-out.
+5. Write Δ2 as `20261216000100_membership_consent.sql` (the next migration after `20261215001500_analytics_events.sql`) with its pgTAP file; keep `pnpm db:test` green.
+6. Email templates, OTP length and expiry, minimum password length (docs/03 §4.4 "P2" rows); test Google sign-in on a real iPhone, including the installed app.
+7. Build `CodeField` and minimal `StatTile` and `DataTable` (P1 left them; P5 extends the last two).
+
+Later phases: P3 makes `zxing-wasm` resolvable from the root for `scripts/copy-zxing-wasm.mjs` (pnpm keeps transitive packages out of the root `node_modules`); P5 alone adds the portal counter strip (≥ 1200 px, docs/02 §7.1) through `stats()`; P7 adds the tick tasks, the 15-minute Schedule and the axe audit.
