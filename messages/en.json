@@ -126,7 +126,153 @@
   "notifications": {},
   "telegram": {},
   "settings": {},
-  "privacy": {},
+  "privacy": {
+    "policy": {
+      "title": "Privacy policy",
+      "lead": "In plain words: what data {brand} keeps, who sees it and how you can control it. This is a draft for the pilot at BINOM School, and the school has not approved it yet.",
+      "version": "Version: {version}",
+      "sections": {
+        "responsible": {
+          "title": "Who is responsible for your data",
+          "body": "Your school is responsible for your data: in the pilot, this is BINOM School. The school is the data operator, which means it decides what data is needed and why.\n\n{brand} is the pilot platform. It stores the data and shows it only to the people the rules on this page allow.\n\nThe school is checking these rules against the law of Kazakhstan “On Personal Data and Their Protection”."
+        },
+        "stored": {
+          "title": "What we store",
+          "body": "We keep only what the pilot needs:\n\n- Account: first and last name, sign-in email, role, school and grade. A phone number only if you add it yourself; students are never asked for one.\n- School profile: short name (first name and initial, like “Aruzhan S.”), pseudonym, avatar (a ready-made picture or initials), skills and interests.\n- Activity: action sign-ups and attendance, hours, works and files, team applications, certificates, a buffet coupon.\n- School records: marks and comments from teachers, no-shows, reports and decisions on them.\n- Parental consent, if the school records it: how and when it was given and, optionally, the name and contact of a parent.\n- Telegram, if you connect it: chat ID and username, only for notifications.\n- Service data: notifications, a log of important actions and statistics without names."
+        },
+        "whoSees": {
+          "title": "Who sees what",
+          "body": "You see everything about yourself. The table shows who else sees what. A guest is anyone visiting the site without signing in; “School” means the students, teachers and administration of your school.\n\nOther students see you only if the school has confirmed that they study there. Guests never see student profiles or lists: the showcase has only reviewed works and actions.\n\nAdmissions committees see you only if you opened your profile to them yourself. This is possible from Grade 9 and, while the school requires it, with parental consent. Every view is logged, and you can see which university opened your profile and when.\n\nIn Grades 5–8, public pages always show a pseudonym or “Author hidden” instead of a name. The platform administrator can see account data to keep the pilot running."
+        },
+        "never": {
+          "title": "What we never do",
+          "body": "Most students are minors, so there are things we never do:\n\n- We don't ask for photos of students: an avatar is a ready-made picture or initials. Before a photo in a work is uploaded, data about where and when it was taken is removed.\n- We don't ask for an address, national ID number (IIN), date of birth or class letter.\n- No ads and no third-party trackers. We count statistics ourselves, without names or contacts.\n- Committees can't contact you directly: there are no private messages, and contact goes through the school.\n- Personal pages are closed to search engines, and there are no public student pages. The showcase lists works and actions, not people."
+        },
+        "retention": {
+          "title": "How long we keep data",
+          "body": "These are default periods: the school confirms the final ones.\n\n- Account, works, hours and certificates: until you delete your account. After that, team works stay with the team, and certificates stay revoked, without your name.\n- Buffet coupons: scan records for 90 days after the campaign ends; one-way fingerprints of email and Telegram for the “one coupon per person” rule for 30 days.\n- Statistics without names: 180 days.\n- Records of the days you opened the app: 400 days.\n- Log of important actions: 1 year. Once your account is deleted, its entries are no longer linked to you.\n- Notifications: 90 days after reading, 180 days at most.\n- One-time codes for connecting Telegram: valid for 10 minutes, deleted after a day.\n- Uploaded files that never became part of a work are deleted every day."
+        },
+        "controls": {
+          "title": "What you can do",
+          "body": "In your profile settings you can:\n\n- Choose how your works are signed: pseudonym, short name or “Anonymous”. You can change your pseudonym.\n- Open your profile to admissions committees (from Grade 9). If parental consent is needed, you can ask the school to record it. You can close your profile at any time, and you then leave every committee shortlist.\n- See which universities opened your profile and when.\n- See your profile the way a committee sees it.\n- Download all your data in one file.\n- Delete your account. You have 7 days to change your mind; after that it is deleted for good.\n- Sign out on this device or on all devices at once.\n- Choose which notifications come to Telegram."
+        },
+        "location": {
+          "title": "Where data is stored",
+          "body": "Data is stored in the European Union, in Frankfurt, Germany. The database and files are kept in Supabase, and the website runs on Vercel.\n\nYou can sign in with Google, sign-in emails are sent through Gmail, and notifications come through Telegram if you choose. These services have their own rules.\n\nThe school is still confirming whether pilot data may be stored outside Kazakhstan."
+        },
+        "contact": {
+          "title": "Who to contact",
+          "body": "For questions about your data, contact the administration of your school. Parents can contact it too.\n\nYou can download your data or delete your account yourself, in settings. To report a work, action or team that isn't yours, use the “Report” button."
+        }
+      },
+      "table": {
+        "caption": "Who sees student data",
+        "columns": {
+          "item": "Data",
+          "guest": "Guest",
+          "school": "School",
+          "committee": "Committee (if the student agreed)"
+        },
+        "rows": {
+          "legalName": {
+            "label": "Full legal name",
+            "guest": "No",
+            "school": "Only teachers at the school",
+            "committee": "Yes, every view is logged"
+          },
+          "displayName": {
+            "label": "Short name (“Aruzhan S.”)",
+            "guest": "If chosen; on certificate checks",
+            "school": "Yes",
+            "committee": "Yes"
+          },
+          "pseudonym": {
+            "label": "Pseudonym",
+            "guest": "Yes, as the author label",
+            "school": "Yes; teachers see the real name",
+            "committee": "No, sees the real name"
+          },
+          "grade": {
+            "label": "Grade",
+            "guest": "No",
+            "school": "Yes",
+            "committee": "Yes"
+          },
+          "school": {
+            "label": "School",
+            "guest": "Yes, on public works",
+            "school": "Yes",
+            "committee": "Yes"
+          },
+          "contacts": {
+            "label": "Email and phone",
+            "guest": "No",
+            "school": "No",
+            "committee": "No"
+          },
+          "marks": {
+            "label": "Marks and teacher comments",
+            "guest": "No",
+            "school": "Only teachers and co-authors",
+            "committee": "No"
+          },
+          "hours": {
+            "label": "Confirmed hours",
+            "guest": "No",
+            "school": "Only teachers at the school",
+            "committee": "Yes"
+          },
+          "certificates": {
+            "label": "Certificates",
+            "guest": "Only a check by code",
+            "school": "Only teachers at the school",
+            "committee": "Yes, except revoked ones"
+          },
+          "worksInReview": {
+            "label": "Works in review or needing changes",
+            "guest": "No, only after review",
+            "school": "Only teachers and co-authors",
+            "committee": "No, only after review"
+          }
+        }
+      }
+    },
+    "terms": {
+      "title": "Terms of use",
+      "lead": "Short rules of the {brand} platform for students, teachers and committees. This is a draft for the pilot at BINOM School, and the school has not approved it yet.",
+      "version": "Version: {version}",
+      "sections": {
+        "audience": {
+          "title": "Who {brand} is for",
+          "body": "{brand} is a school platform. It is now being piloted at BINOM School.\n\nStudents join volunteer actions, publish projects and research, build teams and receive certificates. Teachers review work and confirm participation. University admissions committees see the reviewed portfolios of students who agreed to this.\n\nStudents sign up themselves, the school confirms teachers, and committees join by invitation. Guests can browse the public showcase without an account."
+        },
+        "account": {
+          "title": "Your account",
+          "body": "One person, one account. Don't create a second account, and don't sign in to anyone else's.\n\nGive your real first name, last name and grade. Teachers at your school, and committees you opened your profile to, see your full name, and it appears on certificates. Everyone else sees your short name. After sign-up, a teacher at your school updates your grade.\n\nKeep your sign-in private: never share your password or the codes from emails. If you lose your phone, sign out everywhere in settings."
+        },
+        "rules": {
+          "title": "Rules",
+          "body": "{brand} is a school space, so the rules are simple:\n\n- Publish only your own work. If you use someone else's, name the source.\n- No bullying, threats or insults.\n- Don't publish other people's personal data: surnames, phone numbers, addresses, messages.\n- No ads, spam or inappropriate content.\n\nIf you see something wrong, tap “Report”. The person you report never learns who reported them. The school can hide a work and show the author the reason.\n\nIf someone is in danger right now, tell an adult at school. {brand} is not an emergency service."
+        },
+        "verification": {
+          "title": "Verification and certificates",
+          "body": "A teacher confirms your hours and participation in actions, and a teacher reviews your works. Until then they are marked “Awaiting confirmation” or “In review”, don't count towards totals and aren't shown to committees.\n\nFor confirmed participation, a project defence, a hackathon or an award, you get a certificate with a unique code like QDM-XXXX-XXXX. Anyone can check it on the “Verify a certificate” page, by its code or by the QR code on the PDF. The check shows the title, school, date and the holder as “Aruzhan S.”, with no surname or contacts.\n\nIf a certificate was issued by mistake, the school can revoke it and issue a corrected one. The check then shows “Certificate revoked”. Certificates of a deleted account are revoked too."
+        },
+        "publication": {
+          "title": "Publishing work",
+          "body": "A draft is seen by its authors. Once you send a work for review, teachers at your school see it too. A work reaches the public showcase only after a teacher has reviewed it, and only if you chose “Public showcase”.\n\nBy default, your works are signed with your pseudonym. You can choose your short name or “Anonymous”. In Grades 5–8 the showcase always shows only a pseudonym or “Author hidden”. Teachers, and committees you opened your profile to, see your real name whatever the signature.\n\nIf you sign a work with a pseudonym or anonymously, remove your surname from the files. You can change the signature and visibility at any time."
+        },
+        "pilot": {
+          "title": "This is a pilot",
+          "body": "The platform is free. It is a pilot: things may break, change or be unavailable for a while. We don't promise that the service will always work without interruptions.\n\nKeep copies of what matters: you can download certificates as PDFs, and all your data as one file in settings."
+        },
+        "changes": {
+          "title": "Changes",
+          "body": "These terms and the privacy policy may change. The school approves each new version, and the current one is shown in the “Version” line on this page.\n\nWhen you sign up, we save which version you accepted and when."
+        }
+      }
+    }
+  },
   "search": {},
   "explore": {},
   "pwa": {
@@ -147,7 +293,115 @@
     "notFound": "Page not found",
     "serverTitle": "Something went wrong.",
     "serverBody": "We already know about it. Try again in a minute.",
-    "notFoundBody": "The link may be out of date."
+    "notFoundBody": "The link may be out of date.",
+    "not_authenticated": "Sign in to continue.",
+    "forbidden": "You don't have access to do this. Refresh the page — your access may have changed.",
+    "approval_required": "Only a teacher can publish an action. Send it to a teacher for approval.",
+    "only_verified_students": "Confirm your school first. Enter the school code or wait for your school to confirm you.",
+    "not_a_verified_student": "You can create a work once your school confirms you. Enter the school code or wait for confirmation.",
+    "not_a_verified_member": "You can create a team once your school confirms you. Enter the school code or wait for confirmation.",
+    "display_name_is_derived": "The name others see is built from your first and last name. To change it, edit them in your profile.",
+    "birth_year_locked": "Your birth year is already set. To correct it, contact your school.",
+    "only_author_changes_signature": "Only the author can change the signature.",
+    "role_not_allowed": "You can't choose this role yourself. The admin grants deputy principal rights after a check.",
+    "application_not_found": "This application is no longer available. Refresh the page.",
+    "campaign_not_found": "Action not found. Check the link or scan the QR code again.",
+    "certificate_not_found": "No certificate has this code. Check the letters and digits.",
+    "coupon_not_found": "Coupon not found. Refresh the page and try again.",
+    "grant_not_found": "Coordinator status not found. Refresh the page.",
+    "hackathon_not_found": "Hackathon not found. Refresh the page.",
+    "initiative_not_found": "Action not found. The link may be out of date.",
+    "recipient_not_found": "Couldn't issue the certificate. Refresh the page and try again.",
+    "scope_not_found": "Action or campaign not found. Refresh the page and assign the coordinator again.",
+    "student_not_found": "This profile isn't available. The student may have hidden it from committees.",
+    "team_not_found": "Team not found. Have a look at other teams.",
+    "user_not_found": "Couldn't save the change. Refresh the page and try again.",
+    "work_not_found": "This work isn't available. Refresh the page.",
+    "invalid_birth_year": "That birth year doesn't look right. Check the digits.",
+    "invalid_decision": "Choose a decision: “Mark as reviewed” or “Send back for changes”.",
+    "invalid_hours": "Enter hours between 0 and 24.",
+    "invalid_input": "Check what you entered and try again.",
+    "invalid_kind": "Choose a certificate type: “Award” or “Hackathon”.",
+    "invalid_method": "Choose how the parental consent was received.",
+    "invalid_status": "Choose an action: confirm, reject or revoke access.",
+    "name_required": "Enter your first and last name, up to 60 characters each.",
+    "title_required": "Enter a certificate title of at least 3 characters.",
+    "user_required": "Pick a participant from the list or scan their QR code.",
+    "account_not_confirmed": "Confirm your email: sign in with the code from our email. That's how we check the address is yours.",
+    "already_in_another_team_for_hackathon": "This student is already in another team for this hackathon.",
+    "already_member": "You're already in this team.",
+    "already_onboarded": "Your profile is already set up. Go to the home page.",
+    "attendance_window_closed": "Attendance can be marked for 14 days after the action — that time has passed.",
+    "campaign_closed": "Coupons aren't being issued right now. Ask the organiser for details.",
+    "cannot_leave_after_attendance": "Your attendance is already marked, so the sign-up can't be cancelled. If that's a mistake, tell the action's curator.",
+    "comment_required": "To send the work back for changes, add a comment.",
+    "description_too_short": "Describe the work in more detail: at least 100 characters.",
+    "duplicate_identity": "A coupon has already been issued. Sign in to the account that has it, or talk to the organiser.",
+    "event_started": "The action has already started, so you can't cancel. If you can't make it, let the organiser know.",
+    "file_or_link_required": "Add at least one file or link.",
+    "grade_required": "Choose a grade or a mark: this field is required.",
+    "guardian_consent_required": "A parent's consent is needed. Ask your school to record it.",
+    "hackathon_full": "This hackathon has no room for more teams.",
+    "hackathon_not_open_to_team": "This hackathon is only for students of the host school.",
+    "initiative_full": "No spots left, and there's no waitlist. Have a look at other actions.",
+    "initiative_not_active": "You can't mark attendance: the action isn't published or has been cancelled.",
+    "initiative_not_open": "You can't join this action right now. Have a look at other actions.",
+    "initiative_not_started": "You can confirm participants only after the action starts.",
+    "invalid_transition": "This status change isn't possible — the status may have already changed. Refresh the page.",
+    "invite_invalid": "That code didn't work. Ask whoever sent the invite for a new one.",
+    "member_in_another_team": "Someone in your team is already in this hackathon with another team.",
+    "new_owner_must_be_member": "Only a team member can become the lead.",
+    "not_a_student": "This is only available for student accounts.",
+    "not_a_teacher": "This is only available for teacher accounts.",
+    "not_eligible": "Coupons are only for students of the host school. If you're a student, check your school and role in your profile.",
+    "not_finished_yet": "You can mark the action as completed only after it ends.",
+    "not_reviewable": "This work can't be reviewed right now: its status has changed. Refresh the page.",
+    "not_withdrawable": "A teacher has already made a decision, so you can't withdraw the work. Refresh the page.",
+    "out_of_stock": "Coupons have run out — they've all been issued.",
+    "owner_cannot_leave": "Hand over the lead to another member first — then you can leave the team.",
+    "profile_missing": "Your profile isn't ready yet. Sign out and sign in again.",
+    "qr_window_closed": "QR check-in has closed: more than 6 hours have passed since the action. Mark people from the list.",
+    "reason_required": "Give a reason of at least 3 characters.",
+    "recipient_deleted": "This certificate can't be reinstated: it was revoked at the holder's request.",
+    "registration_closed": "Hackathon registration isn't open right now.",
+    "reviewer_invalid": "This teacher can't review the work. Pick someone else.",
+    "role_change_not_supported": "This role change isn't possible. Only a confirmed teacher can become a deputy principal.",
+    "role_full": "No spots left in this role. Add a spot or decline the application.",
+    "role_not_open": "This role is no longer open. Pick another one.",
+    "school_required": "Choose your school from the list.",
+    "signup_closed": "Sign-up for this action is closed. Have a look at other actions.",
+    "storage_quota_exceeded": "Your files take up 100 MB — that's the limit. Delete some or add a link.",
+    "submission_closed": "Submissions aren't open right now.",
+    "target_must_be_verified_student": "Only a confirmed student of the school can be made a coordinator.",
+    "target_other_school": "Only a student of the same school can be made a coordinator.",
+    "team_already_registered": "The team is already registered for a hackathon. Build a new team for another one.",
+    "team_full": "The team is full.",
+    "team_not_recruiting": "This team is no longer recruiting. Have a look at other teams.",
+    "team_not_registered": "The team isn't registered for this hackathon. Register it first.",
+    "team_size_out_of_range": "The team size doesn't fit the hackathon rules. Check how many members are allowed.",
+    "telegram_already_linked": "This Telegram is already linked to another account. Unlink it there and try again.",
+    "telegram_required": "For this action, the coupon is issued after you link Telegram. Connect Telegram in settings.",
+    "terms_required": "To continue, accept the terms and the privacy policy.",
+    "token_invalid": "This link has expired or was already used. Tap “Connect Telegram” in settings again.",
+    "too_early": "Attendance opens shortly before the action starts. Come back closer to the start.",
+    "too_many_files": "The work already has 20 files — that's the maximum. Delete one or add a link instead.",
+    "work_must_belong_to_team": "You can only submit a work that belongs to this team.",
+    "rate_limited": "Too many attempts. Wait a little and try again.",
+    "already_verified": "Your school is already confirmed — no code needed.",
+    "grade_too_low": "You can show your profile to admissions committees from grade 9.",
+    "join_code_invalid": "That code doesn't match. Check the letters and digits.",
+    "grade_out_of_range": "This action is for other grades.",
+    "too_many_proposals": "You already have 2 actions waiting for approval. Wait for a teacher's decision.",
+    "cannot_mark_self": "You can't mark yourself — ask another organiser.",
+    "initiative_not_finished": "You can confirm the list after the action ends.",
+    "already_reported": "You've already reported this to the curator.",
+    "adult_on_site_required": "Tick “An adult will be there” — this action is off campus.",
+    "signup_already_confirmed": "The list is already confirmed — only the deputy principal can change hours now.",
+    "too_many_applications": "You already have 5 applications waiting. Wait for an answer or withdraw one.",
+    "cannot_report_own": "You can't report your own content — you can edit it instead.",
+    "email_domain_blocked": "Temporary inboxes aren't accepted. Sign in with Google or use your own email.",
+    "live_data_exists": "Live coupons exist — you can't switch back to test mode.",
+    "correction_window_closed": "A certificate can be corrected within 7 days of issue. Now only the admin can do it."
   },
   "categories": {},
   "stats": {},
