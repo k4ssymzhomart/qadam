@@ -14,3 +14,10 @@ test-results/
 playwright-report/
 # planning-pack script: keep its diff minimal (only P1 platform fixes)
 scripts/rls-smoke.ts
+# verbatim copies of docs blocks (P1 §6.4 "Config verbatim", §5.7)
+src/app/globals.css
+src/app/fonts.ts
+src/config/tokens.ts
+src/config/brand.ts
+src/config/art.ts
+scripts/convert-art.mjs

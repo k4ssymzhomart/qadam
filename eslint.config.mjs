@@ -7,6 +7,11 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   prettier,
+  {
+    // docs/02 §4.2 is copied verbatim: its UNSAFE list feeds only the ArtName type.
+    files: ['src/config/art.ts'],
+    rules: { '@typescript-eslint/no-unused-vars': 'off' },
+  },
   globalIgnores([
     '.next/**',
     'out/**',
