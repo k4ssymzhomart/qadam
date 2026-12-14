@@ -1,0 +1,237 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ComponentPropsWithoutRef,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react'
+import type { ArtName } from '@/config/art'
+import { cn } from '@/lib/cn'
+import { Art } from './art'
+import { IconButton } from './icon-button'
+
+export type DialogSize = 'auto' | 'tall'
+export type DialogWidth = 480 | 640
+
+type Own = {
+  /** Controlled: `showModal()` when it turns true, `close()` when it turns false. */
+  open: boolean
+  /** Esc, a backdrop tap (when `dismissible`) and the close button of `tall` ask the parent to close through this. */
+  onClose: () => void
+  /** After the native dialog has closed (exit motion done, focus back on the trigger). */
+  onAfterClose?: () => void
+  title: ReactNode
+  /** 64 px, left-aligned above the title (`auto` only). */
+  art?: ArtName
+  description?: ReactNode
+  children?: ReactNode
+  /** The actions, stacked: the primary `Button size="lg" block`, then a ghost. */
+  footer?: ReactNode
+  /** `auto` = art, title, body, actions · `tall` = 90dvh, header row, scrolling body, footer pinned below it. */
+  size?: DialogSize
+  dismissible?: boolean
+  /** Width of the centred dialog (also its cap below 768 px). */
+  width?: DialogWidth
+  /** `sheet`: a bottom sheet below 768 px that becomes this dialog from 768 px (what `Sheet` renders). */
+  presentation?: 'dialog' | 'sheet'
+  className?: string
+}
+export type DialogProps = Own & Omit<ComponentPropsWithoutRef<'dialog'>, keyof Own | 'onCancel'>
+
+const EXIT_MS = 200 // docs/02 §5.4.1: 200 ms ease-exit out
+const FIELD = 'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)'
+
+const BASE = cn(
+  'max-h-[90dvh] overflow-hidden bg-white text-ink backdrop:bg-scrim motion-safe:backdrop:animate-fade-in',
+  // exit: `data-closing` is set for EXIT_MS before close(); the enter animation is dropped so the transition shows
+  'data-closing:animate-none data-closing:transition-[translate,opacity] data-closing:duration-200 data-closing:ease-exit',
+  'data-closing:backdrop:animate-none data-closing:backdrop:opacity-0 data-closing:backdrop:transition-opacity data-closing:backdrop:duration-200',
+)
+const SURFACE = {
+  dialog: 'm-auto w-[calc(100%-2rem)] rounded-sheet shadow-dialog motion-safe:animate-fade-in data-closing:opacity-0',
+  sheet: cn(
+    'mx-0 mt-auto mb-0 w-full max-w-none rounded-t-sheet shadow-sheet motion-safe:animate-sheet-up data-closing:translate-y-full',
+    'md:m-auto md:w-[calc(100%-2rem)] md:rounded-sheet md:shadow-dialog md:motion-safe:animate-fade-in',
+    'md:data-closing:translate-y-0 md:data-closing:opacity-0',
+  ),
+} as const
+const WIDTH = {
+  dialog: { 480: 'max-w-column', 640: 'max-w-reading' },
+  sheet: { 480: 'md:max-w-column', 640: 'md:max-w-reading' },
+} as const
+/** Bottom padding of the last block: the sheet clears the home indicator. */
+const END = {
+  dialog: 'pb-6 md:pb-8',
+  sheet: 'pb-[calc(1.5rem+var(--safe-bottom))] md:pb-8',
+} as const
+
+const prefersMotion = () =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: no-preference)').matches
+
+/** docs/02 §5.4.1: initial focus = an element marked `data-autofocus`, else the first field, else the ink primary. */
+function focusInitial(dialog: HTMLDialogElement) {
+  const target =
+    dialog.querySelector<HTMLElement>('[data-autofocus]') ??
+    dialog.querySelector<HTMLElement>(FIELD) ??
+    dialog.querySelector<HTMLElement>('[data-variant="ink"]:not(:disabled)')
+  target?.focus()
+}
+
+/**
+ * Centred dialog (docs/02 §5.4.2): a native <dialog> opened with `showModal()`, so the top layer, the focus trap,
+ * the inert page, Esc and the focus return come from the browser. Mark a control with `data-autofocus` to focus it
+ * first (React's `autoFocus` does not survive a closed dialog).
+ */
+export function Dialog({
+  open,
+  onClose,
+  onAfterClose,
+  title,
+  art,
+  description,
+  children,
+  footer,
+  size = 'auto',
+  dismissible = true,
+  width = 480,
+  presentation = 'dialog',
+  className,
+  ...rest
+}: DialogProps) {
+  const t = useTranslations('ui')
+  const ref = useRef<HTMLDialogElement>(null)
+  const pressOnBackdrop = useRef(false)
+  const titleId = useId()
+  const descriptionId = useId()
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (open) {
+      delete dialog.dataset.closing
+      if (!dialog.open) {
+        dialog.showModal()
+        focusInitial(dialog)
+      }
+      return
+    }
+    if (!dialog.open) return
+    if (!prefersMotion()) {
+      dialog.close()
+      return
+    }
+    dialog.dataset.closing = ''
+    const timer = window.setTimeout(() => {
+      delete dialog.dataset.closing
+      dialog.close()
+    }, EXIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [open])
+
+  // Esc: keep the dialog controlled by `open`
+  function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    event.preventDefault()
+    if (dismissible) onClose()
+  }
+
+  function handleNativeClose() {
+    const dialog = ref.current
+    if (dialog?.open) return // reopened before this queued event arrived
+    if (open) {
+      // closed by the browser itself (a second Esc that cannot be cancelled)
+      if (!dismissible) return dialog?.showModal()
+      onClose()
+    }
+    onAfterClose?.()
+  }
+
+  // A tap on the backdrop targets the <dialog> itself; the inner wrapper covers the whole box.
+  function handlePointerDown(event: PointerEvent<HTMLDialogElement>) {
+    pressOnBackdrop.current = event.target === event.currentTarget
+  }
+  function handleClick(event: MouseEvent<HTMLDialogElement>) {
+    const onBackdrop = pressOnBackdrop.current && event.target === event.currentTarget
+    pressOnBackdrop.current = false
+    if (onBackdrop && dismissible) onClose()
+  }
+
+  const describedBy = description ? descriptionId : undefined
+
+  return (
+    <dialog
+      {...rest}
+      ref={ref}
+      aria-labelledby={titleId}
+      aria-describedby={describedBy}
+      data-size={size}
+      data-presentation={presentation}
+      onCancel={handleCancel}
+      onClose={handleNativeClose}
+      onPointerDown={handlePointerDown}
+      onClick={handleClick}
+      className={cn(
+        BASE,
+        SURFACE[presentation],
+        WIDTH[presentation][width],
+        size === 'tall' && presentation === 'sheet' && 'h-[90dvh] md:h-auto',
+        className,
+      )}
+    >
+      {size === 'tall' ? (
+        <div className={cn('flex max-h-[90dvh] flex-col', presentation === 'sheet' && 'h-full md:h-auto')}>
+          <div className="flex shrink-0 items-center gap-2 pt-5 pr-3 pb-2 pl-6 md:pt-6 md:pr-5 md:pl-8">
+            <h2 id={titleId} className="min-w-0 flex-1 text-heading">
+              {title}
+            </h2>
+            {dismissible && <IconButton glyph="close" label={t('close')} onClick={onClose} />}
+          </div>
+          <div
+            className={cn(
+              'min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 md:px-8',
+              footer ? 'pb-4' : END[presentation],
+            )}
+          >
+            {description && (
+              <p id={describedBy} className="mb-3.5 text-body text-muted">
+                {description}
+              </p>
+            )}
+            {children}
+          </div>
+          {footer && (
+            <div
+              className={cn('flex shrink-0 flex-col gap-2 border-t border-line px-6 pt-4 md:px-8', END[presentation])}
+            >
+              {footer}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div
+          className={cn(
+            'flex max-h-[90dvh] flex-col gap-3.5 overflow-y-auto overscroll-contain px-6 pt-7 md:px-8 md:pt-8',
+            END[presentation],
+          )}
+        >
+          {art && <Art name={art} size={64} className="self-start" />}
+          <h2 id={titleId} className="text-title">
+            {title}
+          </h2>
+          {description && (
+            <p id={describedBy} className="text-body text-muted">
+              {description}
+            </p>
+          )}
+          {children}
+          {footer && <div className="mt-2.5 flex flex-col gap-2">{footer}</div>}
+        </div>
+      )}
+    </dialog>
+  )
+}
