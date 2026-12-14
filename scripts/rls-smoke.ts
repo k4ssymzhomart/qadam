@@ -22,6 +22,7 @@ const rows = async (q: PromiseLike<{ data: unknown[] | null; error: { code?: str
 }
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
 
+async function main() {   // P1 platform fix: tsx compiles .ts to CJS here, which rejects top-level await
 // 1. Role matrix (expected = row count, or 'error:42501' for missing privileges)
 const dana = await as('dana@binom.test'), committee = await as('admissions@demo-university.test')
 const teacher = await as('g.serikovna@binom.test'), pending = await as('new.teacher@binom.test')
@@ -74,3 +75,5 @@ const res = scans.map((s) => s.data?.[0]?.result)
 assert.equal(res.filter((r) => r === 'redeemed').length, 1, 'exactly one green screen (L4)')
 assert.equal(res.filter((r) => r === 'already_used').length, 19, 'all other scans red (L5)')
 console.log('rls-smoke: all checks passed')
+}
+main().catch((e) => { console.error(e); process.exit(1) })
