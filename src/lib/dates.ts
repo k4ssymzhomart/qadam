@@ -1,0 +1,69 @@
+// Server-side date and number formatting (docs/02 §8.4, docs/03 §10.4). Asia/Almaty, 24-hour, en → en-GB,
+// the Intl output unchanged. Client components receive these strings preformatted.
+import 'server-only'
+import type { Locale } from '@/i18n/locales'
+
+const TIME_ZONE = 'Asia/Almaty'
+type DateInput = Date | string | number
+
+const intlLocale = (locale: Locale) => (locale === 'en' ? 'en-GB' : locale)
+const toDate = (value: DateInput) => (value instanceof Date ? value : new Date(value))
+const cache = new Map<string, Intl.DateTimeFormat>()
+
+function dateFormat(name: string, options: Intl.DateTimeFormatOptions) {
+  return (value: DateInput, locale: Locale): string => {
+    const id = `${name}:${locale}`
+    let f = cache.get(id)
+    if (!f) {
+      f = new Intl.DateTimeFormat(intlLocale(locale), { ...options, timeZone: TIME_ZONE })
+      cache.set(id, f)
+    }
+    return f.format(toDate(value))
+  }
+}
+
+/** Upper-cases the first character only: for a date that starts a line (docs/02 §8.4 rule 3). */
+export const capitalizeFirst = (s: string) => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s)
+
+/** «пн, 14 дек., 10:00» · «14 жел., дс, 10:00» · "Mon 14 Dec, 10:00" */
+export const formatCardDateTime = dateFormat('card', {
+  weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+const overline = dateFormat('overline', { weekday: 'long', day: 'numeric', month: 'long' })
+/** «Понедельник, 14 декабря» (starts a line, so the first letter is upper-cased) */
+export const formatOverline = (value: DateInput, locale: Locale) => capitalizeFirst(overline(value, locale))
+/** «14 декабря» · «14 желтоқсан» · "14 December" */
+export const formatDate = dateFormat('date', { day: 'numeric', month: 'long' })
+/** «14 декабря 2026 г.» · «2026 ж. 14 желтоқсан» · "14 December 2026" */
+export const formatDateWithYear = dateFormat('dateYear', { day: 'numeric', month: 'long', year: 'numeric' })
+/** «14 дек.» · «14 жел.» · "14 Dec" */
+export const formatShortDate = dateFormat('short', { day: 'numeric', month: 'short' })
+/** «10:00» */
+export const formatTime = dateFormat('time', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+/** «пн» · «дс» · "Mon" (week-strip pegs) */
+export const formatWeekdayShort = dateFormat('weekday', { weekday: 'short' })
+
+const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['year', 365 * 86_400],
+  ['month', 30 * 86_400],
+  ['week', 7 * 86_400],
+  ['day', 86_400],
+  ['hour', 3_600],
+  ['minute', 60],
+  ['second', 1],
+]
+
+/** «2 часа назад» · «вчера» (notifications). `now` is injectable for tests. */
+export function formatRelative(value: DateInput, locale: Locale, now: DateInput = Date.now()): string {
+  const seconds = (toDate(value).getTime() - toDate(now).getTime()) / 1000
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: 'auto' })
+  for (const [unit, size] of UNITS) {
+    if (Math.abs(seconds) >= size || unit === 'second') return rtf.format(Math.round(seconds / size), unit)
+  }
+  return rtf.format(0, 'second')
+}
+
+/** «1 240» · «2,4» (ru, kk) · "1,240" · "2.4" (en) */
+export function formatNumber(value: number, locale: Locale, options?: Intl.NumberFormatOptions): string {
+  return new Intl.NumberFormat(intlLocale(locale), options).format(value)
+}
