@@ -1,15 +1,20 @@
 // scripts/seed-hosted.ts — reference data and the platform admin on a hosted project (P1 §5.7, docs/03 §5.11, §6.9).
 //   pnpm exec tsx --env-file=.env.staging.local scripts/seed-hosted.ts --target=staging [--demo] [--yes]
 //   pnpm exec tsx --env-file=.env.prod.local scripts/seed-hosted.ts --target=prod [--yes]      (never --demo)
-// Idempotent. Never prints a password: generated ones are appended to the git-ignored .secrets/<target>-passwords.txt.
+// Idempotent: rows are inserted when absent and never overwritten, so a re-run keeps what was edited in the app later
+// (partner logos and seals, is_active, order, the admin's name). The run must match its target: --target=staging
+// checks the loaded environment against .env.staging.local (prod: .env.prod.local) and stops on a mismatch.
+// Never prints a password: generated ones are appended to the git-ignored .secrets/<target>-passwords.txt.
 // Never run supabase/seed.sql on a hosted project; this script is the only hosted seed.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { randomBytes } from 'node:crypto'
-import { appendFileSync, chmodSync, existsSync, mkdirSync } from 'node:fs'
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
+import { parseEnv } from 'node:util'
 import { brand } from '../src/config/brand'
 import { PRIVACY_VERSION } from '../src/config/legal'
 import type { Database } from '../src/lib/supabase/types'
+import { checkSeedTarget } from './lib/seed-guard'
 
 type Client = SupabaseClient<Database>
 
@@ -129,39 +134,49 @@ async function signIn(email: string, pw: string): Promise<Client> {
   return client
 }
 
+function readTargetFile(t: string | undefined) {
+  const file = `.env.${t}.local`
+  return (t === 'staging' || t === 'prod') && existsSync(file) ? parseEnv(readFileSync(file, 'utf8')) : null
+}
+
 async function main() {
-  if (!target || !['staging', 'prod'].includes(target)) fail('pass --target=staging or --target=prod')
-  if (demo && target === 'prod') fail('--demo is staging only')
+  const problem = checkSeedTarget({ target, demo, env: process.env, targetFile: readTargetFile(target) })
+  if (problem) fail(problem)
   if (!URL || !PUBLISHABLE || !SECRET)
     fail('SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY are required')
-  if (/localhost|127\.0\.0\.1|\[::1\]/.test(URL))
-    fail('refusing a local SUPABASE_URL (the local stack uses supabase/seed.sql)')
   if (!ADMIN_EMAIL) fail('ADMIN_EMAIL is required')
   await confirm()
 
   const admin = createClient<Database>(URL, SECRET, { auth: { persistSession: false, autoRefreshToken: false } })
 
-  // 1. Reference data (upserts by natural key)
-  const { data: school, error: schoolError } = await admin
+  // 1. Reference data by natural key: insert when absent, never overwrite (ON CONFLICT DO NOTHING)
+  const { error: schoolInsertError } = await admin
     .from('schools')
-    .upsert(SCHOOL, { onConflict: 'slug' })
-    .select('id')
-    .single()
+    .upsert(SCHOOL, { onConflict: 'slug', ignoreDuplicates: true })
+  if (schoolInsertError) fail(`school: ${schoolInsertError.message}`)
+  const { data: school, error: schoolError } = await admin.from('schools').select('id').eq('slug', SCHOOL.slug).single()
   if (schoolError || !school) fail(`school: ${schoolError?.message}`)
+  const { error: partnerInsertError } = await admin.from('partners').upsert(
+    PARTNERS.map((p) => ({ ...p, logo_path: null, seal_path: null })),
+    { onConflict: 'slug', ignoreDuplicates: true },
+  )
+  if (partnerInsertError) fail(`partners: ${partnerInsertError.message}`)
   const { data: partners, error: partnerError } = await admin
     .from('partners')
-    .upsert(
-      PARTNERS.map((p) => ({ ...p, logo_path: null, seal_path: null })),
-      { onConflict: 'slug' },
-    )
     .select('id, slug')
+    .in(
+      'slug',
+      PARTNERS.map((p) => p.slug),
+    )
   if (partnerError || !partners) fail(`partners: ${partnerError?.message}`)
   const partnerId = (slug: string) => partners.find((p) => p.slug === slug)?.id
   const links = [
     { school_id: school.id, partner_id: partnerId('binom')!, on_certificates: true, sort_order: 1 },
     { school_id: school.id, partner_id: partnerId('bi-group')!, on_certificates: true, sort_order: 2 },
   ]
-  const { error: linkError } = await admin.from('school_partners').upsert(links, { onConflict: 'school_id,partner_id' })
+  const { error: linkError } = await admin
+    .from('school_partners')
+    .upsert(links, { onConflict: 'school_id,partner_id', ignoreDuplicates: true })
   if (linkError) fail(`school_partners: ${linkError.message}`)
   console.log('seed-hosted: school BINOM, 4 partners and 2 certificate partners are in place')
 
@@ -176,11 +191,15 @@ async function main() {
     createdAdmin = true
     remember('admin', ADMIN_EMAIL, created.password)
   }
-  const { error: roleError } = await admin
-    .from('profiles')
-    .update({ role: 'admin', display_name: `${brand.name} Admin`, onboarded_at: new Date().toISOString() })
-    .eq('id', adminId)
+  const { error: roleError } = await admin.from('profiles').update({ role: 'admin' }).eq('id', adminId)
   if (roleError) fail(`admin profile: ${roleError.message}`)
+  // Name and onboarding time only while the profile is not onboarded: a re-run keeps what the admin set later.
+  const { error: onboardError } = await admin
+    .from('profiles')
+    .update({ display_name: `${brand.name} Admin`, onboarded_at: new Date().toISOString() })
+    .eq('id', adminId)
+    .is('onboarded_at', null)
+  if (onboardError) fail(`admin profile: ${onboardError.message}`)
   console.log(`seed-hosted: admin ${createdAdmin ? 'created' : 'already exists'} (${ADMIN_EMAIL})`)
 
   // 3. Steps that need an admin session (the RPCs check auth.uid())
