@@ -54,6 +54,29 @@ describe('code boundaries', () => {
     expect(offenders).toEqual([])
   })
 
+  it('never lets a client file reach a module that imports a Node builtin', () => {
+    // A client bundle would get a browser polyfill (crypto-browserify is ~364 KB). Server Actions ('use server')
+    // stay on the server, so the walk stops there.
+    const offenders: string[] = []
+    for (const f of files) {
+      if (!/^\s*['"]use client['"]/.test(source.get(f)!)) continue
+      const seen = new Set<string>()
+      const queue = [f]
+      while (queue.length) {
+        const current = queue.shift()!
+        const code = source.get(current) ?? ''
+        for (const spec of importsOf(code)) {
+          if (/^node:/.test(spec)) offenders.push(`${rel(f)} → ${rel(current)} imports ${spec}`)
+          const target = resolveImport(current, spec)
+          if (!target || seen.has(target)) continue
+          seen.add(target)
+          if (!/^\s*['"]use server['"]/.test(source.get(target) ?? readFileSync(target, 'utf8'))) queue.push(target)
+        }
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+
   it('keeps Cyrillic out of .tsx files except the allowlist', () => {
     const allow = [
       /^src\/app\/dev\//,

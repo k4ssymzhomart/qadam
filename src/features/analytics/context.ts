@@ -1,4 +1,6 @@
-// Pure helpers for analytics rows (unit-tested). No I/O here.
+// Pure helpers for analytics rows (unit-tested). No I/O here. Server-only: it hashes with node:crypto; the
+// client-safe day helpers live in ./activity.
+import 'server-only'
 import { createHmac } from 'node:crypto'
 import type { Locale } from '@/i18n/locales'
 import type { Database } from '@/lib/supabase/types'
@@ -27,18 +29,6 @@ export function platformFromUserAgent(ua: string | null | undefined): Platform {
 
 /** HMAC-SHA256(user id, ANALYTICS_SECRET) as hex: stable per user, never the id itself. */
 export const actorKey = (userId: string, secret: string) => createHmac('sha256', secret).update(userId).digest('hex')
-
-/** The calendar day in Asia/Almaty as YYYY-MM-DD (en-CA formats ISO-style). */
-export const almatyDay = (at: Date = new Date()) =>
-  new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Almaty',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(at)
-
-/** ActivityPing fires once per Almaty day per browser. */
-export const shouldPing = (stored: string | null, today: string) => stored !== today
 
 export type TrackContext = {
   userId?: string | null

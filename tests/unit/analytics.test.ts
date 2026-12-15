@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  actorKey,
-  almatyDay,
-  buildEventRow,
-  gradeBand,
-  platformFromUserAgent,
-  shouldPing,
-} from '@/features/analytics/context'
+import { almatyDay, shouldPing } from '@/features/analytics/activity'
+import { actorKey, buildEventRow, gradeBand, platformFromUserAgent } from '@/features/analytics/context'
 import { CLIENT_EVENTS, EVENTS, isClientEvent } from '@/features/analytics/events'
 
 const SECRET = 'test-secret'

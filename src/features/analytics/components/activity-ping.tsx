@@ -1,7 +1,7 @@
 'use client'
 import { useEffect } from 'react'
 import { pingActivity } from '../actions'
-import { almatyDay, shouldPing } from '../context'
+import { almatyDay, shouldPing } from '../activity'
 
 export const ACTIVITY_KEY = 'qadam:activity:v1'
 
