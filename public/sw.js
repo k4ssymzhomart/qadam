@@ -25,9 +25,9 @@ self.addEventListener('fetch', (e) => {
     return
   }
   if (/^\/(_next\/static|icons|art|brand|vendor)\//.test(url.pathname)) { // immutable or versioned: cache first
-    e.respondWith(caches.open(STATIC).then(async (c) => {
-      const hit = await c.match(req); if (hit) return hit
-      const res = await fetch(req); if (res.ok) c.put(req, res.clone()); return res
-    }))
+    e.respondWith((async () => {                                        // every cache: SHELL holds the offline art
+      const hit = await caches.match(req); if (hit) return hit
+      const res = await fetch(req); if (res.ok) (await caches.open(STATIC)).put(req, res.clone()); return res
+    })())
   }
 })

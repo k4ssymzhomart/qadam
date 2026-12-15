@@ -49,8 +49,17 @@ export const isIos = () => {
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
 }
 
+// Storage can throw (Safari private mode, blocked site data): a dismissal then holds until the page reloads.
+let dismissedInMemory = 0
+
 export function isDismissed(now = Date.now()): boolean {
-  const at = Number(window.localStorage.getItem(DISMISSED_KEY))
+  let stored = 0
+  try {
+    stored = Number(window.localStorage.getItem(DISMISSED_KEY)) || 0
+  } catch {
+    /* storage blocked */
+  }
+  const at = Math.max(stored, dismissedInMemory)
   return at > 0 && now - at < DISMISS_MS
 }
 
@@ -87,6 +96,11 @@ export async function promptInstall(): Promise<void> {
 }
 
 export function dismissInstall(): void {
-  window.localStorage.setItem(DISMISSED_KEY, String(Date.now()))
+  dismissedInMemory = Date.now()
+  try {
+    window.localStorage.setItem(DISMISSED_KEY, String(dismissedInMemory))
+  } catch {
+    /* storage blocked: dismissedInMemory holds */
+  }
   emit()
 }

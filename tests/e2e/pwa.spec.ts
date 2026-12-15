@@ -45,8 +45,27 @@ test('offline: the static page answers from the service worker and shows the sav
   expect(res?.fromServiceWorker()).toBe(true)
   await expect(page.getByTestId('offline-title')).toBeVisible()
   await expect(page.getByTestId('offline-show-coupon')).toHaveCount(0)
+  // the tile and the cloud come from the precache (docs/02 §7.33)
+  await expect
+    .poll(() => page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0)))
+    .toBe(true)
+  expect(
+    await page.evaluate(async () => {
+      const urls = ['/art/cloud.webp', '/brand/qadam-reps-tile.svg', '/brand/qadam-mark.svg']
+      return Promise.all(
+        urls.map((u) =>
+          fetch(u).then(
+            (r) => r.ok,
+            () => false,
+          ),
+        ),
+      )
+    }),
+  ).toEqual([true, true, true])
   await page.getByTestId('offline-show-qr').click()
-  await expect(page.getByTestId('offline-card').locator('svg')).toBeVisible()
+  const qr = page.getByTestId('offline-card').locator('img')
+  await expect(qr).toBeVisible()
+  expect(await qr.evaluate((i: HTMLImageElement) => i.naturalWidth > 0)).toBe(true)
   await context.setOffline(false)
 
   const cached = await page.evaluate(async () => {
@@ -59,4 +78,32 @@ test('offline: the static page answers from the service worker and shows the sav
   })
   expect(cached.length).toBeGreaterThan(0)
   expect(cached.filter((u) => /\/api\/|\/auth\/|_rsc/.test(u))).toEqual([])
+})
+
+test('offline: a stored QR that carries markup never runs it', async ({ page, context }) => {
+  await page.goto('/')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'qadam:qr:v1',
+      JSON.stringify({
+        payload: 'x',
+        display_name: 'Аружан С.',
+        qr_svg:
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="window.__pwned=1">' +
+          '<image href="/missing.png" onerror="window.__pwned=2"/><rect width="10" height="10"/></svg>',
+      }),
+    ),
+  )
+  await context.setOffline(true)
+  await page.goto('/explore')
+  await page.getByTestId('offline-show-qr').click()
+  await expect(page.getByTestId('offline-card')).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(await page.evaluate(() => (window as Window & { __pwned?: number }).__pwned)).toBeUndefined()
+  await context.setOffline(false)
 })

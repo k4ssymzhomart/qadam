@@ -31,7 +31,7 @@
   button:focus-visible { outline: 2px solid #5B52FF; outline-offset: 2px; }
   .card { border: 1px solid #E8E8ED; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .card[hidden] { display: none; }
-  .card svg { width: 100%; max-width: 280px; height: auto; }
+  .card .qr { display: block; width: 100%; max-width: 280px; height: auto; }
   .code { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; white-space: nowrap; font-size: 22px; line-height: 28px; }
   .holder { font-size: 15px; line-height: 20px; color: #66666E; }
   .retry { margin-top: auto; }
@@ -60,11 +60,11 @@
 (function () {
   var COPY = {
     ru: { title: 'Нет сети', body: 'Страница обновится, когда сеть вернётся.', saved: 'Сохранено на телефоне',
-          qr: 'Показать мой QR', coupon: 'Показать купон', retry: 'Повторить', grade: function (g) { return g + ' класс' } },
+          qr: 'Показать мой QR', qrAlt: 'QR-код', coupon: 'Показать купон', retry: 'Повторить', grade: function (g) { return g + ' класс' } },
     kk: { title: 'Желі жоқ', body: 'Желі қайта қосылғанда бет жаңарады.', saved: 'Телефонда сақталған',
-          qr: 'Менің QR-кодымды көрсету', coupon: 'Купонды көрсету', retry: 'Қайталау', grade: function (g) { return g + '-сынып' } },
+          qr: 'Менің QR-кодымды көрсету', qrAlt: 'QR-код', coupon: 'Купонды көрсету', retry: 'Қайталау', grade: function (g) { return g + '-сынып' } },
     en: { title: "You're offline", body: "The page will refresh when you're back online.", saved: 'Saved on this phone',
-          qr: 'Show my QR', coupon: 'Show my coupon', retry: 'Try again', grade: function (g) { return 'Grade ' + g } }
+          qr: 'Show my QR', qrAlt: 'QR code', coupon: 'Show my coupon', retry: 'Try again', grade: function (g) { return 'Grade ' + g } }
   };
   function pickLocale() {
     var m = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=([^;]+)/);
@@ -82,8 +82,8 @@
 
   document.getElementById('retry').addEventListener('click', function () { location.reload(); });
 
-  // Saved cards (docs/03 §11.4): qadam:qr:v1 and qadam:coupon:v1:<slug>. The QR SVG is injected only when the stored
-  // string starts with <svg; every other value goes through textContent.
+  // Saved cards (docs/03 §11.4): qadam:qr:v1 and qadam:coupon:v1:<slug>. The stored QR SVG is shown as an <img> from a
+  // data URL, never parsed into the page: an SVG image runs no script and loads nothing. Text goes through textContent.
   function read(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
   function addCard(label, testId, value, lines) {
     var section = document.getElementById('saved');
@@ -97,9 +97,11 @@
     card.hidden = true;
     card.setAttribute('data-testid', 'offline-card');
     if (value && typeof value.qr_svg === 'string' && value.qr_svg.indexOf('<svg') === 0) {
-      var holder = document.createElement('div');
-      holder.innerHTML = value.qr_svg;
-      card.appendChild(holder);
+      var img = document.createElement('img');
+      img.className = 'qr';
+      img.alt = t.qrAlt;
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(value.qr_svg);
+      card.appendChild(img);
     }
     for (var j = 0; j < lines.length; j++) {
       if (!lines[j].text) continue;
