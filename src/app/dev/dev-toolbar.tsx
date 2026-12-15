@@ -23,7 +23,12 @@ export function DevToolbar({ pseudo }: { pseudo: boolean }) {
   // /dev/ui/shells renders the 88 px rail from 768 px: keep the toolbar beside it
   const besideRail = pathname === '/dev/ui/shells'
   return (
-    <div className={cn('flex flex-wrap items-center gap-2 border-b border-line bg-white px-page py-2', besideRail && 'md:pl-[calc(var(--spacing-rail)+1.5rem)]')}>
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-2 border-b border-line bg-white px-page py-2',
+        besideRail && 'md:pl-[calc(var(--spacing-rail)+1.5rem)]',
+      )}
+    >
       <nav aria-label="Dev" className="flex flex-wrap gap-1">
         {LINKS.map((l) => (
           <Link

@@ -68,7 +68,12 @@ export function ListRow({
           {sublabel != null && <span className="text-small text-muted">{sublabel}</span>}
         </span>
         {value != null && (
-          <span className={cn('ml-auto max-w-full shrink-0 text-right', summary ? 'text-body-strong' : 'text-label text-muted')}>
+          <span
+            className={cn(
+              'ml-auto max-w-full shrink-0 text-right',
+              summary ? 'text-body-strong' : 'text-label text-muted',
+            )}
+          >
             {value}
           </span>
         )}
