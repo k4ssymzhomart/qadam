@@ -70,8 +70,9 @@ export function Rail({ role, profile, pathname, badges = [], bellBadge }: RailPr
         <Mark height={24} />
       </Link>
       <ul className="mt-5 flex flex-col items-center gap-2">{railItems(role).map(item)}</ul>
-      <div className="mt-auto flex flex-col items-center gap-2">
-        <LanguageSwitcher variant="compact" />
+      <div className="mt-auto flex flex-col items-center gap-2 self-stretch">
+        {/* full rail width, so the menu opens beside the rail rather than over its edge */}
+        <LanguageSwitcher variant="compact" side="right" align="end" className="self-stretch justify-center" />
         <IconButton
           glyph="bell"
           label={bellBadge ? tUi('notificationsNew') : tUi('notifications')}

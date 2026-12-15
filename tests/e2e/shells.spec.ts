@@ -30,6 +30,29 @@ for (const role of ROLES) {
   })
 }
 
+test('the rail language menu opens to the right of the rail, inside the viewport', async ({ page }) => {
+  for (const size of [
+    { width: 768, height: 1024 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(size)
+    await page.goto('/dev/ui/shells?role=student&path=/home')
+    await hydrated(page)
+    const rail = page.getByTestId('rail')
+    await rail.getByTestId('lang-switcher').click()
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
+    const box = (await menu.boundingBox())!
+    const railBox = (await rail.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(railBox.x + railBox.width)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width)
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height)
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+  }
+})
+
 test('the focused variant shows no tab bar and no rail', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/dev/ui/shells?role=student&path=/home&variant=focused')

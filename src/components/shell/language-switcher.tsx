@@ -1,9 +1,11 @@
 'use client'
 import { useLocale, useTranslations } from 'next-intl'
 import { useTransition } from 'react'
+import { useOnline } from '@/components/pwa/use-online'
 import { Glyph } from '@/components/ui/glyph'
 import { HIT_AREA } from '@/components/ui/hit-area'
 import { Menu } from '@/components/ui/menu'
+import { useToast } from '@/components/ui/toast'
 import { setLocale } from '@/features/profile/actions'
 import { localeLabels, locales, type Locale } from '@/i18n/locales'
 import { cn } from '@/lib/cn'
@@ -11,20 +13,34 @@ import { cn } from '@/lib/cn'
 type LanguageSwitcherProps = {
   variant: 'compact' | 'inline'
   tone?: 'onWhite' | 'onViolet'
+  /** compact only: where the menu opens from 768 px (the rail opens it to the right, level with its foot) */
+  side?: 'bottom' | 'top' | 'right'
+  align?: 'start' | 'end'
   className?: string
 }
 
 /** RU / KK / EN without a URL change (docs/02 §5.3.6, docs/03 §10.5): a Server Action sets NEXT_LOCALE and refreshes. */
-export function LanguageSwitcher({ variant, tone = 'onWhite', className }: LanguageSwitcherProps) {
+export function LanguageSwitcher({ variant, tone = 'onWhite', side, align, className }: LanguageSwitcherProps) {
   const locale = useLocale()
   const t = useTranslations('ui')
   const tCommon = useTranslations('common')
+  const tErrors = useTranslations('errors')
+  const online = useOnline()
+  const toast = useToast()
   const [pending, startTransition] = useTransition()
   const label = t('language', { language: localeLabels[locale].name })
+  const offlineTap = () => toast.show({ message: t('offlineAction') })
   const choose = (next: Locale) => {
     if (next === locale) return
+    if (!online) return offlineTap() // the Server Action needs the network
     startTransition(async () => {
-      await setLocale(next)
+      try {
+        const result = await setLocale(next)
+        if (!result.ok) toast.show({ message: tErrors('generic'), tone: 'error' })
+      } catch {
+        // A connection lost mid-request rejects the action: keep the page instead of the error screen.
+        toast.show({ message: tErrors('generic'), tone: 'error' })
+      }
     })
   }
   const onViolet = tone === 'onViolet'
@@ -47,11 +63,12 @@ export function LanguageSwitcher({ variant, tone = 'onWhite', className }: Langu
               lang={l}
               aria-label={localeLabels[l].name}
               aria-pressed={active}
+              aria-disabled={!online || undefined}
               data-testid={`lang-option-${l}`}
               data-pill=""
               onClick={() => choose(l)}
               className={cn(
-                'inline-flex min-h-8 items-center rounded-full px-3 text-small-strong transition-colors duration-(--dur-fast)',
+                'inline-flex min-h-8 items-center rounded-full px-3 text-small-strong transition-colors duration-(--dur-fast) aria-disabled:opacity-40',
                 HIT_AREA,
                 active
                   ? onViolet
@@ -73,6 +90,8 @@ export function LanguageSwitcher({ variant, tone = 'onWhite', className }: Langu
   return (
     <Menu
       label={label}
+      side={side}
+      align={align}
       className={className}
       items={locales.map((l) => ({
         key: l,
@@ -88,11 +107,13 @@ export function LanguageSwitcher({ variant, tone = 'onWhite', className }: Langu
           type="button"
           aria-label={label}
           aria-busy={pending || undefined}
+          aria-disabled={!online || undefined}
           data-testid="lang-switcher"
           data-pill=""
           {...props}
+          onClick={online ? props.onClick : offlineTap}
           className={cn(
-            'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-small-strong transition-colors duration-(--dur-fast)',
+            'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-small-strong transition-colors duration-(--dur-fast) aria-disabled:opacity-40',
             HIT_AREA,
             onViolet ? 'text-white hover:bg-violet-press' : 'text-ink hover:bg-mist',
           )}
