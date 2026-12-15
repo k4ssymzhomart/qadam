@@ -24,6 +24,39 @@ test('shows the headline, lead, segment and the auth panel in order', async ({ p
   await expect(page.getByTestId('portal-helper')).toHaveCount(0)
 })
 
+test('at 390 the blocks run top to bottom in the P1-S4 order', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const blocks = [
+    page.getByTestId('portal-hero'),
+    page.getByTestId('portal-headline'),
+    page.getByText('Волонтёрство, проекты и ресерчи школы.', { exact: false }).first(),
+    page.getByRole('radiogroup').first(),
+    page.getByTestId('portal-google'),
+    page.getByText('или по почте', { exact: true }),
+    page.getByTestId('portal-email'),
+    page.getByTestId('portal-get-code'),
+    page.getByTestId('portal-password-toggle'),
+    page.getByTestId('portal-signup'),
+    page.getByTestId('portal-guest'),
+    page.getByRole('contentinfo'),
+  ]
+  const tops: number[] = []
+  for (const block of blocks) tops.push((await block.boundingBox())!.y)
+  expect(tops).toEqual([...tops].sort((a, b) => a - b))
+  expect(new Set(tops).size).toBe(tops.length)
+})
+
+test('offline: the banner shows and the auth controls are aria-disabled', async ({ page, context }) => {
+  const controls = ['portal-google', 'portal-get-code']
+  await context.setOffline(true)
+  await expect(page.getByTestId('offline-banner')).toBeVisible()
+  await expect(page.getByTestId('offline-banner')).toHaveText('Нет сети')
+  for (const id of controls) await expect(page.getByTestId(id)).toHaveAttribute('aria-disabled', 'true')
+  await context.setOffline(false)
+  await expect(page.getByTestId('offline-banner')).toBeHidden()
+  for (const id of controls) await expect(page.getByTestId(id)).not.toHaveAttribute('aria-disabled')
+})
+
 test('teacher and committee helper lines and the sign-up target follow the segment', async ({ page }) => {
   await expect(page.getByTestId('portal-signup')).toHaveAttribute('href', '/signup?role=student')
   await page.getByTestId('portal-role-teacher').click()
