@@ -1,12 +1,11 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AppHeader } from '@/components/shell/app-header'
 import { FocusedStep } from '@/components/shell/focused-step'
 import { MomentLayout } from '@/components/shell/moment-layout'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Chip } from '@/components/ui/chip'
 import { ChipGroup } from '@/components/ui/chip-group'
 import { CodeField } from '@/components/ui/code-field'
@@ -25,43 +24,53 @@ import { InviteCode } from '@/features/auth/schemas'
 import { requestGuardianConsent, saveSignature, setCommitteeVisibility } from '@/features/privacy/actions'
 import { useMessage } from '@/i18n/use-message'
 import { selfServiceRoles, type SelfServiceRole } from '@/lib/auth/routes'
+import { cn } from '@/lib/cn'
+import { useNewest } from '@/lib/use-newest'
 import { useRun } from '@/lib/use-run'
 import { checkInvite, completeOnboarding, saveInterests } from '../actions'
 import {
   afterStep3,
   completeStep,
   firstUnanswered,
+  lastStep,
+  leftAfterSave,
   parseDraft,
   readDraft,
   writeDraft,
   type RemainingDraft,
 } from '../draft'
-import { durationBucket, shortName } from '../format'
+import { addressOf, durationBucket, shortName } from '../format'
 import {
   ConsentField,
   GradePicker,
   InterestsPicker,
   NameFields,
   PROBLEM_ID,
+  RequiredCheckbox,
   SchoolPicker,
   SignaturePicker,
   VisibilityPicker,
   type Signature,
 } from './steps'
-import type { School } from './types'
+import type { SavedStudent, School } from './types'
+import { useSettled } from './use-settled'
 
 type OnboardingFlowProps = {
   roleHint?: SelfServiceRole
   schools: School[]
   prefill: { firstName: string; lastName: string; pseudonym: string }
-  /** An onboarded student who still has optional questions on this device. */
-  saved: { grade: number; schoolName: string; verified: boolean } | null
+  /** An onboarded student, who may still have optional questions on this device. */
+  saved: SavedStudent | null
+  /** The password of the sign-up form does not work (src/features/auth/first-password.ts) */
+  setPassword?: boolean
   terms: ReactNode
   privacy: ReactNode
 }
 
 const LEAVE = -1
 const FINISH = 7
+/** The first question after the student's profile is saved: there is no way back from it to step 3. */
+const OPTIONAL = 4
 const ART: Record<SelfServiceRole, ArtName[]> = {
   student: ['nametag', 'gradcap', 'stairs', 'compass', 'wand', 'lock'],
   teacher: ['nametag', 'envelope', 'gradcap', 'book', 'clipboard'],
@@ -70,10 +79,16 @@ const ART: Record<SelfServiceRole, ArtName[]> = {
 
 const noChanges = () => () => {}
 
-const trackCompleted = (openedAt: number, skipped: number) =>
+/** After a finished onboarding nothing personal stays on the device. */
+const clearDevice = () => {
+  writeDraft(null)
+  clearInvite()
+}
+
+const trackCompleted = (openedAt: number, skipped: boolean) =>
   void trackClientEvent(
     'onboarding_completed',
-    { variant: 'full', skipped_steps: skipped, duration_bucket: durationBucket(Date.now() - openedAt) },
+    { variant: 'full', skipped_steps: skipped ? 1 : 0, duration_bucket: durationBucket(Date.now() - openedAt) },
     window.matchMedia('(display-mode: standalone)').matches,
   ).catch(() => {})
 
@@ -92,20 +107,28 @@ export function OnboardingFlow(props: OnboardingFlowProps) {
 /** Reads the device once, when the flow opens. */
 function initialState({ roleHint, schools, prefill, saved }: OnboardingFlowProps) {
   const draft = parseDraft(readDraft())
-  const after = draft && 'phase' in draft ? draft : null
-  const own = draft && !('phase' in draft) && (!roleHint || draft.role === roleHint) ? draft : null
+  const remaining = saved && leftAfterSave(draft, saved)
+  const own = !saved && draft && !('phase' in draft) && (!roleHint || draft.role === roleHint) ? draft : null
   const role = saved ? 'student' : (roleHint ?? own?.role ?? null)
-  const step = saved ? (after?.remaining[0] ?? LEAVE) : own ? Math.min(own.step, firstUnanswered(own)) : role ? 1 : 0
+  const step = saved
+    ? (remaining?.remaining[0] ?? LEAVE)
+    : own
+      ? Math.min(own.step, firstUnanswered(own))
+      : role
+        ? 1
+        : 0
   return {
+    saved: Boolean(saved),
     role,
     step,
-    remaining: saved ? after : null,
+    remaining,
     picked: role ?? readSegment(),
     answers: {
       firstName: own?.firstName ?? prefill.firstName,
       lastName: own?.lastName ?? prefill.lastName,
       patronymic: own?.patronymic ?? '',
       displayName: own?.displayName ?? '',
+      suggested: own?.suggested ?? '',
       consent: own?.consent ?? false,
       schoolId: own?.schoolId ?? (schools.length === 1 ? schools[0]?.id : undefined),
       joinCode: own?.joinCode ?? '',
@@ -118,26 +141,27 @@ function initialState({ roleHint, schools, prefill, saved }: OnboardingFlowProps
 }
 type Answers = ReturnType<typeof initialState>['answers']
 
+type MomentProps = { settled: boolean; children: ReactNode; 'data-testid': string }
 /** Full-violet screens have their own layout: focus moves to them as `FocusedStep` moves it to its heading. */
-function Moment({ children, ...rest }: { children: ReactNode; 'data-testid': string }) {
+function Moment({ settled, children, ...rest }: MomentProps) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     window.scrollTo(0, 0)
     ref.current?.focus({ preventScroll: true })
   }, [])
   return (
-    <div ref={ref} tabIndex={-1} className="focus:outline-hidden" {...rest}>
+    <div ref={ref} tabIndex={-1} className={cn('focus:outline-hidden', !settled && 'pointer-events-none')} {...rest}>
       {children}
     </div>
   )
 }
 
 function Flow(props: OnboardingFlowProps) {
-  const { schools, prefill, saved, terms, privacy } = props
+  const { schools, prefill, saved, setPassword, terms, privacy } = props
   const t = useTranslations('onboarding')
+  const tSettings = useTranslations('settings')
   const tCommon = useTranslations('common')
   const tCategories = useTranslations('categories')
-  const tPrivacy = useTranslations('privacy')
   const tVisibility = useTranslations('privacy.visibility')
   const message = useMessage()
   const router = useRouter()
@@ -150,34 +174,66 @@ function Flow(props: OnboardingFlowProps) {
   const [picked, setPicked] = useState(initial.picked)
   const [step, setStep] = useState(initial.step)
   const [answers, setAnswers] = useState(initial.answers)
+  const settled = useSettled(step)
+  /** A problem that belongs to no field of the step */
   const [problem, setProblem] = useState<string | null>(null)
+  /** «Далее» was refused on this step: the fields that are still empty say so themselves */
+  const [incomplete, setIncomplete] = useState(false)
+  /** The focus moves to an error on a render, and the same refusal twice would not cause one */
+  const [, countSubmit] = useReducer((n: number) => n + 1, 0)
+  const [codeError, setCodeError] = useState<string>()
   const patch = (p: Partial<Answers>) => {
     setAnswers((a) => ({ ...a, ...p }))
     setProblem(null)
+    setCodeError(undefined)
   }
 
   const [remaining, setRemaining] = useState<RemainingDraft | null>(initial.remaining)
+  const [codeWrong, setCodeWrong] = useState(initial.remaining?.codeWrong ?? false)
   const [verified, setVerified] = useState(saved?.verified ?? false)
-  const [skipped, setSkipped] = useState(0)
-  const [interests, setInterests] = useState<Category[]>([])
-  const [signature, setSignature] = useState<Signature>('pseudonym')
-  const [pseudonym, setPseudonym] = useState(prefill.pseudonym)
+  const [skipped, setSkipped] = useState(false)
+  // Steps 4–6 show what the profile says until the student changes it here
+  const [newInterests, setInterests] = useState<Category[]>()
+  const interests = newInterests ?? saved?.interests ?? []
+  const [newSignature, setSignature] = useState<Signature>()
+  const signature = newSignature ?? saved?.signature ?? 'pseudonym'
+  const [newPseudonym, setPseudonym] = useState<string>()
+  const pseudonym = newPseudonym ?? prefill.pseudonym
   const [pseudonymError, setPseudonymError] = useState<string>()
-  const [committees, setCommittees] = useState(false)
+  const [newCommittees, setCommittees] = useState<boolean>()
+  const committees = newCommittees ?? saved?.committees ?? false
+  const [maybeVisible, setMaybeVisible] = useState(false)
   const [visibilityNote, setVisibilityNote] = useState<string | null>(null)
   const [deputy, setDeputy] = useState(false)
   const [institution, setInstitution] = useState<string | null>(null)
   const [rules, setRules] = useState(false)
 
   useEffect(() => {
-    if (initial.step === LEAVE) router.replace(takeNext())
-  }, [initial, router])
+    if (initial.saved) writeDraft(initial.remaining) // drops the answers of steps 1–3 whose reply was lost
+  }, [initial])
+  useEffect(() => {
+    if (step === LEAVE) router.replace(takeNext())
+  }, [step, router])
 
-  const { firstName, lastName, grade } = answers
+  // `FocusedStep` moves the focus when its step changes; after a violet screen it is new on the page and cannot
+  const shown = useRef(step)
+  useEffect(() => {
+    if (shown.current === step) return
+    shown.current = step
+    if (document.activeElement !== document.body) return
+    window.scrollTo(0, 0)
+    document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
+  }, [step])
+
+  const { grade } = answers
+  const { firstName, lastName } = saved ? prefill : answers
   const named = Boolean(firstName.trim() && lastName.trim())
 
   const open = (to: number) => {
     setProblem(null)
+    setCodeError(undefined)
+    setIncomplete(false)
+    setVisibilityNote(null)
     setStep(to)
   }
   /** Saves the answers so far and opens the next question. */
@@ -187,58 +243,60 @@ function Flow(props: OnboardingFlowProps) {
     open(to)
   }
 
-  const checkCode = (code: string, onValid?: () => void) => {
-    const parsed = InviteCode.safeParse(code)
-    if (!parsed.success) return setProblem(t('committee.codeInvalid', { brand: brand.name }))
-    runCheck(async () => {
-      const result = await checkInvite({ code: parsed.data })
-      if (!result.ok)
-        return setProblem(
-          result.error.key === 'errors.invite_invalid'
-            ? t('committee.codeInvalid', { brand: brand.name })
-            : message(result.error.key),
-        )
-      setInstitution(result.data.institution)
-      onValid?.()
-    })
-  }
-  // The code typed on /signup is checked as soon as its step opens.
+  const codeInvalid = t('committee.codeInvalid', { brand: brand.name })
+  const typedCode = useNewest(answers.inviteCode)
+  const lookUp = (code: string, onValid?: () => void) =>
+    runCheck(
+      async () => {
+        const result = await checkInvite({ code })
+        if (typedCode() !== code) return // the field holds another code by now
+        setProblem(null)
+        if (result.ok) {
+          setInstitution(result.data.institution)
+          onValid?.()
+        } else if (result.error.key === 'errors.invite_invalid') setCodeError(codeInvalid)
+        else setProblem(message(result.error.key))
+      },
+      { onRedirect: clearDevice },
+    )
+  const checkCode = (code: string, onValid?: () => void) =>
+    InviteCode.safeParse(code).success ? lookUp(code, onValid) : setCodeError(codeInvalid)
+  // The code typed on /signup is checked once, as soon as its step opens; one typed here checks itself when complete.
   const prefilled = useRef(false)
   useEffect(() => {
-    if (prefilled.current || role !== 'committee' || step !== 1 || !answers.inviteCode) return
+    if (prefilled.current || role !== 'committee' || step !== 1) return
     prefilled.current = true
-    checkCode(answers.inviteCode)
+    if (answers.inviteCode && !codeError) lookUp(answers.inviteCode)
   })
 
-  const complete = (input: object, onSaved?: (data: { verified: boolean }) => void) =>
-    run(
+  type Saved = { verified: boolean; already?: { grade: number } }
+  const complete = (input: object, onSaved?: (data: Saved) => void) => {
+    setProblem(null)
+    return run(
       async () => {
         const result = await completeOnboarding({ role, firstName, lastName, ...input, ...readSignupHint() })
-        if (!result.ok) return setProblem(message(result.error.key))
-        onSaved?.(result.data)
+        if (result.ok) return onSaved?.(result.data)
+        if (result.error.key !== 'errors.invite_invalid') return setProblem(message(result.error.key))
+        // The code ran out since step 1 accepted it: that question is open again
+        setInstitution(null)
+        goTo(1)
+        setCodeError(codeInvalid)
       },
-      {
-        onRedirect: () => {
-          writeDraft(null)
-          clearInvite()
-        },
-      },
+      { onRedirect: clearDevice },
     )
-
-  /** Steps 4–6: each saves on its own and leaves the list; the last one ends the flow. */
-  const finishStep = (done: number, skip = false) => {
-    if (!remaining) return
-    const left = completeStep(remaining, done)
-    const skips = skipped + (skip ? 1 : 0)
-    setSkipped(skips)
-    setRemaining(left)
-    writeDraft(left)
-    if (left) return open(left.remaining[0]!)
-    open(FINISH)
-    trackCompleted(openedAt, skips)
   }
 
-  const total = role === 'student' ? (grade !== undefined && grade < 9 ? 5 : 6) : role === 'teacher' ? 5 : 4
+  /** Steps 4–6: each saves on its own and leaves the list; going back to one does not put it on the list again. */
+  const finishStep = (done: number) => {
+    const left = remaining && completeStep(remaining, done)
+    setRemaining(left)
+    writeDraft(left)
+    if (grade !== undefined && done < lastStep(grade)) return open(done + 1)
+    open(FINISH)
+    trackCompleted(openedAt, skipped)
+  }
+
+  const total = role === 'student' ? (grade === undefined ? 6 : lastStep(grade)) : role === 'teacher' ? 5 : 4
   const next = (
     <Button type="submit" block loading={pending} data-testid="onb-next">
       {t('next')}
@@ -249,6 +307,14 @@ function Flow(props: OnboardingFlowProps) {
       {label}
     </Button>
   )
+  const passwordNote = setPassword && step === initial.step && (
+    <Notice tone="info" data-testid="onb-set-password">
+      {t('setPassword', { settings: tSettings('title'), change: tSettings('changePassword') })}
+    </Notice>
+  )
+  const guard = (button: ReactNode) => <div className={cn('contents', !settled && 'pointer-events-none')}>{button}</div>
+  /** `go` once nothing is missing on this step. */
+  const whenFilled = (missing: boolean, go: () => void) => () => (missing ? setIncomplete(true) : go())
   const frame = (p: {
     title: string
     body?: ReactNode
@@ -256,21 +322,31 @@ function Flow(props: OnboardingFlowProps) {
     onNext: () => void
     primary?: ReactNode
     secondary?: ReactNode
-    back?: () => void
   }) => (
     <FocusedStep
       step={`${role}-${step}`}
       art={role ? ART[role][step - 1]! : 'nametag'}
       flow={t('role')}
-      back={p.back ?? (role && step >= 1 && !remaining ? () => open(step - 1) : false)}
+      back={
+        role === 'student' && step === OPTIONAL
+          ? false
+          : () => {
+              if (!pending && !checking) open(step - 1) // the answer on its way would land on another question
+            }
+      }
       progress={role && step ? { total, current: step } : undefined}
       title={p.title}
       body={p.body}
-      onSubmit={p.onNext}
-      primary={p.primary ?? next}
-      secondary={p.secondary}
+      onSubmit={() => {
+        if (pending || checking) return // Enter also works while the button is loading
+        countSubmit()
+        p.onNext()
+      }}
+      primary={guard(p.primary ?? next)}
+      secondary={p.secondary && guard(p.secondary)}
       data-testid={`onb-step-${step}`}
     >
+      {passwordNote}
       {p.children}
       {problem && (
         <Notice id={PROBLEM_ID} tone="danger" live="alert" data-testid="onb-problem">
@@ -304,6 +380,7 @@ function Flow(props: OnboardingFlowProps) {
         primary={next}
         data-testid="onb-step-0"
       >
+        {passwordNote}
         <fieldset className="flex flex-col gap-3">
           <legend className="sr-only">{t('role')}</legend>
           {selfServiceRoles.map((r) => (
@@ -325,15 +402,12 @@ function Flow(props: OnboardingFlowProps) {
   }
 
   const invalid = problem !== null
-  const namesOrProblem = (needsConsent: boolean) => {
-    if (!named) return message('errors.name_required')
-    return needsConsent && !answers.consent ? message('errors.terms_required') : null
-  }
+  const noConsent = role === 'student' ? t('consentRequired') : message('errors.terms_required')
   const consent = (
     <ConsentField
       checked={answers.consent}
       onChange={(value) => patch({ consent: value })}
-      invalid={invalid && !answers.consent}
+      error={incomplete && !answers.consent ? noConsent : undefined}
       terms={terms}
       privacy={privacy}
     />
@@ -352,18 +426,14 @@ function Flow(props: OnboardingFlowProps) {
     if (step === 1)
       return frame({
         title: t('name'),
-        onNext: () => {
-          const missing = namesOrProblem(true)
-          if (missing) return setProblem(missing)
-          goTo(2)
-        },
+        onNext: whenFilled(!named || !answers.consent, () => goTo(2)),
         children: (
           <>
             <NameFields
               first={firstName}
               last={lastName}
               onChange={patch}
-              invalid={invalid}
+              invalid={incomplete}
               lastHint={t('nameHelper', { name: named ? shortName(firstName, lastName) : '…' })}
             />
             {consent}
@@ -399,18 +469,19 @@ function Flow(props: OnboardingFlowProps) {
       return frame({
         title: t('grade'),
         onNext: () => {
-          if (grade === undefined) return setProblem(message('errors.grade_required'))
-          setProblem(null)
-          complete(
-            { consent: answers.consent, schoolId: answers.schoolId, joinCode: answers.joinCode, grade },
-            (data) => {
-              const left = afterStep3(grade)
-              setVerified(data.verified)
-              setRemaining(left)
-              writeDraft(left)
-              open(4)
-            },
-          )
+          if (grade === undefined) return setProblem(t('gradeRequired'))
+          const { consent: accepted, schoolId, joinCode } = answers
+          complete({ consent: accepted, schoolId, joinCode, grade }, ({ verified: confirmed, already }) => {
+            const left = already
+              ? leftAfterSave(parseDraft(readDraft()), { grade: already.grade, verified: confirmed })
+              : afterStep3(grade, Boolean(joinCode) && !confirmed)
+            if (already) patch({ grade: already.grade })
+            setVerified(confirmed)
+            setCodeWrong(left?.codeWrong ?? false)
+            setRemaining(left)
+            writeDraft(left)
+            open(left?.remaining[0] ?? LEAVE)
+          })
         },
         children: <GradePicker value={grade} onChange={(value) => patch({ grade: value })} invalid={invalid} />,
       })
@@ -418,11 +489,16 @@ function Flow(props: OnboardingFlowProps) {
       return frame({
         title: t('interests'),
         body: t('interestsHelper'),
-        secondary: skip(t('skip'), () => finishStep(4, true)),
+        secondary: skip(t('skip'), () => {
+          setInterests(undefined)
+          setSkipped(true)
+          finishStep(4)
+        }),
         onNext: () =>
           run(async () => {
             const result = await saveInterests({ interests })
             if (!result.ok) return setProblem(message(result.error.key))
+            setSkipped(false)
             finishStep(4)
           }),
         children: <InterestsPicker value={interests} onChange={setInterests} />,
@@ -436,9 +512,7 @@ function Flow(props: OnboardingFlowProps) {
             const result = await saveSignature({ display: signature, pseudonym })
             if (result.ok) return finishStep(5)
             if (result.error.field !== 'pseudonym') return setProblem(message(result.error.key))
-            setPseudonymError(
-              result.error.key === 'errors.invalid_input' ? tPrivacy('pseudonymRules') : message(result.error.key),
-            )
+            setPseudonymError(message(result.error.key))
           })
         },
         children: (
@@ -460,10 +534,13 @@ function Flow(props: OnboardingFlowProps) {
       return frame({
         title: t('privacy'),
         onNext: () => {
-          if (!committees) return finishStep(6)
+          if (committees === (saved?.committees ?? false) && !maybeVisible) return finishStep(6)
+          setMaybeVisible(true) // stays when the reply is lost: the profile may be open by then
           run(async () => {
-            const result = await setCommitteeVisibility({ visible: true })
-            if (result.ok) return finishStep(6)
+            const result = await setCommitteeVisibility({ visible: committees })
+            setMaybeVisible(false)
+            const closed = !committees && !result.ok && result.error.key === 'errors.only_verified_students'
+            if (result.ok || closed) return finishStep(6)
             setCommittees(false)
             if (result.error.key === 'errors.guardian_consent_required') {
               setVisibilityNote(tVisibility('consentNeeded'))
@@ -492,7 +569,7 @@ function Flow(props: OnboardingFlowProps) {
         ),
       })
 
-    const schoolName = schools.find((s) => s.id === answers.schoolId)?.name ?? saved?.schoolName ?? ''
+    const schoolName = saved?.schoolName ?? schools.find((s) => s.id === answers.schoolId)?.name ?? ''
     const rows: [string, string][] = [
       [t('summary.school'), schoolName],
       [t('summary.grade'), grade === undefined ? '' : tCommon('gradeLabel', { grade })],
@@ -500,11 +577,11 @@ function Flow(props: OnboardingFlowProps) {
       [t('summary.visibleTo'), tVisibility(committees ? 'committees' : 'schoolOnly')],
     ]
     return (
-      <Moment data-testid="onb-done">
+      <Moment settled={settled} data-testid="onb-done">
         <MomentLayout
           art="party"
           title={t('done', { name: firstName.trim() })}
-          body={verified ? undefined : t(answers.joinCode ? 'codeNotMatched' : 'schoolWillConfirm')}
+          body={verified ? undefined : t(codeWrong ? 'codeNotMatched' : 'schoolWillConfirm')}
           primary={
             <>
               <div className="rounded-card bg-white px-5 py-2 text-left text-ink">
@@ -526,17 +603,17 @@ function Flow(props: OnboardingFlowProps) {
     if (step === 1)
       return frame({
         title: t('teacher.name'),
-        onNext: () => {
-          const missing = namesOrProblem(true)
-          if (missing) return setProblem(missing)
-          const displayName =
-            answers.displayName || [firstName.trim(), answers.patronymic.trim()].filter(Boolean).join(' ')
-          patch({ displayName })
-          goTo(2, { displayName })
-        },
+        onNext: whenFilled(!named || !answers.consent, () => {
+          // A corrected name corrects the proposed address too, but never one the teacher wrote
+          const suggested = addressOf(firstName, answers.patronymic)
+          const untouched = !answers.displayName.trim() || answers.displayName === answers.suggested
+          const address = { suggested, ...(untouched && { displayName: suggested }) }
+          patch(address)
+          goTo(2, address)
+        }),
         children: (
           <>
-            <NameFields staff first={firstName} last={lastName} onChange={patch} invalid={invalid} />
+            <NameFields staff first={firstName} last={lastName} onChange={patch} invalid={incomplete} />
             <TextField
               size="xl"
               label={t('teacher.patronymic')}
@@ -554,10 +631,7 @@ function Flow(props: OnboardingFlowProps) {
     if (step === 2)
       return frame({
         title: t('teacher.address'),
-        onNext: () => {
-          if (!answers.displayName.trim()) return setProblem(message('errors.invalid_input'))
-          goTo(3)
-        },
+        onNext: whenFilled(!answers.displayName.trim(), () => goTo(3)),
         children: (
           <TextField
             size="xl"
@@ -565,8 +639,7 @@ function Flow(props: OnboardingFlowProps) {
             maxLength={60}
             value={answers.displayName}
             onChange={(e) => patch({ displayName: e.target.value })}
-            aria-invalid={invalid || undefined}
-            aria-describedby={invalid ? PROBLEM_ID : undefined}
+            error={incomplete && !answers.displayName.trim() ? t('teacher.addressRequired') : undefined}
             data-testid="onb-display-name"
           />
         ),
@@ -610,7 +683,6 @@ function Flow(props: OnboardingFlowProps) {
     return frame({
       title: t('teacher.role'),
       onNext: () => {
-        setProblem(null)
         const { consent: accepted, patronymic, displayName, schoolId, subjects: taught } = answers
         complete({ consent: accepted, patronymic, displayName, schoolId, subjects: taught, deputy })
       },
@@ -657,8 +729,14 @@ function Flow(props: OnboardingFlowProps) {
               setInstitution(null)
             }}
             onComplete={(code) => checkCode(code)}
-            aria-invalid={invalid || undefined}
-            aria-describedby={invalid ? PROBLEM_ID : undefined}
+            error={
+              codeError && (
+                // The check also runs by itself, with the focus still in the field: then only an alert is heard
+                <span role="alert" data-testid="onb-problem">
+                  {codeError}
+                </span>
+              )
+            }
             data-testid="onb-invite-code"
           />
           {institution && (
@@ -672,14 +750,10 @@ function Flow(props: OnboardingFlowProps) {
   if (step === 2)
     return frame({
       title: t('teacher.name'),
-      onNext: () => {
-        const missing = namesOrProblem(false)
-        if (missing) return setProblem(missing)
-        goTo(3)
-      },
+      onNext: whenFilled(!named, () => goTo(3)),
       children: (
         <>
-          <NameFields staff first={firstName} last={lastName} onChange={patch} invalid={invalid} />
+          <NameFields staff first={firstName} last={lastName} onChange={patch} invalid={incomplete} />
           <TextField
             size="xl"
             label={t('committee.position')}
@@ -695,7 +769,7 @@ function Flow(props: OnboardingFlowProps) {
     })
   if (step === 3)
     return (
-      <Moment data-testid="onb-step-3">
+      <Moment settled={settled} data-testid="onb-step-3">
         <MomentLayout
           header={
             <AppHeader
@@ -731,22 +805,19 @@ function Flow(props: OnboardingFlowProps) {
         {t('committee.start')}
       </Button>
     ),
-    onNext: () => {
-      if (!rules || !answers.consent) return setProblem(message('errors.terms_required'))
-      setProblem(null)
-      complete({ consent: true, inviteCode: answers.inviteCode, position: answers.position })
-    },
+    onNext: whenFilled(!rules || !answers.consent, () =>
+      complete({ consent: true, inviteCode: answers.inviteCode, position: answers.position }),
+    ),
     children: (
       <>
-        <Checkbox
+        <RequiredCheckbox
           label={t('committee.rules')}
           checked={rules}
           onChange={(e) => {
             setRules(e.target.checked)
             setProblem(null)
           }}
-          aria-invalid={(invalid && !rules) || undefined}
-          aria-describedby={invalid ? PROBLEM_ID : undefined}
+          error={incomplete && !rules ? t('committee.rulesRequired') : undefined}
           data-testid="onb-rules"
         />
         {consent}

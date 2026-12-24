@@ -12,7 +12,8 @@ import { track } from '@/features/analytics/track'
 import { InviteCode, SchoolCode } from '@/features/auth/schemas'
 import { flushTelegram } from '@/features/notifications/telegram-fanout'
 import type { Locale } from '@/i18n/locales'
-import { requireUserId } from '@/lib/auth/viewer'
+import { roleHome } from '@/lib/auth/routes'
+import { requireUserId, requireViewer } from '@/lib/auth/viewer'
 import { dbError, type ActionResult } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import { Interests, OnboardingInput } from './schemas'
@@ -25,7 +26,21 @@ const SignupHint = z.object({
 
 const invalid = { ok: false as const, error: { key: 'errors.invalid_input' } }
 
-export async function completeOnboarding(input: unknown): Promise<ActionResult<{ verified: boolean }>> {
+const isOnboarded = (error: { message: string }) => error.message === 'already_onboarded'
+
+/** For a form that came too late: whoever this account turned out to be, its own home is the way on. */
+async function goHome(): Promise<never> {
+  refresh()
+  redirect(roleHome(await requireViewer()), 'replace')
+}
+
+type Completed = {
+  verified: boolean
+  /** Saved before this call: the reply to an earlier one was lost, or another tab was faster */
+  already?: { grade: number }
+}
+
+export async function completeOnboarding(input: unknown): Promise<ActionResult<Completed>> {
   const parsed = OnboardingInput.safeParse(input)
   if (!parsed.success) return invalid
   const v = parsed.data
@@ -50,6 +65,12 @@ export async function completeOnboarding(input: unknown): Promise<ActionResult<{
     }),
     ...(v.role === 'committee' && { p_invite_code: v.inviteCode, p_staff_title: v.position }),
   })
+  if (error && isOnboarded(error)) {
+    const viewer = await requireViewer()
+    if (v.role !== 'student' || viewer.role !== 'student' || viewer.grade === null) return goHome()
+    refresh()
+    return { ok: true, data: { verified: viewer.isStudentMember, already: { grade: viewer.grade } } }
+  }
   if (error) {
     console.error({ scope: 'onboarding.complete', code: error.code })
     return { ok: false, error: dbError(error) }
@@ -70,9 +91,10 @@ export async function completeOnboarding(input: unknown): Promise<ActionResult<{
   const verified = v.role === 'student' && Boolean(profile?.school_verified_at)
   if (verified) await track('school_verified', { method: profile?.school_verified_via }, who)
 
+  refresh() // also drops the page kept for Back and Forward, which still asks for the first answers
   if (v.role === 'student') return { ok: true, data: { verified } }
   after(flushTelegram) // the school hears about a new teacher
-  redirect(v.role === 'teacher' ? '/teacher' : '/committee')
+  redirect(v.role === 'teacher' ? '/teacher' : '/committee', 'replace')
 }
 
 /** The institution behind an invite. A wrong, expired or used-up code all read the same. */
@@ -82,6 +104,7 @@ export async function checkInvite(input: unknown): Promise<ActionResult<{ instit
   const supabase = await createClient()
   await requireUserId(supabase)
   const { data, error } = await supabase.rpc('check_committee_invite', { p_invite_code: parsed.data.code })
+  if (error && isOnboarded(error)) return goHome()
   if (error) return { ok: false, error: dbError(error) }
   return data ? { ok: true, data: { institution: data } } : { ok: false, error: { key: 'errors.invite_invalid' } }
 }
@@ -92,7 +115,9 @@ export async function saveInterests(input: unknown): Promise<ActionResult> {
   const supabase = await createClient()
   const id = await requireUserId(supabase)
   const { error } = await supabase.from('profiles').update({ interests: parsed.data.interests }).eq('id', id)
-  return error ? { ok: false, error: dbError(error) } : { ok: true, data: undefined }
+  if (error) return { ok: false, error: dbError(error) }
+  refresh()
+  return { ok: true, data: undefined }
 }
 
 /** `verified: false` is a wrong code: the database answers instead of raising, so its attempt still counts (C2). */

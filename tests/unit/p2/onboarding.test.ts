@@ -88,9 +88,9 @@ describe('interests and pseudonym', () => {
     for (const fine of ['Тихий Барс', 'Barys_07', 'Ақ-құс', 'a.b', 'Сериккызыл'])
       expect(pseudonymProblem(fine, me)).toBeNull()
     for (const bad of ['ab', 'а'.repeat(21), 'a@b.c', '<b>x', 'барс!', '   '])
-      expect(pseudonymProblem(bad, me)).toBe('errors.invalid_input')
+      expect(pseudonymProblem(bad, me)).toBe('privacy.pseudonymRules')
     for (const bad of ['Qadam', 'Админ Барс', 'ADMIN', 'учитель7', 'Завуч', 'Moderator'])
-      expect(pseudonymProblem(bad, me), bad).toBe('errors.invalid_input')
+      expect(pseudonymProblem(bad, me), bad).toBe('errors.pseudonym_banned')
     for (const bad of ['аружан', ' АРУЖАН ', 'Аружан 2010', 'сериккызы'])
       expect(pseudonymProblem(bad, me), bad).toBe('errors.pseudonym_real_name')
     // ordinary words that merely contain a banned one

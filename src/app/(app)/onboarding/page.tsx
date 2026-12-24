@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation'
 import { LegalDocument } from '@/components/legal/legal-document'
 import { FocusedShell } from '@/components/shell/focused-shell'
 import { brand } from '@/config/brand'
+import { isCategory } from '@/config/categories'
+import { hasToSetPassword } from '@/features/auth/first-password'
 import { getActiveSchools } from '@/features/onboarding/queries'
 import { OnboardingFlow } from '@/features/onboarding/components/onboarding-flow'
 import type { Locale } from '@/i18n/locales'
@@ -24,11 +26,18 @@ export default async function OnboardingPage({ searchParams }: PageProps<'/onboa
   ])
   if (viewer.onboarded && viewer.role !== 'student') redirect(roleHome(viewer))
 
-  const [schools, own] = await Promise.all([
+  const [schools, own, profile, setPassword] = await Promise.all([
     getActiveSchools(locale as Locale),
-    supabase.from('profile_private').select('first_name, last_name, pseudonym').eq('user_id', viewer.id).maybeSingle(),
+    supabase
+      .from('profile_private')
+      .select('first_name, last_name, pseudonym, author_display_default')
+      .eq('user_id', viewer.id)
+      .maybeSingle(),
+    supabase.from('profiles').select('interests, committee_visible').eq('id', viewer.id).maybeSingle(),
+    hasToSetPassword(supabase),
   ])
-  if (own.error) throw new Error(`onboarding profile: ${own.error.code}`)
+  const error = own.error ?? profile.error
+  if (error) throw new Error(`onboarding profile: ${error.code}`)
 
   return (
     <FocusedShell header={null} inlineAction>
@@ -46,9 +55,13 @@ export default async function OnboardingPage({ searchParams }: PageProps<'/onboa
                 grade: viewer.grade,
                 schoolName: schools.find((s) => s.id === viewer.schoolId)?.name ?? '',
                 verified: viewer.isStudentMember,
+                interests: (profile.data?.interests ?? []).filter(isCategory),
+                signature: own.data?.author_display_default ?? 'pseudonym',
+                committees: profile.data?.committee_visible ?? false,
               }
             : null
         }
+        setPassword={setPassword}
         terms={<LegalDocument doc="terms" />}
         privacy={<LegalDocument doc="policy" />}
       />

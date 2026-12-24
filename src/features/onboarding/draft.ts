@@ -18,6 +18,8 @@ const Answers = z.object({
   grade: z.number().optional(),
   patronymic: z.string().optional(),
   displayName: z.string().optional(),
+  /** The form of address step 2 proposed, to tell it from one the teacher wrote */
+  suggested: z.string().optional(),
   subjects: z.array(z.enum(subjects)).optional(),
   inviteCode: z.string().optional(),
   position: z.string().optional(),
@@ -26,6 +28,8 @@ const Remaining = z.object({
   v: z.literal(1),
   phase: z.literal('after'),
   remaining: z.array(z.union([z.literal(4), z.literal(5), z.literal(6)])).min(1),
+  /** The school code did not match; the code itself is not kept */
+  codeWrong: z.boolean().optional(),
 })
 export type AnswersDraft = z.infer<typeof Answers>
 export type RemainingDraft = z.infer<typeof Remaining>
@@ -79,11 +83,29 @@ export function firstUnanswered(draft: Draft | null): number {
 }
 
 /** Committees only see grades 9–11, so step 6 (visibility) is theirs alone. */
-export const afterStep3 = (grade: number): RemainingDraft => ({
+export const lastStep = (grade: number): 5 | 6 => (grade >= 9 ? 6 : 5)
+
+export const afterStep3 = (grade: number, codeWrong = false): RemainingDraft => ({
   v: 1,
   phase: 'after',
-  remaining: grade >= 9 ? [4, 5, 6] : [4, 5],
+  remaining: lastStep(grade) === 6 ? [4, 5, 6] : [4, 5],
+  ...(codeWrong && { codeWrong }),
 })
+
+/** On the device of a saved student: are there optional questions left? */
+export const hasQuestionsLeft = (draft: Draft | null): boolean =>
+  draft !== null && ('phase' in draft || draft.role === 'student')
+
+/**
+ * What to ask a saved student on this device, or null. The draft can still hold the answers of steps 1–3: they were
+ * sent, but the reply was lost on the way.
+ */
+export function leftAfterSave(draft: Draft | null, saved: { grade: number; verified: boolean }): RemainingDraft | null {
+  if (!draft || !hasQuestionsLeft(draft)) return null
+  if (!('phase' in draft)) return afterStep3(saved.grade, Boolean(draft.joinCode) && !saved.verified)
+  const remaining = draft.remaining.filter((step) => step <= lastStep(saved.grade)) // a teacher may have changed the grade
+  return remaining.length ? { ...draft, remaining } : null
+}
 
 /** The draft without `step`, or null when nothing is left (the caller then removes the key). */
 export function completeStep(draft: RemainingDraft, step: number): RemainingDraft | null {

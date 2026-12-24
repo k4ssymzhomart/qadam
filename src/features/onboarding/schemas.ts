@@ -62,9 +62,9 @@ const words = (v: string) =>
 /** The error key for a pseudonym we refuse, or null (US-PRIV-01). Uniqueness is the database's to check. */
 export function pseudonymProblem(raw: string, person: { firstName: string; lastName: string }): string | null {
   const value = raw.trim()
-  if (!/^[\p{L}\p{M}\p{N} ._-]{3,20}$/u.test(value)) return 'errors.invalid_input'
+  if (!/^[\p{L}\p{M}\p{N} ._-]{3,20}$/u.test(value)) return 'privacy.pseudonymRules'
   const used = words(value)
-  if (used.some((w) => bannedWords.has(w))) return 'errors.invalid_input'
+  if (used.some((w) => bannedWords.has(w))) return 'errors.pseudonym_banned'
   const real = new Set([...words(person.firstName), ...words(person.lastName)])
   return used.some((w) => real.has(w)) ? 'errors.pseudonym_real_name' : null
 }

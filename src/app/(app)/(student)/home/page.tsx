@@ -41,7 +41,7 @@ export default async function HomePage() {
     <PicturePage art={pill.art} supports={['ball', 'rocket']} title={tNav('home')} data-testid="student-home">
       <div className="flex flex-col gap-2">
         <p className="text-small text-muted">{formatOverline(new Date(), locale as Locale)}</p>
-        <p className="text-body-strong" data-testid="home-greeting">
+        <p className="text-body-strong wrap-anywhere" data-testid="home-greeting">
           {t('greeting', { name: own.data?.first_name || viewer.displayName })}
         </p>
         <h1 className="text-title" data-testid="home-title">

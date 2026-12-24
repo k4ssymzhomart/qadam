@@ -2,7 +2,7 @@
 import { useTranslations } from 'next-intl'
 import { useSyncExternalStore } from 'react'
 import { PromoCard } from '@/components/ui/promo-card'
-import { parseDraft, readDraft } from '../draft'
+import { hasQuestionsLeft, parseDraft, readDraft } from '../draft'
 
 const noChanges = () => () => {}
 
@@ -10,7 +10,7 @@ const noChanges = () => () => {}
 export function FinishProfileCard() {
   const t = useTranslations('home')
   const draft = parseDraft(useSyncExternalStore(noChanges, readDraft, () => null))
-  if (!draft || !('phase' in draft)) return null
+  if (!hasQuestionsLeft(draft)) return null
   return (
     <PromoCard
       art="wand"

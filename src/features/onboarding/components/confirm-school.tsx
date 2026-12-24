@@ -1,6 +1,6 @@
 'use client'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { CodeField } from '@/components/ui/code-field'
 import { Notice } from '@/components/ui/notice'
@@ -8,13 +8,20 @@ import { PromoCard } from '@/components/ui/promo-card'
 import { Sheet } from '@/components/ui/sheet'
 import { useToast } from '@/components/ui/toast'
 import { useMessage } from '@/i18n/use-message'
+import { useFocusInvalid } from '@/lib/use-focus-invalid'
 import { useRun } from '@/lib/use-run'
+import { useSheet, type SheetState } from '@/lib/use-sheet'
 import { submitSchoolJoinCode } from '../actions'
 
-const FORM = 'confirm-school-form'
+type ConfirmSchoolSheetProps = Omit<SheetState, 'onAfterClose'> &
+  Partial<SheetState> & { pending: boolean; run: ReturnType<typeof useRun>[1] }
 
-/** «Подтверди школу» (docs/02 §7.5): from the home card, the hero button and every action that needs membership. */
-export function ConfirmSchoolSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+/**
+ * «Подтверди школу» (docs/02 §7.5): from the home card, the hero button and every action that needs membership. Render
+ * it through `useSheet` while it is open, so the next opening starts without the last code and its error. `useRun` stays
+ * in what opens it: that leaves the page with the confirmation, and the hook then looks after the focus.
+ */
+export function ConfirmSchoolSheet({ pending, run, ...sheet }: ConfirmSchoolSheetProps) {
   const t = useTranslations('home')
   const tOnb = useTranslations('onboarding')
   const tUi = useTranslations('ui')
@@ -23,10 +30,12 @@ export function ConfirmSchoolSheet({ open, onClose }: { open: boolean; onClose: 
   const [code, setCode] = useState('')
   const [error, setError] = useState<string>()
   const [locked, setLocked] = useState(false)
-  const [pending, run] = useRun()
+  const formId = useId() // /home can hold this sheet twice: from the hero button and from the card
+  const form = useRef<HTMLFormElement>(null)
+  const { arm, disarm } = useFocusInvalid(form)
 
   const submit = () => {
-    if (locked || pending) return
+    if (locked || pending || !sheet.open) return
     setError(undefined)
     run(async () => {
       const result = await submitSchoolJoinCode({ code })
@@ -35,14 +44,14 @@ export function ConfirmSchoolSheet({ open, onClose }: { open: boolean; onClose: 
         return setError(message(result.error.key))
       }
       if (!result.data.verified) return setError(tOnb('wrongCode'))
-      onClose()
+      sheet.onClose()
       toast.show({ message: t('confirmed') })
     })
   }
   return (
     <Sheet
-      open={open}
-      onClose={onClose}
+      {...sheet}
+      dismissible={!pending}
       art="gradcap"
       title={t('title.confirmSchool')}
       description={tOnb('schoolCodeHelper')}
@@ -51,7 +60,7 @@ export function ConfirmSchoolSheet({ open, onClose }: { open: boolean; onClose: 
         <>
           <Button
             type="submit"
-            form={FORM}
+            form={formId}
             block
             loading={pending}
             aria-disabled={locked || undefined}
@@ -59,20 +68,23 @@ export function ConfirmSchoolSheet({ open, onClose }: { open: boolean; onClose: 
           >
             {t('confirm')}
           </Button>
-          <Button variant="ghost" block onClick={onClose}>
+          <Button variant="ghost" block disabled={pending} onClick={sheet.onClose}>
             {tUi('cancel')}
           </Button>
         </>
       }
     >
       <form
-        id={FORM}
+        ref={form}
+        id={formId}
         noValidate
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
+          arm()
           submit()
         }}
+        onInput={disarm}
       >
         <CodeField
           mask="school"
@@ -96,13 +108,14 @@ export function ConfirmSchoolSheet({ open, onClose }: { open: boolean; onClose: 
 
 /** The hero's ink button while the school has not confirmed the student (rule 4). */
 export function ConfirmSchoolButton({ label }: { label: string }) {
-  const [open, setOpen] = useState(false)
+  const { value, show, sheet } = useSheet<true>()
+  const [pending, run] = useRun()
   return (
     <>
-      <Button block onClick={() => setOpen(true)} data-testid="home-cta">
+      <Button block onClick={() => show(true)} data-testid="home-cta">
         {label}
       </Button>
-      <ConfirmSchoolSheet open={open} onClose={() => setOpen(false)} />
+      {value && <ConfirmSchoolSheet {...sheet} pending={pending} run={run} />}
     </>
   )
 }
@@ -110,17 +123,18 @@ export function ConfirmSchoolButton({ label }: { label: string }) {
 /** The lilac card: `declined` after a teacher answered «Не наш ученик». */
 export function ConfirmSchoolCard({ declined }: { declined: boolean }) {
   const t = useTranslations('home')
-  const [open, setOpen] = useState(false)
+  const { value, show, sheet } = useSheet<true>()
+  const [pending, run] = useRun()
   return (
     <>
       <PromoCard
         art="gradcap"
         title={t(declined ? 'declinedTitle' : 'title.confirmSchool')}
         body={t(declined ? 'declinedBody' : 'verifyBody')}
-        action={{ label: t('enterCode'), onClick: () => setOpen(true), testId: 'confirm-school-open' }}
+        action={{ label: t('enterCode'), onClick: () => show(true), testId: 'confirm-school-open' }}
         data-testid="confirm-school-card"
       />
-      <ConfirmSchoolSheet open={open} onClose={() => setOpen(false)} />
+      {value && <ConfirmSchoolSheet {...sheet} pending={pending} run={run} />}
     </>
   )
 }

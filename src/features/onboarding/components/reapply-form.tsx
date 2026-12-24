@@ -24,7 +24,9 @@ export function ReapplyForm({ schools, schoolId }: { schools: School[]; schoolId
         setProblem(null)
         run(async () => {
           const result = await reapplyTeacher({ schoolId: picked })
-          if (!result.ok) setProblem(message(result.error.key))
+          if (result.ok) return
+          // Three a day, so «wait a little» would not help
+          setProblem(result.error.key === 'errors.rate_limited' ? t('reapplyLimit') : message(result.error.key))
         })
       }}
     >

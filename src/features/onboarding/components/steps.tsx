@@ -1,11 +1,12 @@
 'use client'
 // The questions of onboarding (docs/02 §7.3), each a controlled field group without its own state machine.
 import { useTranslations } from 'next-intl'
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { LanguageSwitcher } from '@/components/shell/language-switcher'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
+import { Checkbox, type CheckboxProps } from '@/components/ui/checkbox'
 import { ChoiceTile } from '@/components/ui/choice-tile'
+import { Glyph } from '@/components/ui/glyph'
 import { Notice } from '@/components/ui/notice'
 import { NumberTile } from '@/components/ui/number-tile'
 import { OptionRow } from '@/components/ui/option-row'
@@ -23,6 +24,7 @@ type NameProps = {
   first: string
   last: string
   onChange: (patch: { firstName?: string; lastName?: string }) => void
+  /** «Далее» was refused: a field that is still empty says what it needs. */
   invalid: boolean
   /** «Фамилия, Имя, Отчество» for staff, «Имя, Фамилия» for students. */
   staff?: boolean
@@ -30,7 +32,9 @@ type NameProps = {
 }
 export function NameFields({ first, last, onChange, invalid, staff, lastHint }: NameProps) {
   const t = useTranslations('onboarding')
-  const common = { size: 'xl', maxLength: 60, 'aria-describedby': describe(invalid) } as const
+  const common = { size: 'xl', maxLength: 60 } as const
+  const noFirst = t(staff ? 'teacher.firstNameRequired' : 'firstNameRequired')
+  const noLast = t(staff ? 'teacher.lastNameRequired' : 'lastNameRequired')
   const firstField = (
     <TextField
       key="first"
@@ -40,7 +44,7 @@ export function NameFields({ first, last, onChange, invalid, staff, lastHint }: 
       autoComplete="given-name"
       value={first}
       onChange={(e) => onChange({ firstName: e.target.value })}
-      aria-invalid={(invalid && !first.trim()) || undefined}
+      error={invalid && !first.trim() ? noFirst : undefined}
       data-testid="onb-first-name"
     />
   )
@@ -54,22 +58,38 @@ export function NameFields({ first, last, onChange, invalid, staff, lastHint }: 
       value={last}
       hint={lastHint}
       onChange={(e) => onChange({ lastName: e.target.value })}
-      aria-invalid={(invalid && !last.trim()) || undefined}
+      error={invalid && !last.trim() ? noLast : undefined}
       data-testid="onb-last-name"
     />
   )
   return <div className="flex flex-col gap-4">{staff ? [lastField, firstField] : [firstField, lastField]}</div>
 }
 
+/** A checkbox that must be ticked, with its error under it as a `TextField` has it. */
+export function RequiredCheckbox({ error, ...rest }: CheckboxProps & { error?: string }) {
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Checkbox {...rest} aria-invalid={error ? true : undefined} aria-describedby={error ? id : undefined} />
+      {error && (
+        <p id={id} className="flex items-start gap-1.5 text-small text-danger-ink">
+          <Glyph name="alert" size={16} className="mt-px shrink-0 text-danger" />
+          <span>{error}</span>
+        </p>
+      )}
+    </div>
+  )
+}
+
 type ConsentProps = {
   checked: boolean
   onChange: (checked: boolean) => void
-  invalid: boolean
+  error?: string
   /** The documents, rendered on the server; they open in a sheet so nothing typed is lost. */
   terms: ReactNode
   privacy: ReactNode
 }
-export function ConsentField({ checked, onChange, invalid, terms, privacy }: ConsentProps) {
+export function ConsentField({ checked, onChange, error, terms, privacy }: ConsentProps) {
   const t = useTranslations('onboarding')
   const [doc, setDoc] = useState<'terms' | 'privacy'>('terms')
   const [open, setOpen] = useState(false)
@@ -78,7 +98,7 @@ export function ConsentField({ checked, onChange, invalid, terms, privacy }: Con
       return (
         <button
           type="button"
-          className="font-semibold text-violet underline-offset-4 hover:underline focus-visible:underline"
+          className="max-w-full font-semibold wrap-break-word text-violet underline-offset-4 hover:underline focus-visible:underline"
           onClick={() => {
             setDoc(target)
             setOpen(true)
@@ -90,12 +110,11 @@ export function ConsentField({ checked, onChange, invalid, terms, privacy }: Con
     }
   return (
     <>
-      <Checkbox
+      <RequiredCheckbox
         label={t.rich('consent', { terms: link('terms'), privacy: link('privacy') })}
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        aria-invalid={invalid || undefined}
-        aria-describedby={describe(invalid)}
+        error={error}
         data-testid="onb-consent"
       />
       <LanguageSwitcher variant="inline" />
@@ -103,6 +122,7 @@ export function ConsentField({ checked, onChange, invalid, terms, privacy }: Con
         open={open}
         onClose={() => setOpen(false)}
         size="tall"
+        reading
         width={640}
         title={t(doc === 'terms' ? 'termsTitle' : 'privacyTitle')}
       >
@@ -177,7 +197,7 @@ export function GradePicker({ value, onChange, invalid }: GradeProps) {
   return (
     <fieldset className="flex flex-col gap-3" role="radiogroup" aria-describedby={describe(invalid)}>
       <legend className="sr-only">{t('grade')}</legend>
-      <div className="grid grid-cols-7 gap-1.5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(2rem,1fr))] gap-1">
         {GRADES.map((grade) => (
           <NumberTile
             key={grade}
@@ -187,6 +207,7 @@ export function GradePicker({ value, onChange, invalid }: GradeProps) {
             ariaLabel={tCommon('gradeLabel', { grade })}
             selected={value === grade}
             onChange={() => onChange(grade)}
+            data-invalid={(invalid && value === undefined && grade === GRADES[0]) || undefined}
             data-testid={`onb-grade-${grade}`}
           />
         ))}
@@ -205,7 +226,8 @@ export function InterestsPicker({ value, onChange }: InterestsProps) {
   return (
     <fieldset>
       <legend className="sr-only">{t('interests')}</legend>
-      <div className="grid grid-cols-2 gap-3">
+      {/* two columns; one on the narrowest phones and with large text, where a word would not fit */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(9rem,50%-0.5rem)),1fr))] gap-3">
         {categories.map(({ key, art }) => {
           const selected = value.includes(key)
           return (
@@ -255,7 +277,7 @@ export function SignaturePicker(props: SignatureProps) {
   )
   return (
     <>
-      <fieldset className="flex flex-col gap-3">
+      <fieldset className="flex min-w-0 flex-col gap-3">
         <legend className="sr-only">{t('signature')}</legend>
         {row('pseudonym', tSignature('pseudonym'))}
         {props.value === 'pseudonym' && (
@@ -288,7 +310,7 @@ export function VisibilityPicker({ committees, onChange }: VisibilityProps) {
   const tVisibility = useTranslations('privacy.visibility')
   return (
     <>
-      <fieldset className="flex flex-col gap-3">
+      <fieldset className="flex min-w-0 flex-col gap-3">
         <legend className="sr-only">{t('privacy')}</legend>
         <OptionRow
           type="radio"
