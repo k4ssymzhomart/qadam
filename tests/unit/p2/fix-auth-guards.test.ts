@@ -1,0 +1,134 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// The proxy lets Server Actions through (src/lib/supabase/proxy.ts), so each one has to notice by itself that nobody is
+// signed in: before it touches the database, and with a redirect to /login that the page can follow.
+const touched: string[] = []
+const touch = (what: string) => {
+  touched.push(what)
+  throw new Error(`database reached without a session: ${what}`)
+}
+/** A supabase-js query: building one sends nothing, awaiting it does. */
+const query = (what: string) => {
+  const builder: Record<string, unknown> = { then: () => touch(what) }
+  for (const step of ['select', 'insert', 'update', 'eq', 'maybeSingle']) builder[step] = () => builder
+  return builder
+}
+vi.mock('next/navigation', () => ({
+  redirect: (to: string) => {
+    throw new Error(`REDIRECT ${to}`)
+  },
+}))
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers({ host: 'qadam.test' }),
+  cookies: async () => ({ get: () => undefined, has: () => true, set: () => {}, delete: () => {} }),
+}))
+vi.mock('next/server', () => ({ after: (fn: () => unknown) => fn() }))
+vi.mock('next/cache', () => ({ refresh: () => {} }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'ru', getTranslations: async () => (key: string) => key }))
+vi.mock('@/features/analytics/track', () => ({ track: () => touch('track') }))
+vi.mock('@/features/notifications/telegram-fanout', () => ({ flushTelegram: () => touch('telegram') }))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => touch('service role') }))
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: async () => ({
+    auth: {
+      getClaims: async () => ({ data: null, error: null }),
+      getUser: async () => ({ data: { user: null }, error: { name: 'AuthSessionMissingError' } }),
+      updateUser: () => touch('updateUser'),
+      signOut: async () => ({ error: null }),
+    },
+    rpc: (name: string) => query(`rpc ${name}`),
+    from: (table: string) => query(`table ${table}`),
+  }),
+}))
+
+const modules = {
+  'src/app/dev/actions.ts': await import('@/app/dev/actions'),
+  'src/features/admin/actions.ts': await import('@/features/admin/actions'),
+  'src/features/analytics/actions.ts': await import('@/features/analytics/actions'),
+  'src/features/auth/actions.ts': await import('@/features/auth/actions'),
+  'src/features/onboarding/actions.ts': await import('@/features/onboarding/actions'),
+  'src/features/privacy/actions.ts': await import('@/features/privacy/actions'),
+  'src/features/profile/actions.ts': await import('@/features/profile/actions'),
+}
+
+/** For signed-out people too: signing in and out, the language, and events that say nothing without a session. */
+const OPEN = new Set(
+  [
+    'startGoogle sendEmailCode verifyEmailCode signInWithPassword signUpWithPassword resendConfirmation',
+    'requestPasswordReset signOut setLocale setPseudoLocale trackClientEvent pingActivity',
+  ].flatMap((names) => names.split(' ')),
+)
+
+const id = '11111111-1111-4111-8111-111111111111'
+const person = { firstName: 'A', lastName: 'B', consent: true }
+/** Input that passes validation, so that the session check is what answers. */
+const INPUT: Record<string, unknown> = {
+  updatePassword: { password: 'correct horse' },
+  completeOnboarding: { role: 'student', ...person, schoolId: id, grade: 9 },
+  checkInvite: { code: 'KOM-DEMO-0001' },
+  saveInterests: { interests: [] },
+  submitSchoolJoinCode: { code: 'BINOM1' },
+  reapplyTeacher: {},
+  saveSignature: { display: 'anonymous' },
+  savePseudonym: { pseudonym: 'Walker 1' },
+  setCommitteeVisibility: { visible: true },
+  updateAvatarPreset: { preset: null },
+  updateSkills: { skills: [] },
+  updateTeacherCard: { displayName: 'A', staffTitle: '', subjects: [] },
+  updateLegalName: { firstName: 'A', lastName: 'B', patronymic: '' },
+  setTeacherStatus: { userId: id, status: 'verified' },
+  setUserRole: { userId: id, role: 'teacher' },
+  approveDeputy: { userId: id },
+  searchStudents: { query: '', offset: 0 },
+  openStudent: { userId: id },
+  verifyStudent: { userId: id, verified: true },
+  setStudentGrade: { userId: id, grade: 9 },
+  recordGuardianConsent: { userId: id, granted: false },
+  rotateJoinCode: {},
+  grantCoordinator: { userId: id, scope: 'school', until: '2030-01-01T10:00' },
+  revokeCoordinator: { grantId: id },
+  createCommitteeInvite: { institution: 'NU', maxUses: 1, validDays: 1 },
+  revokeCommitteeInvite: { inviteId: id },
+  revokeCommitteeMember: { userId: id },
+  upsertSchool: { nameRu: 'AB', slug: 'ab', emailDomains: '', requireGuardianConsent: true, isActive: false },
+  confirmUserEmail: { userId: id },
+}
+
+const walk = (dir: string): string[] =>
+  readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name)
+    return statSync(path).isDirectory() ? walk(path) : [path]
+  })
+
+const guarded = Object.values(modules)
+  .flatMap((m) => Object.entries(m) as [string, (input?: unknown) => Promise<unknown>][])
+  .filter(([name]) => !OPEN.has(name))
+
+beforeEach(() => {
+  touched.length = 0
+})
+
+describe('Server Actions without a session', () => {
+  it('knows every file with Server Actions', () => {
+    const files = walk('src')
+      .filter((f) => /\.tsx?$/.test(f) && /^\s*['"]use server['"]/m.test(readFileSync(f, 'utf8')))
+      .map((f) => relative(process.cwd(), f))
+    expect(files.sort()).toEqual(Object.keys(modules))
+  })
+
+  it.each(guarded)('%s sends the person to /login', async (name, action) => {
+    await expect(action(INPUT[name]), `${name}: give it valid input here, or add it to OPEN`).rejects.toThrow(
+      /^REDIRECT \/login/,
+    )
+    expect(touched).toEqual([])
+  })
+
+  it('the open ones that a page of the app calls stay silent', async () => {
+    await modules['src/features/analytics/actions.ts'].pingActivity()
+    await modules['src/features/analytics/actions.ts'].trackClientEvent('app_opened', {}, false)
+    expect(await modules['src/features/profile/actions.ts'].setLocale('kk')).toEqual({ ok: true, data: undefined })
+    expect(touched).toEqual([])
+  })
+})

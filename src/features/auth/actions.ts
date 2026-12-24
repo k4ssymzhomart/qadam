@@ -5,19 +5,21 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getLocale } from 'next-intl/server'
 import { z } from 'zod'
+import { loginHref } from '@/lib/auth/login-href'
 import { onboardingHref, safeNext } from '@/lib/auth/routes'
 import { requireUserId } from '@/lib/auth/viewer'
 import { authError, type ActionResult } from '@/lib/errors'
 import { getSiteUrl } from '@/lib/site-url'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createLetterClient } from '@/lib/supabase/server'
 import { maskEmail } from './email'
+import { forgetSignUp, rememberSignUp, settleAfterCode } from './first-password'
 import { syncLocaleCookie } from './locale'
 import { withAuthRetry } from './retry'
 import { Email, NewPassword, Otp } from './schemas'
 
 const Where = { next: z.string().optional(), role: z.string().optional() }
 const EmailInput = z.object({ email: Email, ...Where })
-const CodeInput = z.object({ email: Email, token: Otp, ...Where })
+const CodeInput = z.object({ email: Email, token: Otp, password: NewPassword.optional(), ...Where })
 const PasswordInput = z.object({ email: Email, password: z.string().min(1).max(1000), ...Where })
 const SignUpInput = z.object({ email: Email, password: NewPassword, ...Where })
 
@@ -29,8 +31,20 @@ const refuse = (code: string, field?: string) => ({
   error: { ...authError({ code }), ...(field && { field }) },
 })
 const badEmail = () => refuse('email_address_invalid', 'email')
+/** `custom` is the 72-byte rule of `NewPassword`; everything else about a new password is «too short». */
+const badPassword = (error: z.ZodError) =>
+  refuse(error.issues.some((i) => i.code === 'custom') ? 'password_too_long' : 'weak_password', 'password')
 /** Codes only: an Auth message can quote the address. */
 const log = (scope: string, error: { code?: string }) => console.error({ scope, code: error.code ?? 'unknown' })
+
+/**
+ * Auth's limits on letters: a 60 s pause per address, and so many an hour for the whole project. Who meets them tells
+ * who has an account (a registered address gets no sign-up letter, an unknown one no reset letter), so the answer is the
+ * one for a letter sent. The seconds that Auth names for a pause stay here too: they would tell the same.
+ */
+const isMailLimit = (error: { code?: string }) => error.code === 'over_email_send_rate_limit'
+/** «email rate limit exceeded», as opposed to «you can only request this after 42 seconds» */
+const isHourlyLimit = (error: { message?: string }) => /rate limit exceeded/i.test(error.message ?? '')
 
 /** The PKCE verifier cookie belongs to one host, so Google must return to the host the visitor is on (C13). */
 export async function startGoogle(form: FormData): Promise<void> {
@@ -53,10 +67,11 @@ export async function startGoogle(form: FormData): Promise<void> {
 export async function sendEmailCode(input: unknown): Promise<ActionResult<{ sentAt: number }>> {
   const parsed = EmailInput.safeParse(input)
   if (!parsed.success) return badEmail()
-  const [supabase, locale] = await Promise.all([createClient(), getLocale()])
+  const { email } = parsed.data
+  const locale = await getLocale()
   const { error } = await withAuthRetry(() =>
-    supabase.auth.signInWithOtp({
-      email: parsed.data.email,
+    createLetterClient().auth.signInWithOtp({
+      email,
       options: {
         shouldCreateUser: true, // one panel for both, so nothing reveals who has an account (C10)
         emailRedirectTo: getSiteUrl() + destination(parsed.data),
@@ -64,18 +79,25 @@ export async function sendEmailCode(input: unknown): Promise<ActionResult<{ sent
       },
     }),
   )
-  if (!error) return { ok: true, data: { sentAt: Date.now() } }
-  log('auth.email_code', error)
-  return { ok: false, error: authError(error) }
+  await forgetSignUp(email)
+  if (error) log('auth.email_code', error)
+  // Every address gets a code, so a spent hourly limit says nothing about this one, and nobody waits for it in vain
+  if (error && (!isMailLimit(error) || isHourlyLimit(error))) return { ok: false, error: authError(error) }
+  return { ok: true, data: { sentAt: Date.now() } }
 }
 
+/**
+ * `password`: the one typed last on the sign-up page. Auth keeps the first password of an address that is not confirmed
+ * yet, whoever typed it; with the code the address is proven, so the last one counts.
+ */
 export async function verifyEmailCode(input: unknown): Promise<ActionResult> {
   const parsed = CodeInput.safeParse(input)
   if (!parsed.success) return refuse('otp_expired')
-  const { email, token } = parsed.data
+  const { email, token, password } = parsed.data
   const supabase = await createClient()
-  const { error } = await withAuthRetry(() => supabase.auth.verifyOtp({ email, token, type: 'email' }))
+  const { data, error } = await withAuthRetry(() => supabase.auth.verifyOtp({ email, token, type: 'email' }))
   if (error) return { ok: false, error: authError(error) }
+  if (data.user) await settleAfterCode(supabase, data.user, password)
   await syncLocaleCookie(supabase)
   redirect(destination(parsed.data))
 }
@@ -95,19 +117,22 @@ export async function signInWithPassword(input: unknown): Promise<ActionResult> 
 export async function signUpWithPassword(input: unknown): Promise<ActionResult<{ maskedEmail: string }>> {
   const parsed = SignUpInput.safeParse(input)
   if (!parsed.success)
-    return parsed.error.issues.some((i) => i.path[0] === 'email') ? badEmail() : refuse('weak_password', 'password')
+    return parsed.error.issues.some((i) => i.path[0] === 'email') ? badEmail() : badPassword(parsed.error)
   const { email, password } = parsed.data
-  const [supabase, locale] = await Promise.all([createClient(), getLocale()])
-  const { error } = await withAuthRetry(() =>
-    supabase.auth.signUp({
+  const locale = await getLocale()
+  const askedAt = Date.now()
+  const { data, error } = await withAuthRetry(() =>
+    createLetterClient().auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: getSiteUrl() + destination(parsed.data), data: { locale } },
+      options: { emailRedirectTo: getSiteUrl() + destination(parsed.data), data: { locale, password_set: true } },
     }),
   )
-  if (error && !['user_already_exists', 'email_exists'].includes(error.code ?? '')) {
+  await rememberSignUp(email, data.user, askedAt)
+  const taken = error && ['user_already_exists', 'email_exists'].includes(error.code ?? '')
+  if (error && !taken) {
     log('auth.sign_up', error)
-    return { ok: false, error: authError(error) }
+    if (!isMailLimit(error)) return { ok: false, error: authError(error) }
   }
   return { ok: true, data: { maskedEmail: maskEmail(email) } }
 }
@@ -115,29 +140,29 @@ export async function signUpWithPassword(input: unknown): Promise<ActionResult<{
 export async function resendConfirmation(input: unknown): Promise<ActionResult<{ sentAt: number }>> {
   const parsed = EmailInput.safeParse(input)
   if (!parsed.success) return badEmail()
-  const supabase = await createClient()
   const { error } = await withAuthRetry(() =>
-    supabase.auth.resend({
+    createLetterClient().auth.resend({
       type: 'signup',
       email: parsed.data.email,
       options: { emailRedirectTo: getSiteUrl() + destination(parsed.data) },
     }),
   )
-  if (!error) return { ok: true, data: { sentAt: Date.now() } }
-  log('auth.resend', error)
-  return { ok: false, error: authError(error) }
+  if (error) log('auth.resend', error)
+  if (error && !isMailLimit(error)) return { ok: false, error: authError(error) }
+  return { ok: true, data: { sentAt: Date.now() } }
 }
 
 /** The answer never depends on the account, the address or the mail server. */
 export async function requestPasswordReset(input: unknown): Promise<ActionResult> {
   const parsed = EmailInput.safeParse(input)
   if (parsed.success) {
-    const supabase = await createClient()
+    const { email } = parsed.data
     const { error } = await withAuthRetry(() =>
-      supabase.auth.resetPasswordForEmail(parsed.data.email, {
+      createLetterClient().auth.resetPasswordForEmail(email, {
         redirectTo: `${getSiteUrl()}/me/settings?section=password`,
       }),
     )
+    await forgetSignUp(email)
     if (error) log('auth.reset', error)
   }
   return { ok: true, data: undefined }
@@ -145,10 +170,11 @@ export async function requestPasswordReset(input: unknown): Promise<ActionResult
 
 export async function updatePassword(input: unknown): Promise<ActionResult> {
   const parsed = z.object({ password: NewPassword }).safeParse(input)
-  if (!parsed.success) return refuse('weak_password', 'password')
+  if (!parsed.success) return badPassword(parsed.error)
   const supabase = await createClient()
   await requireUserId(supabase)
-  const { error } = await withAuthRetry(() => supabase.auth.updateUser({ password: parsed.data.password }))
+  const { password } = parsed.data
+  const { error } = await withAuthRetry(() => supabase.auth.updateUser({ password, data: { password_set: true } }))
   return error ? { ok: false, error: { ...authError(error), field: 'password' } } : { ok: true, data: undefined }
 }
 
@@ -159,8 +185,11 @@ export async function signOut(): Promise<ActionResult> {
   return { ok: true, data: undefined }
 }
 
+/** Auth is asked first: without a live session it would end nothing and still report success. */
 export async function signOutEverywhere(): Promise<ActionResult<{ everywhere: boolean }>> {
   const supabase = await createClient()
+  const { error: gone } = await supabase.auth.getUser()
+  if (gone?.name === 'AuthSessionMissingError') redirect(await loginHref())
   const { error } = await supabase.auth.signOut({ scope: 'global' })
   if (error) await supabase.auth.signOut({ scope: 'local' })
   return { ok: true, data: { everywhere: !error } }

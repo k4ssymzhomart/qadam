@@ -19,12 +19,13 @@ import { selfServiceRoles, type SelfServiceRole } from '@/lib/auth/routes'
 import type { AppError } from '@/lib/errors'
 import { useRun } from '@/lib/use-run'
 import { sendEmailCode, signUpWithPassword, startGoogle } from '../actions'
-import { readInvite, readSegment, rememberMethod, rememberSource, saveInvite } from '../device'
+import { readInvite, rememberMethod, rememberSource, saveInvite } from '../device'
 import { InviteCode } from '../schemas'
 import { CodeStep } from './code-step'
 import { EmailField } from './email-field'
 import { InAppSheet } from './in-app-sheet'
-import type { SentEmail } from './use-email-code'
+import { useSentEmail } from './use-email-code'
+import { useSegment } from './use-segment'
 
 const ROLE_ART: Record<SelfServiceRole, ArtName> = {
   student: 'gradcap',
@@ -38,7 +39,9 @@ export function SignupRole() {
   const tOnb = useTranslations('onboarding')
   const tRole = useTranslations('common.role')
   const router = useRouter()
+  const stored = useSegment()
   const [picked, setPicked] = useState<SelfServiceRole | null>(null)
+  const chosen = picked ?? stored
   return (
     <FocusedStep
       step="role"
@@ -46,7 +49,9 @@ export function SignupRole() {
       flow={t('signUpTitle')}
       back="/"
       title={t('signUpTitle')}
-      onSubmit={() => router.push(`/signup?role=${picked ?? readSegment()}`)}
+      // what the page shows: React has not heard a tap from before the hydration, nor what Back has restored
+      onSubmit={(answers) => router.push(`/signup?role=${answers.get('role') ?? chosen}`)}
+      method="get" // the same address, also before the page has hydrated
       primary={
         <Button type="submit" block data-testid="signup-next">
           {tOnb('next')}
@@ -64,7 +69,7 @@ export function SignupRole() {
             inputValue={role}
             label={tRole(role)}
             art={ROLE_ART[role]}
-            checked={(picked ?? 'student') === role}
+            checked={chosen === role}
             onChange={() => setPicked(role)}
             data-testid={`signup-role-${role}`}
           />
@@ -82,11 +87,13 @@ export function SignupScreen({ role, showcase }: { role: SelfServiceRole; showca
   const message = useMessage()
   const online = useOnline()
   const [view, setView] = useState<View>(role === 'committee' ? 'invite' : 'options')
-  const [sent, setSent] = useState<SentEmail | null>(null)
+  const { sent, returned, openCode, changeEmail } = useSentEmail()
   const [invite, setInvite] = useState('')
   const [inviteError, setInviteError] = useState<string>()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  /** Sent with «Создать аккаунт»; the code step hands it over once the address is proven (actions.ts) */
+  const [chosen, setChosen] = useState<{ email: string; password: string }>()
   const [maskedEmail, setMaskedEmail] = useState('')
   const [error, setError] = useState<AppError | null>(null)
   const [toGoogle, runGoogle] = useRun()
@@ -108,9 +115,10 @@ export function SignupScreen({ role, showcase }: { role: SelfServiceRole; showca
     return (
       <CodeStep
         sent={sent}
+        password={chosen?.email === sent.email ? chosen.password : undefined}
         role={role}
         onChangeEmail={() => {
-          setSent(null)
+          changeEmail()
           open(sent.kind === 'signup' ? 'password' : 'email')
         }}
       />
@@ -119,7 +127,13 @@ export function SignupScreen({ role, showcase }: { role: SelfServiceRole; showca
   const address = email.trim().toLowerCase()
   const fieldError = (field: string) => (error?.field === field ? message(error.key) : undefined)
   const emailField = (
-    <EmailField value={email} onChange={setEmail} error={fieldError('email')} data-testid="auth-email" />
+    <EmailField
+      value={email}
+      onChange={setEmail}
+      error={fieldError('email')}
+      autoFocus={returned}
+      data-testid="auth-email"
+    />
   )
   const failure = error && !error.field && (
     <Notice tone="danger" live="alert" data-testid="auth-error">
@@ -170,7 +184,7 @@ export function SignupScreen({ role, showcase }: { role: SelfServiceRole; showca
         run(async () => {
           rememberMethod('email_code')
           const result = await sendEmailCode({ email, role })
-          if (result.ok) setSent({ email: address, kind: 'code' })
+          if (result.ok) openCode(address, 'code')
           else setError(result.error)
         })
       },
@@ -198,6 +212,7 @@ export function SignupScreen({ role, showcase }: { role: SelfServiceRole; showca
           rememberMethod('password')
           const result = await signUpWithPassword({ email, password, role })
           if (!result.ok) return setError(result.error)
+          setChosen({ email: address, password })
           setPassword('')
           setMaskedEmail(result.data.maskedEmail)
           setView('checkEmail')
@@ -235,7 +250,7 @@ export function SignupScreen({ role, showcase }: { role: SelfServiceRole; showca
       title: t('checkEmail'),
       body: t('checkEmailBody', { email: maskedEmail }),
       primary: (
-        <Button block onClick={() => setSent({ email: address, kind: 'signup' })} data-testid="auth-enter-code">
+        <Button block onClick={() => openCode(address, 'signup')} data-testid="auth-enter-code">
           {t('enterCodeFromEmail')}
         </Button>
       ),

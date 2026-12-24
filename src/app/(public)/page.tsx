@@ -37,7 +37,7 @@ export default async function PortalPage() {
               header={
                 <div className="flex min-h-header items-center justify-between gap-2 px-page pt-(--safe-top) md:hidden">
                   <Logo tone="light" size="sm" />
-                  <LanguageSwitcher variant="inline" tone="onViolet" />
+                  <LanguageSwitcher variant="inline" tone="onViolet" className="justify-end" />
                 </div>
               }
             />

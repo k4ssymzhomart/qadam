@@ -6,6 +6,7 @@ import { cache } from 'react'
 import { defaultLocale, isLocale, type Locale } from '@/i18n/locales'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/supabase/types'
+import { loginHref } from './login-href'
 import { onboardingHref, roleHome, type Role, type SelfServiceRole } from './routes'
 
 type Enums = Database['public']['Enums']
@@ -99,9 +100,12 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   }
 })
 
-/** The proxy already sent signed-out visitors to `/login?next=…`; this covers a session that ended in between. */
+/**
+ * The proxy sends signed-out visitors of a page to `/login?next=…`; this is for Server Actions, which it lets through,
+ * and for a session that ended in between.
+ */
 export async function requireViewer(): Promise<Viewer> {
-  return (await getViewer()) ?? redirect('/login')
+  return (await getViewer()) ?? redirect(await loginHref())
 }
 
 export async function requireOnboarded(opts: { roleHint?: SelfServiceRole } = {}): Promise<Viewer> {
@@ -117,11 +121,19 @@ export async function requireRole(...roles: Role[]): Promise<Viewer> {
   return hasRole(viewer, ...roles) ? viewer : redirect(roleHome(viewer))
 }
 
-/** Every `/teacher/*` page except `/teacher` calls this and renders NoAccessScreen with the returned reason. */
-export const staffGate = (viewer: Viewer): 'teacherPending' | null => (viewer.isStaff ? null : 'teacherPending')
+/**
+ * Every `/teacher/*` page except `/teacher` calls this and renders NoAccessScreen with the returned reason. A teacher
+ * whom the school turned down goes to `/teacher`, which says so and why (docs/01 §4.3).
+ */
+export function staffGate(viewer: Viewer): 'teacherPending' | null {
+  if (viewer.isStaff) return null
+  return viewer.teacherStatus === 'rejected' || viewer.teacherStatus === 'revoked'
+    ? redirect('/teacher')
+    : 'teacherPending'
+}
 
 /** For Server Actions that write the caller's own rows: the RPC or RLS decides the rest, so no profile is read. */
 export async function requireUserId(supabase: Awaited<ReturnType<typeof createClient>>): Promise<string> {
   const { data } = await supabase.auth.getClaims()
-  return data?.claims?.sub ?? redirect('/login')
+  return data?.claims?.sub ?? redirect(await loginHref())
 }

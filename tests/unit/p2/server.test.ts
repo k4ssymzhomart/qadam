@@ -7,7 +7,7 @@ const jar = new Map<string, string>()
 const cookieSet = vi.fn((name: string, value: string) => void jar.set(name, value))
 const rpc = vi.fn<(name: string, args?: unknown) => Promise<{ error: Row }>>()
 const exchange = vi.fn<(code: string) => Promise<{ error: Row }>>()
-const verifyOtp = vi.fn<(args: unknown) => Promise<{ error: Row }>>()
+const verifyOtp = vi.fn<(args: unknown) => Promise<{ data: { user: Row }; error: Row }>>()
 let claims: Row = null
 let tables: Record<string, { data: unknown; error?: Row }> = {}
 const selected: Record<string, string> = {}
@@ -19,6 +19,7 @@ vi.mock('next/navigation', () => ({
   },
 }))
 vi.mock('next/headers', () => ({
+  headers: async () => new Headers(),
   cookies: async () => ({
     get: (n: string) => (jar.has(n) ? { name: n, value: jar.get(n)! } : undefined),
     has: (n: string) => jar.has(n),
@@ -73,7 +74,7 @@ beforeEach(() => {
   tables = {}
   vi.clearAllMocks()
   exchange.mockResolvedValue({ error: null })
-  verifyOtp.mockResolvedValue({ error: null })
+  verifyOtp.mockResolvedValue({ data: { user: null }, error: null })
   rpc.mockResolvedValue({ error: null })
 })
 
@@ -190,7 +191,7 @@ describe('/auth/confirm', () => {
   })
 
   it('sends a used, expired or malformed link to /login', async () => {
-    verifyOtp.mockResolvedValue({ error: { code: 'otp_expired' } })
+    verifyOtp.mockResolvedValue({ data: { user: null }, error: { code: 'otp_expired' } })
     await expect(open('?token_hash=h&type=email')).rejects.toThrow('REDIRECT /login?error=confirm_link')
     verifyOtp.mockClear()
     await expect(open('?type=email')).rejects.toThrow('REDIRECT /login?error=confirm_link')
@@ -263,9 +264,12 @@ describe('viewer (docs/03 §5.13)', () => {
     signIn({ role: 'school_admin', teacher_status: 'verified' })
     v = (await getViewer())!
     expect([v.isStaff, v.isSchoolAdmin, staffGate(v)]).toEqual([true, true, null])
-    signIn({ role: 'school_admin', teacher_status: 'revoked' })
-    v = (await getViewer())!
-    expect([v.isStaff, v.isSchoolAdmin, staffGate(v)]).toEqual([false, false, 'teacherPending'])
+    for (const teacher_status of ['rejected', 'revoked']) {
+      signIn({ role: 'school_admin', teacher_status })
+      v = (await getViewer())!
+      expect([v.isStaff, v.isSchoolAdmin]).toEqual([false, false])
+      expect(() => staffGate(v)).toThrow(/^REDIRECT \/teacher$/) // the page that says why (docs/01 §4.3)
+    }
   })
 
   it('closes a revoked committee seat', async () => {

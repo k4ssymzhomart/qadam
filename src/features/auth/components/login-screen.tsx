@@ -10,12 +10,12 @@ import type { SelfServiceRole } from '@/lib/auth/routes'
 import { authError } from '@/lib/errors'
 import { useRun } from '@/lib/use-run'
 import { requestPasswordReset, sendEmailCode } from '../actions'
-import { rememberMethod, rememberNext } from '../device'
+import { handedOverEmail, handOverEmail, rememberMethod, rememberNext } from '../device'
 import { Email } from '../schemas'
 import { AuthPanel } from './auth-panel'
 import { CodeStep } from './code-step'
 import { EmailField } from './email-field'
-import type { SentEmail } from './use-email-code'
+import { useSentEmail } from './use-email-code'
 
 type View = 'signIn' | 'reset' | 'resetSent' | 'expired'
 type LoginScreenProps = { next?: string; role?: SelfServiceRole; errorCode?: string; reset?: boolean }
@@ -24,8 +24,8 @@ export function LoginScreen({ next, role, errorCode, reset }: LoginScreenProps) 
   const t = useTranslations('auth')
   const message = useMessage()
   const [view, setView] = useState<View>(errorCode === 'confirm_link' ? 'expired' : reset ? 'reset' : 'signIn')
-  const [sent, setSent] = useState<SentEmail | null>(null)
-  const [email, setEmail] = useState('')
+  const { sent, returned, openCode, changeEmail } = useSentEmail()
+  const [email, setEmail] = useState(handedOverEmail)
   const [emailError, setEmailError] = useState<string>()
   const [pending, run] = useRun()
 
@@ -33,16 +33,25 @@ export function LoginScreen({ next, role, errorCode, reset }: LoginScreenProps) 
   // the invite code just typed on /signup (it expires after 30 minutes) waits for onboarding.
   useEffect(() => {
     clearOfflineCaches({ keepPrefixes: ['qadam:go:', 'qadam:invite:'] })
+    handOverEmail('') // taken
     if (next) rememberNext(next)
   }, [next])
 
-  if (sent) return <CodeStep sent={sent} next={next} role={role} onChangeEmail={() => setSent(null)} />
+  if (sent) return <CodeStep sent={sent} next={next} role={role} onChangeEmail={changeEmail} />
 
   const open = (to: View) => {
     setEmailError(undefined)
     setView(to)
   }
-  const field = <EmailField value={email} onChange={setEmail} error={emailError} data-testid="auth-email" />
+  const field = (
+    <EmailField
+      value={email}
+      onChange={setEmail}
+      error={emailError}
+      autoFocus={view === 'expired' && returned}
+      data-testid="auth-email"
+    />
+  )
   const withEmail = (action: (address: string) => Promise<void>) => () => {
     const address = Email.safeParse(email)
     if (!address.success) return setEmailError(t('errors.email_address_invalid'))
@@ -62,7 +71,7 @@ export function LoginScreen({ next, role, errorCode, reset }: LoginScreenProps) 
         onSubmit={withEmail(async (address) => {
           rememberMethod('email_code')
           const result = await sendEmailCode({ email: address, next, role })
-          if (result.ok) setSent({ email: address, kind: 'code' })
+          if (result.ok) openCode(address, 'code')
           else setEmailError(message(result.error.key))
         })}
         primary={
@@ -137,7 +146,16 @@ export function LoginScreen({ next, role, errorCode, reset }: LoginScreenProps) 
       <Notice tone="info" className="hidden standalone:flex" data-testid="auth-installed-notice">
         {t('installedSignIn')}
       </Notice>
-      <AuthPanel variant="auth" next={next} role={role} onCodeSent={setSent} onForgot={() => open('reset')} />
+      <AuthPanel
+        variant="auth"
+        next={next}
+        role={role}
+        email={email}
+        onEmailChange={setEmail}
+        focusEmail={returned}
+        onCodeSent={openCode}
+        onForgot={() => open('reset')}
+      />
     </FocusedStep>
   )
 }

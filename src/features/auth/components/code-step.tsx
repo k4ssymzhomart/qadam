@@ -3,7 +3,13 @@ import { useTranslations } from 'next-intl'
 import { FocusedStep } from '@/components/shell/focused-step'
 import { useEmailCode, type SentEmail } from './use-email-code'
 
-type CodeStepProps = { sent: SentEmail; next?: string; role?: string; onChangeEmail: () => void }
+type CodeStepProps = {
+  sent: SentEmail
+  password?: string
+  next?: string
+  role?: string
+  onChangeEmail: () => void
+}
 
 /** The code step of `/login` and `/signup` (docs/02 §7.2). */
 export function CodeStep(props: CodeStepProps) {

@@ -7,18 +7,30 @@ export function maskEmail(email: string): string {
 }
 
 const COMMON = ['gmail.com', 'mail.ru', 'yandex.ru', 'yandex.kz', 'icloud.com', 'outlook.com', 'hotmail.com']
-/** Mail anyone can open. Some are one letter away from a common one, so a typo hint never "corrects" them; and a
- * school can never register one as its own domain. */
-export const publicMailDomains = new Set([
+/** Mail anyone can open. Some are one letter away from a common one, so a typo hint never "corrects" them. */
+const publicMailDomains = new Set([
   ...COMMON,
-  'mail.com',
-  'mail.kz',
-  'gmx.com',
-  'ymail.com',
-  'email.com',
-  'yandex.by',
-  'yandex.com',
+  ...`
+  bk.ru inbox.ru list.ru internet.ru xmail.ru mail.ua vk.com
+  ya.ru yandex.com yandex.by narod.ru
+  rambler.ru lenta.ru autorambler.ru myrambler.ru ro.ru rambler.ua
+  mail.kz topmail.kz mail.kg pochta.ru qip.ru sibnet.ru nm.ru tut.by ukr.net i.ua meta.ua inbox.lv
+  googlemail.com me.com mac.com live.com msn.com yahoo.com ymail.com rocketmail.com myyahoo.com aol.com aim.com
+  proton.me protonmail.com protonmail.ch pm.me tuta.com tuta.io tutanota.com tutanota.de tutamail.com keemail.me
+  gmx.com gmx.net gmx.de web.de mail.com email.com zoho.com zohomail.com hey.com fastmail.com fastmail.fm
+  hushmail.com mailfence.com inbox.com disroot.org riseup.net qq.com foxmail.com 163.com 126.com naver.com daum.net
+  seznam.cz wp.pl o2.pl libero.it laposte.net t-online.de
+  `
+    .trim()
+    .split(/\s+/),
 ])
+/** The same providers in other countries: yahoo.co.uk, hotmail.fr, outlook.kz. */
+const REGIONAL =
+  /^(aol|gmx|hotmail|live|outlook|rocketmail|yahoo|yandex|ymail|zoho)\.((com?\.)?[a-z]{2}|com|net|org|info)$/
+
+/** A school can never register such a domain as its own: everyone with an address there would count as confirmed.
+ * Typo hints use the list alone, because hotmail.co is more likely a slip than an address. */
+export const isPublicMailDomain = (domain: string): boolean => publicMailDomains.has(domain) || REGIONAL.test(domain)
 
 /** One insertion, deletion, substitution or swap of two neighbours. */
 function oneTypoApart(a: string, b: string): boolean {

@@ -9,13 +9,32 @@ export type SelfServiceRole = (typeof selfServiceRoles)[number]
 export const isSelfServiceRole = (v: unknown): v is SelfServiceRole =>
   (selfServiceRoles as readonly unknown[]).includes(v)
 
-/** A same-origin path or `/`. Never a protocol-relative URL, a backslash trick or an /auth route (redirect loops). */
+const SITE = 'http://n'
+/** An empty segment, a backslash or a control character. None of our routes has one, and `//` starts another host. */
+const ODD_PATH = /\/\/|\\|[\u0000-\u001f]/
+
+/**
+ * The normalised same-origin path, or `/`. Browsers drop dot segments and tabs before they follow a link (`/..//evil.com`
+ * is `//evil.com`), so what counts is the parsed address and not the text. /auth routes are refused: redirect loops.
+ */
 export function safeNext(v: unknown): string {
   if (typeof v !== 'string' || v.length > 512) return '/'
-  if (!v.startsWith('/') || v.startsWith('//') || v.includes('\\') || /[\u0000-\u001f]/.test(v)) return '/'
-  if (v === '/auth' || v.startsWith('/auth/')) return '/'
-  return v
+  if (!v.startsWith('/') || v.startsWith('//') || /[\\\u0000-\u001f]/.test(v)) return '/'
+  let url: URL
+  let path: string
+  try {
+    url = new URL(v, SITE)
+    path = decodeURIComponent(url.pathname)
+  } catch {
+    return '/'
+  }
+  if (url.origin !== SITE || ODD_PATH.test(path) || /^\/auth(\/|$)/.test(path)) return '/'
+  const next = url.pathname + url.search + url.hash
+  return next.length > 512 ? '/' : next
 }
+
+/** The proxy names the page of a Server Action here, for `loginHref()`. */
+export const PAGE_HEADER = 'x-qadam-page'
 
 const HOME: Record<Role, string> = {
   student: '/home',

@@ -1,6 +1,6 @@
 'use client'
 import { useTranslations } from 'next-intl'
-import { useState, useSyncExternalStore } from 'react'
+import { useRef, useState } from 'react'
 import { useOnline } from '@/components/pwa/use-online'
 import { Art } from '@/components/ui/art'
 import { Button } from '@/components/ui/button'
@@ -15,30 +15,40 @@ import { useInApp } from '@/features/launch/use-in-app'
 import { useMessage } from '@/i18n/use-message'
 import { isSelfServiceRole, selfServiceRoles, type SelfServiceRole } from '@/lib/auth/routes'
 import type { AppError } from '@/lib/errors'
+import { useFocusInvalid } from '@/lib/use-focus-invalid'
 import { useRun } from '@/lib/use-run'
 import { resendConfirmation, sendEmailCode, signInWithPassword, startGoogle } from '../actions'
-import { readSegment, rememberMethod, saveSegment } from '../device'
+import { rememberMethod, saveSegment } from '../device'
 import { EmailField } from './email-field'
 import { InAppSheet } from './in-app-sheet'
 import type { SentEmail } from './use-email-code'
-
-// The last role picked on this device (docs/02 §7.1), read without a hydration mismatch.
-const subscribe = (cb: () => void) => {
-  window.addEventListener('storage', cb)
-  return () => window.removeEventListener('storage', cb)
-}
+import { useSegment } from './use-segment'
 
 type AuthPanelProps = {
   /** `portal`: with the role segment (docs/02 §7.1) · `auth`: `/login`, where the account knows its role */
   variant: 'portal' | 'auth'
   next?: string
   role?: SelfServiceRole
-  onCodeSent: (sent: SentEmail) => void
+  /** Kept by the screen: this panel leaves the page for the code step and the reset form, the address stays. */
+  email: string
+  onEmailChange: (email: string) => void
+  /** Back from the code step: the address is what the person came to change. */
+  focusEmail?: boolean
+  onCodeSent: (email: string, kind: SentEmail['kind']) => void
   onForgot: () => void
 }
 
 /** Sign-in (docs/01 §4.10): Google → email code → password. One panel for new and known people (C10). */
-export function AuthPanel({ variant, next, role: roleHint, onCodeSent, onForgot }: AuthPanelProps) {
+export function AuthPanel({
+  variant,
+  next,
+  role: roleHint,
+  email,
+  onEmailChange,
+  focusEmail,
+  onCodeSent,
+  onForgot,
+}: AuthPanelProps) {
   const t = useTranslations('auth')
   const tPortal = useTranslations('portal')
   const tRole = useTranslations('common.role')
@@ -49,13 +59,15 @@ export function AuthPanel({ variant, next, role: roleHint, onCodeSent, onForgot 
     ? { mode: 'portal-password-toggle', signup: 'portal-signup' }
     : { mode: 'auth-with-password', signup: 'auth-signup-link' }
 
-  const stored = useSyncExternalStore(subscribe, readSegment, () => 'student' as const)
+  const stored = useSegment()
   const [picked, setPicked] = useState<SelfServiceRole | null>(null)
   const role = portal ? (picked ?? stored) : roleHint
   const [mode, setMode] = useState<'code' | 'password'>('code')
-  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<AppError | null>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const emailField = useRef<HTMLInputElement>(null)
+  const { arm, disarm } = useFocusInvalid(panel)
 
   const [toGoogle, runGoogle] = useRun()
   const [submitting, runSubmit] = useRun()
@@ -66,7 +78,6 @@ export function AuthPanel({ variant, next, role: roleHint, onCodeSent, onForgot 
 
   const offline = !online || undefined
   const address = email.trim().toLowerCase()
-  const sent = (kind: SentEmail['kind']) => onCodeSent({ email: address, kind })
 
   const google = () =>
     runGoogle(async () => {
@@ -82,7 +93,7 @@ export function AuthPanel({ variant, next, role: roleHint, onCodeSent, onForgot 
       rememberMethod(mode === 'code' ? 'email_code' : 'password')
       if (mode === 'code') {
         const result = await sendEmailCode({ email, next, role })
-        return result.ok ? sent('code') : setError(result.error)
+        return result.ok ? onCodeSent(address, 'code') : setError(result.error)
       }
       const result = await signInWithPassword({ email, password, next, role })
       if (!result.ok) setError(result.error)
@@ -91,12 +102,12 @@ export function AuthPanel({ variant, next, role: roleHint, onCodeSent, onForgot 
   const resend = () =>
     runResend(async () => {
       const result = await resendConfirmation({ email, next, role })
-      return result.ok ? sent('signup') : setError(result.error)
+      return result.ok ? onCodeSent(address, 'signup') : setError(result.error)
     })
 
   const submitVariant = noGoogle ? 'ink' : 'soft'
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={panel} className="flex flex-col gap-6">
       {portal && (
         <fieldset className="flex flex-col gap-3">
           <legend>
@@ -168,16 +179,21 @@ export function AuthPanel({ variant, next, role: roleHint, onCodeSent, onForgot 
       )}
 
       <form
+        method="post" // sent before the page has hydrated, a GET would put the address into the URL
         noValidate
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
+          arm()
           submit()
         }}
+        onInput={disarm}
       >
         <EmailField
+          ref={emailField}
+          autoFocus={focusEmail}
           value={email}
-          onChange={setEmail}
+          onChange={onEmailChange}
           error={error?.field === 'email' ? message(error.key) : undefined}
           data-testid={`${variant}-email`}
         />
@@ -188,6 +204,7 @@ export function AuthPanel({ variant, next, role: roleHint, onCodeSent, onForgot 
             name="password"
             autoComplete="current-password"
             enterKeyHint="go"
+            autoFocus // it replaces the button that was pressed
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             data-testid={`${variant}-password`}
@@ -212,7 +229,14 @@ export function AuthPanel({ variant, next, role: roleHint, onCodeSent, onForgot 
             <Button variant="ghost" onClick={onForgot} data-testid={`${variant}-forgot`}>
               {t('forgot')}
             </Button>
-            <Button variant="ghost" onClick={() => setMode('code')} data-testid={`${variant}-with-code`}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setMode('code')
+                emailField.current?.focus()
+              }}
+              data-testid={`${variant}-with-code`}
+            >
               {t('getCode')}
             </Button>
           </div>

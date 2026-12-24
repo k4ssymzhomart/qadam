@@ -8,10 +8,18 @@ import { useRun } from '@/lib/use-run'
 import { useSheet } from '@/lib/use-sheet'
 import { signOut, signOutEverywhere } from '../actions'
 
-/** A full load, not a router push: nothing of the signed-out person stays in the page's memory (US-AUTH-12). */
-export function leave(to: '/' | '/login?error=sign_out_partial' = '/') {
+/**
+ * A full load, not a router push: nothing of the signed-out person stays in the page's memory (US-AUTH-12). The action
+ * that awaits it stays pending until the page is gone: the answer of a sign-out also carries this page rendered again
+ * without a session, which is a redirect to /login, and Safari would follow that one first. It never settles: after a
+ * load that was stopped, Safari has only half of that answer, and React would show the error page. The load is tried again
+ * instead.
+ */
+export function leave(to: '/' | '/login?error=sign_out_partial' = '/'): Promise<never> {
   clearOfflineCaches()
-  window.location.assign(to)
+  const go = () => window.location.assign(to)
+  go()
+  return new Promise(() => setTimeout(go, 20_000))
 }
 
 export function SignOutRow() {
@@ -26,7 +34,7 @@ export function SignOutRow() {
       onClick={() =>
         run(async () => {
           await signOut()
-          leave()
+          await leave()
         })
       }
       data-testid="settings-sign-out"
@@ -56,7 +64,7 @@ export function SignOutEverywhereRow() {
           onConfirm={() =>
             run(async () => {
               const result = await signOutEverywhere()
-              leave(result.ok && result.data.everywhere ? '/' : '/login?error=sign_out_partial')
+              await leave(result.ok && result.data.everywhere ? '/' : '/login?error=sign_out_partial')
             })
           }
         />

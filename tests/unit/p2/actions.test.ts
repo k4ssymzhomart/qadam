@@ -16,6 +16,7 @@ const auth = {
   resend: vi.fn(async (): Promise<Answer> => ok),
   resetPasswordForEmail: vi.fn(async (): Promise<Answer> => ok),
   updateUser: vi.fn(async (): Promise<Answer> => ok),
+  getUser: vi.fn(async (): Promise<{ error: { name: string } | null }> => ({ error: null })),
   signOut: vi.fn(async (): Promise<Answer> => ok),
 }
 let claims: Record<string, unknown> | null = null
@@ -41,6 +42,7 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'kk' }))
 vi.mock('@/features/analytics/track', () => ({ track }))
 vi.mock('@/features/notifications/telegram-fanout', () => ({ flushTelegram }))
 vi.mock('@/lib/supabase/server', () => ({
+  createLetterClient: () => ({ auth }),
   createClient: async () => ({
     auth,
     rpc,
@@ -172,7 +174,7 @@ describe('password', () => {
   })
   it('answers a new and a taken address alike', async () => {
     const fresh = await a.signUpWithPassword({ email: 'aru@mail.ru', password: PASSWORD, role: 'student' })
-    auth.signUp.mockResolvedValueOnce({ error: { code: 'user_already_exists' } })
+    auth.signUp.mockResolvedValueOnce({ data: { user: null }, error: { code: 'user_already_exists' } })
     const taken = await a.signUpWithPassword({ email: 'aru@mail.ru', password: PASSWORD, role: 'student' })
     expect(fresh).toEqual({ ok: true, data: { maskedEmail: 'a•••@mail.ru' } })
     expect(taken).toEqual(fresh)
@@ -187,7 +189,7 @@ describe('password', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const error = { code: 'unexpected_failure', message: `a@b.kz ${PASSWORD}` }
     auth.signInWithPassword.mockResolvedValueOnce({ error })
-    auth.signUp.mockResolvedValueOnce({ error })
+    auth.signUp.mockResolvedValueOnce({ data: { user: null }, error })
     await a.signInWithPassword({ email: 'a@b.kz', password: PASSWORD })
     await a.signUpWithPassword({ email: 'a@b.kz', password: PASSWORD, role: 'student' })
     expect(log).toHaveBeenCalled()
@@ -210,6 +212,17 @@ describe('sign-out', () => {
     auth.signOut.mockResolvedValueOnce({ error: { code: 'x' } })
     expect(await a.signOutEverywhere()).toEqual({ ok: true, data: { everywhere: false } })
     expect(auth.signOut.mock.calls.slice(-2)).toEqual([[{ scope: 'global' }], [{ scope: 'local' }]])
+  })
+  it('does not report «everywhere» for a session that has already ended', async () => {
+    auth.signOut.mockClear()
+    auth.getUser.mockResolvedValueOnce({ error: { name: 'AuthSessionMissingError' } })
+    await expect(a.signOutEverywhere()).rejects.toThrow(/\/login/)
+    expect(auth.signOut).not.toHaveBeenCalled()
+  })
+  it('still signs this device out when Auth cannot be asked', async () => {
+    auth.getUser.mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError' } })
+    auth.signOut.mockResolvedValueOnce({ error: { code: 'x' } })
+    expect(await a.signOutEverywhere()).toEqual({ ok: true, data: { everywhere: false } })
   })
 })
 
@@ -320,9 +333,9 @@ describe('invite, interests, signature, visibility', () => {
       { table: 'profile_private', values: { author_display_default: 'pseudonym', pseudonym: 'Мандарин' }, id: 'me' },
     ])
   })
-  it('keeps the old pseudonym when another signature is chosen', async () => {
-    await p.saveSignature({ display: 'anonymous', pseudonym: 'ignored' })
-    expect(updates[0]!.values).toEqual({ author_display_default: 'anonymous' })
+  it('saves a typed pseudonym with any signature', async () => {
+    await p.saveSignature({ display: 'anonymous', pseudonym: 'Мандарин' })
+    expect(updates.map((u) => u.values)).toEqual([{ author_display_default: 'anonymous' }, { pseudonym: 'Мандарин' }])
   })
   it('accepts the generated pseudonym, although a new one may not hold the brand', async () => {
     expect(await p.saveSignature({ display: 'pseudonym', pseudonym: 'qadam-ab12c' })).toEqual({

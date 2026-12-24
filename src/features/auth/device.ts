@@ -34,6 +34,13 @@ export function readSegment(): SelfServiceRole {
 }
 export const saveSegment = (role: SelfServiceRole) => set('localStorage', SEGMENT, role)
 
+let typedEmail = ''
+/** From «Забыли пароль?» on the portal to the reset form: only in this page's memory, never in a URL or in storage. */
+export const handOverEmail = (email: string): void => {
+  typedEmail = email
+}
+export const handedOverEmail = () => typedEmail
+
 const INVITE = 'qadam:invite:v1'
 const INVITE_TTL_MS = 30 * 60_000
 
