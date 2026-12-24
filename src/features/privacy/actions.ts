@@ -1,0 +1,60 @@
+'use server'
+// What others may see of a student (P2 §5.5, N5, N9). The database owns the committee switch and the consent rules.
+import { after } from 'next/server'
+import { z } from 'zod'
+import { flushTelegram } from '@/features/notifications/telegram-fanout'
+import { pseudonymProblem } from '@/features/onboarding/schemas'
+import { requireUserId } from '@/lib/auth/viewer'
+import { dbError, type ActionResult } from '@/lib/errors'
+import { createClient } from '@/lib/supabase/server'
+
+const Signature = z.discriminatedUnion('display', [
+  z.object({ display: z.literal('pseudonym'), pseudonym: z.string().trim() }),
+  z.object({ display: z.enum(['name', 'anonymous']) }),
+])
+
+export async function saveSignature(input: unknown): Promise<ActionResult> {
+  const parsed = Signature.safeParse(input)
+  if (!parsed.success) return { ok: false, error: { key: 'errors.invalid_input' } }
+  const v = parsed.data
+  const supabase = await createClient()
+  const id = await requireUserId(supabase)
+
+  if (v.display === 'pseudonym') {
+    const { data: me } = await supabase
+      .from('profile_private')
+      .select('first_name, last_name')
+      .eq('user_id', id)
+      .maybeSingle()
+    const key = pseudonymProblem(v.pseudonym, { firstName: me?.first_name ?? '', lastName: me?.last_name ?? '' })
+    if (key) return { ok: false, error: { key, field: 'pseudonym' } }
+  }
+
+  const { error } = await supabase
+    .from('profile_private')
+    .update({ author_display_default: v.display, ...(v.display === 'pseudonym' && { pseudonym: v.pseudonym }) })
+    .eq('user_id', id)
+  if (!error) return { ok: true, data: undefined }
+  return error.code === '23505'
+    ? { ok: false, error: { key: 'errors.pseudonym_taken', field: 'pseudonym' } }
+    : { ok: false, error: dbError(error) }
+}
+
+export async function setCommitteeVisibility(input: unknown): Promise<ActionResult> {
+  const parsed = z.object({ visible: z.boolean() }).safeParse(input)
+  if (!parsed.success) return { ok: false, error: { key: 'errors.invalid_input' } }
+  const supabase = await createClient()
+  await requireUserId(supabase)
+  const { error } = await supabase.rpc('set_committee_visibility', { p_visible: parsed.data.visible })
+  return error ? { ok: false, error: dbError(error) } : { ok: true, data: undefined }
+}
+
+/** Asks the school to record a parent's consent; at most once a week (then `errors.rate_limited`). */
+export async function requestGuardianConsent(): Promise<ActionResult> {
+  const supabase = await createClient()
+  await requireUserId(supabase)
+  const { error } = await supabase.rpc('request_guardian_consent')
+  if (error) return { ok: false, error: dbError(error) }
+  after(flushTelegram)
+  return { ok: true, data: undefined }
+}

@@ -119,3 +119,9 @@ export async function requireRole(...roles: Role[]): Promise<Viewer> {
 
 /** Every `/teacher/*` page except `/teacher` calls this and renders NoAccessScreen with the returned reason. */
 export const staffGate = (viewer: Viewer): 'teacherPending' | null => (viewer.isStaff ? null : 'teacherPending')
+
+/** For Server Actions that write the caller's own rows: the RPC or RLS decides the rest, so no profile is read. */
+export async function requireUserId(supabase: Awaited<ReturnType<typeof createClient>>): Promise<string> {
+  const { data } = await supabase.auth.getClaims()
+  return data?.claims?.sub ?? redirect('/login')
+}
