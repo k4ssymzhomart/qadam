@@ -1,17 +1,133 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
+import type { ReactNode } from 'react'
 import { AppHeader } from '@/components/shell/app-header'
+import { BentoCard, BentoGrid } from '@/components/shell/bento-grid'
 import { NoAccess } from '@/components/shell/no-access-screen'
+import { Art } from '@/components/ui/art'
+import { ListRow } from '@/components/ui/list-row'
+import { StatTile } from '@/components/ui/stat-tile'
 import { brand } from '@/config/brand'
+import { confirmUserEmail, setUserRole } from '@/features/admin/actions'
+import { ActionButton } from '@/features/admin/components/action-button'
+import { PromoteButton, TeacherItem } from '@/features/admin/components/teachers-view'
+import { getAdminTeacherQueues, getAdminTotals, getUnconfirmedEmails } from '@/features/admin/queries'
 import { requireOnboarded } from '@/lib/auth/viewer'
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: `${(await getTranslations('nav'))('overview')} · ${brand.name}` }
 }
 
+const ROLES = ['student', 'teacher', 'school_admin', 'committee', 'admin'] as const
+
+/** /admin (docs/02 §6.6, §7.34): totals, then what waits for the platform's own people [ROLE3, CAP-A7]. */
 export default async function AdminPage() {
   const viewer = await requireOnboarded()
   if (!viewer.isAdmin) return <NoAccess viewer={viewer} reason="wrongRole" />
-  const t = await getTranslations('nav')
-  return <AppHeader variant="root" title={t('overview')} />
+  const [totals, { pending, deputies }, unconfirmed, t, tNav, tSchool, tUi] = await Promise.all([
+    getAdminTotals(),
+    getAdminTeacherQueues(),
+    getUnconfirmedEmails(),
+    getTranslations('admin'),
+    getTranslations('nav'),
+    getTranslations('teacher.school'),
+    getTranslations('ui'),
+  ])
+  const queue = (rows: ReactNode[]) =>
+    rows.length === 0 ? <p className="text-label text-muted">{tSchool('queueEmpty')}</p> : <ul>{rows}</ul>
+
+  return (
+    <div className="lg:min-h-dvh lg:bg-mist">
+      <AppHeader variant="root" title={tNav('overview')} />
+      <BentoGrid className="lg:pt-6">
+        <BentoCard span={8} title={t('users')} className="md:col-span-2">
+          <div className="grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-5" data-testid="admin-users-by-role">
+            {ROLES.map((role) => (
+              <StatTile key={role} value={totals[role]} label={t(`byRole.${role}`)} />
+            ))}
+          </div>
+        </BentoCard>
+        <BentoCard span={4} className="justify-center md:col-span-2">
+          <div>
+            <ListRow
+              leading={<Art name="book" size={28} />}
+              label={tNav('schools')}
+              value={totals.schools}
+              href="/admin/schools"
+              data-testid="admin-to-schools"
+            />
+            <ListRow
+              leading={<Art name="key" size={28} />}
+              label={tNav('invites')}
+              href="/admin/invites"
+              data-testid="admin-to-invites"
+            />
+          </div>
+        </BentoCard>
+        <BentoCard
+          span={6}
+          title={`${t('queue.teachers')} · ${pending.length}`}
+          className="md:col-span-2"
+          data-testid="admin-teachers-pending"
+        >
+          {queue(pending.map((x) => <TeacherItem key={x.id} teacher={x} locked={x.id === viewer.id} />))}
+        </BentoCard>
+        <BentoCard
+          span={6}
+          title={`${t('queue.deputies')} · ${deputies.length}`}
+          className="md:col-span-2"
+          data-testid="admin-deputies"
+        >
+          {queue(
+            deputies.map((x) => (
+              <TeacherItem
+                key={x.id}
+                teacher={x}
+                actions={
+                  <>
+                    <PromoteButton userId={x.id} />
+                    <ActionButton
+                      label={tSchool('reject')}
+                      action={setUserRole.bind(null, { userId: x.id, role: 'teacher' })}
+                      done={tUi('done')}
+                      data-testid="admin-deputy-decline"
+                    />
+                  </>
+                }
+              />
+            )),
+          )}
+        </BentoCard>
+        <BentoCard
+          span={12}
+          title={`${t('queue.unconfirmed')} · ${unconfirmed.length}`}
+          className="md:col-span-2"
+          data-testid="admin-unconfirmed"
+        >
+          {queue(
+            unconfirmed.map((u) => (
+              <ListRow
+                as="li"
+                key={u.id}
+                data-id={u.id}
+                label={<span className="break-all">{u.email}</span>}
+                sublabel={u.created}
+                trailing="button"
+                trailingContent={
+                  <ActionButton
+                    variant="soft"
+                    label={t('confirmEmail')}
+                    action={confirmUserEmail.bind(null, { userId: u.id })}
+                    done={t('emailConfirmed')}
+                    data-testid="admin-confirm-email"
+                  />
+                }
+              />
+            )),
+          )}
+          <p className="text-small text-muted">{t('queue.unconfirmedNote')}</p>
+        </BentoCard>
+      </BentoGrid>
+    </div>
+  )
 }
