@@ -74,6 +74,17 @@ const scans = await Promise.all(range(20).map((i) => vols[i % 5]!.rpc('redeem_co
 const res = scans.map((s) => s.data?.[0]?.result)
 assert.equal(res.filter((r) => r === 'redeemed').length, 1, 'exactly one green screen (L4)')
 assert.equal(res.filter((r) => r === 'already_used').length, 19, 'all other scans red (L5)')
+
+// 5. P2 (Δ2 and the identity gaps): the same walls through the Data API
+const DANA = '10000000-0000-4000-a000-000000000007', ERASYL = '10000000-0000-4000-a000-000000000008'
+assert.equal((await guest.rpc('check_committee_invite', { p_invite_code: 'KOM-DEMO-0001' })).error?.code, '42501', 'guests cannot probe invite codes')
+const erasyl = await as('erasyl@binom.test')
+assert.equal((await erasyl.from('profiles').update({ grade: 8 }).eq('id', ERASYL)).error?.code, '42501', 'students cannot change their grade (R26)')
+const joined = await erasyl.rpc('submit_school_join_code', { p_join_code: 'BINOM1' })
+assert.equal(joined.error, null, 'the school code is accepted')
+assert.equal(joined.data, true, 'the school code confirms membership')
+assert.equal((await dana.rpc('set_student_grade', { p_user_id: ARU, p_grade: 10 })).error?.code, '42501', 'students cannot set grades')
+assert.equal((await dana.rpc('record_guardian_consent', { p_user_id: DANA, p_granted: true })).error?.code, '42501', 'students cannot record consent (R28)')
 console.log('rls-smoke: all checks passed')
 }
 main().catch((e) => { console.error(e); process.exit(1) })
