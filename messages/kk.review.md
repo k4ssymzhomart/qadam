@@ -497,3 +497,18 @@ fix pass:
 | `settings.deleteCancel` | Отменить удаление | Жоюдан бас тарту |  |
 | `settings.signOut` | Выйти | Шығу |  |
 | `errors.noAccessRole` | Эта страница для другой роли. | Бұл бет басқа рөлге арналған. |  |
+| `explore.title` | Витрина школы | Мектеп көрмесі | ⚑ |
+| `explore.empty` | Скоро здесь появятся работы. | Жақында мұнда жұмыстар пайда болады. |  |
+| `explore.emptyBody` | Работы появляются после проверки учителем. | Жұмыстар мұғалім тексергеннен кейін шығады. |  |
+| `explore.works` | Работы | Жұмыстар |  |
+| `explore.hackathons` | Хакатоны | Хакатондар |  |
+| `explore.project` | Проект | Жоба |  |
+| `explore.research` | Ресерч | Зерттеу |  |
+| `explore.spotsLeft` | {n, plural, one {Осталось # место} few {Осталось # места} many {Осталось # мест} other {Осталось # места}} | {n} орын қалды |  |
+| `explore.full` | Мест нет | Орын жоқ | ⚑ |
+| `explore.status.announced` | Скоро | Жақында |  |
+| `explore.status.registration_open` | Регистрация открыта | Тіркелу ашық |  |
+| `explore.status.in_progress` | Идёт | Өтіп жатыр |  |
+| `explore.status.judging` | Итоги готовятся | Қорытынды шығарылуда | ⚑ |
+| `explore.status.finished` | Завершён | Аяқталды |  |
+| `privacy.signature.hidden` | Автор скрыт | Автор жасырылған |  |

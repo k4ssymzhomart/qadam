@@ -451,7 +451,8 @@
       "anonymous": "Anonymous",
       "pseudonymHint": "Don't use your real name.",
       "perWork": "You can change it for each work.",
-      "juniorNote": "On the public showcase we always show your pseudonym or “Author hidden”."
+      "juniorNote": "On the public showcase we always show your pseudonym or “Author hidden”.",
+      "hidden": "Author hidden"
     },
     "visibility": {
       "schoolOnly": "Only my school",
@@ -465,7 +466,24 @@
     "pseudonymRules": "3–20 characters: letters, digits, space, dot, hyphen."
   },
   "search": {},
-  "explore": {},
+  "explore": {
+    "title": "School showcase",
+    "empty": "Works will appear here soon.",
+    "emptyBody": "Works appear after a teacher reviews them.",
+    "works": "Works",
+    "hackathons": "Hackathons",
+    "project": "Project",
+    "research": "Research",
+    "spotsLeft": "{n, plural, one {# place left} other {# places left}}",
+    "full": "Full",
+    "status": {
+      "announced": "Coming soon",
+      "registration_open": "Registration open",
+      "in_progress": "Live",
+      "judging": "Judging",
+      "finished": "Finished"
+    }
+  },
   "pwa": {
     "promptTitle": "Add {brand} to your home screen",
     "promptBody": "It opens like an app.",
