@@ -201,3 +201,81 @@ P2 must pick up:
 7. Build `CodeField` and minimal `StatTile` and `DataTable` (P1 left them; P5 extends the last two).
 
 Later phases: P3 makes `zxing-wasm` resolvable from the root for `scripts/copy-zxing-wasm.mjs` (pnpm keeps transitive packages out of the root `node_modules`); P5 alone adds the portal counter strip (≥ 1200 px, docs/02 §7.1) through `stats()`; P7 adds the tick tasks, the 15-minute Schedule and the axe audit.
+
+## P2 · Auth, roles, onboarding, profiles and privacy
+
+Started 2026-12-24 on the owner's "keep building it". P1 is complete locally but neither pushed nor merged (STOP A is open), so P2 is stacked on it: branch `p2-auth-roles` starts from `p1-foundation` (`fc1c13e`; the owner chose this on 2026-12-24). Its pull request opens after P1 is merged, or against `p1-foundation`.
+
+### Definition of done (P2 §10)
+- [ ] **FLOW1 / D2:** the portal signs people in and up by role with Google, the email code and the password; «Зарегистрироваться» and «Войти как посетитель» work; every P2 screen exists in RU, KK and EN (P2-S1).
+- [ ] **F1.1:** registration collects role and school (students also grade; teachers subjects and the deputy request; committee the invite) through one `complete_onboarding` call per role (P2-S7–S10).
+- [ ] **ROLE1:** guest entry and the minimal `/explore`; app routes redirect to `/login?next=` (P2-S11).
+- [ ] **ROLE2:** student sign-up and sign-in by Google, email code and password; onboarding in ≤ 6 one-question screens (P2-S2–S4, S8).
+- [ ] **ROLE3:** teacher entry, pending / rejected / revoked states, approval by the school_admin or the admin (P2-S9, S20, S24).
+- [ ] **ROLE4:** committee entry only with a valid invite; codes created, listed and revoked by the admin; seat revocation works (P2-S10, S25).
+- [ ] **N5:** pseudonym default with editable pseudonym and signature in onboarding and settings (P2-S8, S15).
+- [ ] **N7:** passwords only in Supabase Auth; pgTAP and log checks pass (P2-S4).
+- [ ] **N9:** membership gate and join-code sheet, consent recorded only by school_admin/admin, committee opt-in from grade 9 with consent, grade staff-only, avatar presets only, «Не наш ученик», clean sign-out (P2-S6, S14–S18, S21, S22).
+- [ ] ROLE5 grant model usable by school_admin and admin (P2-S23); F1.2 `/me` skeleton for every role (P2-S14); L6 same-email identities verified on a phone (P2-S2).
+- [ ] P1 hand-offs: signed-in redirect on `/`; `portal.soon` deleted from ru/kk/en; `ActivityPing` mounted for onboarded viewers (after a local sign-in, today's Almaty `activity_days` row and an `app_opened` row in `analytics_events` exist; US-FND-07); the `pwa.install` row on `/me` (US-FND-01); `p2-09` green.
+- [x] Δ2 and the gap migration applied locally; `090`, `091`, `092` and every earlier pgTAP file green; advisors clean apart from expected lints; types regenerated; smoke test green.
+- [ ] Release §9.6: Δ2 and the gap migration pushed to qadam-staging after the owner's go (`migration list` shows 17 applied), §9.4 steps 2, 3 and 14 passed on the PR preview, then pushed to qadam-prod after the owner's go, before the owner merges.
+- [ ] Every acceptance criterion in §4 passes; unit and Playwright suites green on mobile and desktop projects; manual QA §9.4 done for each role.
+- [ ] Lighthouse mobile accessibility ≥ 95 on `/`, `/login` and `/onboarding` (scores recorded in `PROGRESS.md`); DevTools › Application › Manifest still shows the app installable.
+- [ ] Owner STOP step done on qadam-staging, then on qadam-prod before the merge (SMTP, templates, OTP and password settings), with the staff-email result recorded.
+- [ ] `PROGRESS.md` updated: what was built; decisions (§5.7 C1–C15, plus `check_committee_invite` for the owner to confirm); known gaps (below); how to demo (the accounts table and §2); and the §11 hand-off copied (AGENTS.md › Progress log).
+- [ ] Screenshots in `docs/screens/P2/` at 390 × 844 (portal, login code step, signup committee code, onboarding steps 1–6 and finish, teacher pending, hub students with the consent sheet, grant sheet, `/me` student, `/me/settings` privacy, no-access, in-app sheet with an emulated UA) and at 1440 (portal, onboarding, `/teacher/school`, `/admin`, `/admin/invites` code reveal).
+
+### Handed over by P1
+- [ ] Wire the portal: replace the three `portal.soon` handlers with `startGoogle` and the email flows, delete `portal.soon`, add the signed-in redirect to `roleHome` (US-FND-04 AC 2), reuse the standalone `auth.installedSignIn` notice on `/login`.
+- [ ] Create the `(auth)` and `(app)` route groups with `getViewer`/guards; render `AppShell` with `viewer.role` and the profile; mount `ActivityPing` in the `(app)` layout for onboarded viewers (US-FND-07 AC 1).
+- [ ] Place `InstallPrompt` on `/me` with the docs/01 `pwa.install` row (US-FND-01 AC 1, Profile part).
+- [ ] Copy `profiles.locale` into `NEXT_LOCALE` at sign-in and onboarding when the cookie is missing (docs/03 §10.1); call `clearOfflineCaches()` on sign-out.
+- [x] Write Δ2 as `20261216000100_membership_consent.sql` (the next migration after `20261215001500_analytics_events.sql`) with its pgTAP file; keep `pnpm db:test` green.
+- [ ] Email templates, OTP length and expiry, minimum password length (docs/03 §4.4 "P2" rows); test Google sign-in on a real iPhone, including the installed app.
+- [ ] Build `CodeField` and minimal `StatTile` and `DataTable` (P1 left them; P5 extends the last two).
+
+### Work order
+- [x] 1. Database: Δ2 and the identity gaps, pgTAP `090`–`092`, smoke block, types, advisors (local).
+- [x] 2. Local auth config and email templates.
+- [x] 3. Logic with no UI: viewer and guards, `safeNext`/`roleHome`, `/auth/callback`, `/auth/confirm`, launch cookie, in-app detection, schemas, draft, retry, error mapping, `formatGrade`, `parseAlmatyLocal`, `pickHomePill`, grant expiry, subjects and categories.
+- [ ] 4. Server Actions of P2 §5.5 (auth, onboarding, profile, privacy, admin), `telegram-fanout.ts` no-op.
+- [ ] 5. Kit: `CodeField`, minimal `StatTile` and `DataTable`; `NoAccessScreen`; `(auth)` and `(app)` layouts.
+- [ ] 6. Screens of P2 §6 with the copy of §7: portal wiring, `/login`, `/signup`, `/onboarding`, `/home`, `/me`, `/me/settings`, `/teacher`, `/teacher/school`, `/committee`, `/admin*`, `/explore`.
+- [ ] 7. Playwright `p2-01`–`p2-09`, screenshots, manual QA §9.4, Lighthouse.
+- [ ] 8. Owner STOP (hosted Auth), push, pull request, staging, preview, production (§9.6).
+
+### Decisions
+From the prompt (§5.7, copied):
+- **C1 · Sign-out scope.** docs/03 §5.14's `signOut()` would sign out every device (supabase-js defaults to `global`). «Выйти» uses `{ scope: 'local' }`; «Выйти на всех устройствах» uses `global`.
+- **C2 · Limiter rollback.** Δ2 lists `join_code_invalid` as an error of `submit_school_join_code`, but a raised error rolls back the limiter row, so 10/h would never trigger. The function returns `false` for a wrong code; the UI maps it to the `errors.join_code_invalid` copy. `check_committee_invite` returns null for the same reason.
+- **C3 · Institution card.** docs/02 §7.2 shows «Приёмная комиссия: {вуз}» before any account fields, which needs a guest RPC (docs/03 §7.7: owner decision). P2 keeps the code first on `/signup`, stores it on the device, and shows the card on the first onboarding screen via the authenticated `check_committee_invite`. If the owner wants the card before sign-up, that is a follow-up with a test 001 update.
+- **C4 · Invite revocation.** US-ADM-06 needs it; no write path existed → `revoke_committee_invite`.
+- **C5 · Grade helper.** docs/02 §7.3 step 3 says «Поменять можно в настройках», contradicting R26 → `onboarding.gradeHelper` (§7).
+- **C6 · Invite mask.** docs/02 §5.5.3 gives `invite` Crockford swaps and `XXXX-XXXX`; the seed code `KOM-DEMO-0001` contains O and the SQL hashes the full `KOM-…` string → fixed `KOM-` prefix, upper-case, spaces dropped, no swaps (like `school`); extend `CodeField`.
+- **C7 · Wrong-role routes.** docs/03 §5.13's `requireRole` redirects; docs/01 §4.3, US-AUTH-09 and docs/02 §6.2 render a no-access state in the caller's shell (docs/01 wins on behaviour). Layouts render `NoAccessScreen`; `requireRole` stays for the few intended redirects (`/hackathons` for staff, P4).
+- **C8 · Committee position.** docs/02 §7.3 collects «Должность (необязательно)» but no write path existed → `p_staff_title` is stored as `committee_members.position` in the recreated `complete_onboarding`. Same function: N-30 goes to every admin when the school has no school_admin (docs/01 §10.3), its payload carries the display name, not the legal name (docs/03 §12.2).
+- **C9 · «Изменить школу» while pending.** docs/02 §7.4 shows it, but no RPC changes a pending teacher's school → shown only in the rejected state (it feeds `reapply_teacher(p_school_id)`) and only with more than one active school.
+- **C10 · OTP sign-up.** docs/03 §5.4 sets `shouldCreateUser` per screen; docs/01 §4.10 (one panel, no enumeration) wins → `true` on all three screens.
+- **C11 · Pending copy.** docs/02 §7.4 promises an email on approval; none is sent → docs/01 `teacher.pendingBody` («Мы напишем, когда всё будет готово.»).
+- **C12 · Email-code label.** docs/01 §11.3 had `auth.getCode` «Получить код», docs/02 §7.1 «Получить код на почту» → one key, `auth.getCode` = «Получить код на почту» · «Поштаға код алу» ⚑ · "Get a code by email", on `/`, `/login`, `/signup` and as the in-app ink action (P1 §0.5 item 3 uses the same value; if `PROGRESS.md` shows P1 shipped «Получить код», update the three message files). `auth.codeHere` «Получить код на почту здесь» stays the in-app sheet's line. No second key.
+- **C13 · Google callback.** docs/03 §5.3 builds `redirectTo` from `getSiteUrl()` and treats only `flow_state_not_found` and `bad_code_verifier` as "started in another browser". The PKCE verifier cookie is host-only and previews have several hosts → `startGoogle` builds `redirectTo` from the request's own origin (§5.5). supabase-js fails with `pkce_code_verifier_not_found` before any request when the verifier cookie is missing → the callback treats `pkce_code_verifier_not_found`, `flow_state_not_found`, `flow_state_expired` and `bad_code_verifier` as `other_browser` (launch) or the other-browser notice on `/login`.
+- **C14 · Kit ownership.** docs/02 §5.0.1 gives `StatTile` and `DataTable` to P5, but `/admin` and `/admin/schools` need them now → P2 builds minimal versions in `src/components/ui/`, and P5 extends them instead of building new ones. `CodeField` is P2's (docs/02 §5.0.1; P1 did not build it). The portal counter strip (US-SRCH-05, docs/02 §7.1) stays P5's: P2's `/` calls no `stats()`.
+- **C15 · P1 artifacts kept.** P2 extends P1's artifacts instead of re-creating them: `clearOfflineCaches` stays in `src/components/pwa/offline-storage.ts` (gains `keepPrefixes`), `PRIVACY_VERSION` keeps P1's value, `PublicTopBar` uses P1's `common.cabinet`, the portal keeps P1's `portal-*` test ids. One rename: the portal segment moves from `qadam:portal:role` (sign-out would clear it) to `qadam-pref:segment`; every `qadam-pref:*` key is a device preference that sign-out keeps.
+
+Taken while building:
+- **Seed dates expire:** `supabase/seed.sql` counts from the day it loads, so `pnpm db:test` fails after about a week (`signup_closed`, `school_required`). Run `pnpm db:reset` first; it is not a regression.
+- **`092` checks for password columns as the table owner:** `information_schema.columns` hides columns from roles that cannot use them, so as `service_role` the check would pass whatever the schema held.
+- **`/auth/confirm` is stricter than docs/03 §5.5:** `next` must have our exact origin and then passes `safeNext`; an unknown `type` goes to `/login?error=confirm_link` without calling Auth.
+- **`authError` only returns keys that have copy;** anything else, including `/login?error=<typed by hand>`, becomes `auth.errors.generic`. The four codes of C13 share one key.
+- **No retry for `over_email_send_rate_limit`,** although it is also HTTP 429: it is a 60 s cooldown per address, longer than all three retries together.
+- **`detectInApp()` wraps `inAppStatus()`:** an app installed on the iOS home screen has no `Safari/` in its user agent either, so the docs/04 §3.6 rule alone would hide Google there. Screens call `detectInApp()`. To confirm on a real iPhone.
+- **`getViewer` throws on a database error** instead of treating it as "no profile", which would restart onboarding for someone already onboarded.
+- **New passwords: at most 72 bytes, not characters** (bcrypt's limit; a Cyrillic letter takes two).
+- **Pseudonyms:** banned words match whole words, so «Мандарин» passes; the list also holds «директор», "teacher", "support" and the Kazakh role names. The KK entries need the native reviewer.
+- **`staffGate(viewer)` returns the reason or `null`;** the page renders `NoAccessScreen` with it.
+- **`supabase/config.jsonc`:** `max_frequency` is now 60 s, so a second email to one address within a minute fails locally too; e2e uses fresh addresses.
+
+### Test results (local, 2026-12-24)
+`pnpm db:test` 16 files, 187 assertions · `pnpm smoke:rls` passed · advisors: no new kind of lint (`rls_enabled_no_policy` 8, `extension_in_public` 2 from the pgTAP helpers, `unused_index` 47) · `pnpm test` 30 files, 250 tests · lint, typecheck, `i18n:check` (344 keys), Prettier and `pnpm build` clean · P1's e2e suite 44 passed, 43 skipped by design.
+Checked with real emails on the local stack: code for a new and a confirmed address, reset link, 60 s cooldown, 8-character minimum; `/auth/confirm` and `/auth/callback` on the production build; `getViewer` through RLS for eight seeded accounts. Google sign-in itself is not tested: it needs the owner's client.
