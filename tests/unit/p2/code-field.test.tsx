@@ -32,6 +32,10 @@ describe('CodeField', () => {
     expect(input().value).toBe('BINOM1')
     expect(input().autocomplete).toBe('off')
     expect(input().getAttribute('autocapitalize')).toBe('characters')
+    type('\u0412IN\u041e\u041c1') // В, О and М of a Russian or Kazakh keyboard
+    expect(input().value).toBe('BINOM1')
+    type('\u0416IN0M1')
+    expect(input().value).toBe('\u0416IN0M1')
   })
   it('invite: keeps the KOM- prefix, adds the dash and does not swap O for 0', () => {
     renderWithIntl(<Field mask="invite" />)
