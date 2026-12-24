@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 /** Same origin as playwright.config.ts (E2E_PORT, default 3000). */
 export const BASE_URL = `http://localhost:${process.env.E2E_PORT ?? 3000}`
@@ -63,6 +63,9 @@ export async function smallTargets(page: Page): Promise<string[]> {
       const bw = parseFloat(before.width) || 0
       const bh = parseFloat(before.height) || 0
       if (before.content !== 'none' && bw >= 44 && bh >= 44) continue
+      const after = getComputedStyle(el, '::after') // a card's title link covers the whole card (CARD_LINK)
+      if (after.content !== 'none' && (parseFloat(after.width) || 0) >= 44 && (parseFloat(after.height) || 0) >= 44)
+        continue
       const label =
         el.getAttribute('data-testid') ||
         el.getAttribute('aria-label') ||
@@ -97,4 +100,10 @@ export async function overflows(page: Page): Promise<string[]> {
     }
     return out
   })
+}
+
+/** Chooses a picture-like radio (its input is transparent) inside a sheet, once the sheet has stopped moving. */
+export async function pick(radio: Locator) {
+  await radio.scrollIntoViewIfNeeded()
+  await radio.check({ force: true })
 }

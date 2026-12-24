@@ -30,17 +30,24 @@ export async function clientFor(user: Pick<TestUser, 'email' | 'password'>): Pro
   if (error) throw error
   return client
 }
-/** A seeded account, e.g. `zavuch@binom.test`. */
-export const seeded = (email: string) => clientFor({ email, password: process.env.SEED_PASSWORD! })
+/** A seeded account, e.g. `zavuch@binom.test`: its sign-in, and a database client that acts as it. */
+export const account = (email: string) => ({ email, password: process.env.SEED_PASSWORD! })
+export const seeded = (email: string) => clientFor(account(email))
+/** Letters only, so it is a valid surname and finds exactly one person. */
+export const surname = () =>
+  `Тест${Array.from(randomUUID().replaceAll('-', ''), (c) => 'абвгдежзиклмнопр'[parseInt(c, 16)])
+    .join('')
+    .slice(0, 12)}`
 
 const person = { p_first_name: 'Айгерим', p_last_name: 'Тестова', p_accept_terms: true, p_privacy_version: '2026-12' }
 
-export async function createStudent({ grade = 10, verified = true } = {}): Promise<TestUser> {
+export async function createStudent({ grade = 10, verified = true, lastName = 'Тестова' } = {}): Promise<TestUser> {
   const user = await createConfirmedUser()
   const { error } = await (
     await clientFor(user)
   ).rpc('complete_onboarding', {
     ...person,
+    p_last_name: lastName,
     p_role: 'student',
     p_school_id: BINOM,
     p_grade: grade,

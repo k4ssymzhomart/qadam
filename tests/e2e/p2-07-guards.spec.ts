@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { signIn } from './fixtures/sign-in'
-import { clientFor, createConfirmedUser, createStudent, createTeacher } from './fixtures/users'
+import { createConfirmedUser, createStudent, createTeacher } from './fixtures/users'
 import { hydrated } from './helpers'
 
 // P2-S10 · N9, ROLE1–ROLE4: the page of another role shows «no access» inside the person's own shell.
 test('a student cannot open the pages of other roles', async ({ page }) => {
   await signIn(page, await createStudent())
-  for (const path of ['/teacher', '/committee', '/admin']) {
+  for (const path of ['/teacher', '/teacher/school', '/committee', '/admin', '/admin/schools', '/admin/invites']) {
     await page.goto(path)
     await expect(page.getByTestId('no-access')).toBeVisible()
   }
@@ -18,7 +18,17 @@ test('a student cannot open the pages of other roles', async ({ page }) => {
 
 test('a waiting teacher cannot open the pages of other roles', async ({ page }) => {
   await signIn(page, await createTeacher())
-  for (const path of ['/home', '/committee', '/admin']) {
+  for (const path of ['/home', '/committee', '/admin', '/teacher/school']) {
+    await page.goto(path)
+    await expect(page.getByTestId('no-access')).toBeVisible()
+  }
+  await page.goto('/me/settings') // their own account stays open to them
+  await expect(page.getByTestId('settings')).toBeVisible()
+})
+
+test('a confirmed teacher cannot open the school hub or the admin pages', async ({ page }) => {
+  await signIn(page, await createTeacher('verified'))
+  for (const path of ['/teacher/school', '/admin/schools', '/admin/invites']) {
     await page.goto(path)
     await expect(page.getByTestId('no-access')).toBeVisible()
   }
@@ -46,8 +56,12 @@ test('a wrong password says so and keeps the email', async ({ page }) => {
 
 test('an account waiting for deletion can only cancel or sign out', async ({ page }) => {
   const user = await createStudent()
-  const { error } = await (await clientFor(user)).rpc('request_account_deletion')
-  expect(error).toBeNull()
+  await signIn(page, user)
+  await page.goto('/me/settings')
+  await hydrated(page)
+  await page.getByTestId('settings-delete').click()
+  await page.getByTestId('confirm-sheet-confirm').click()
+  await expect(page).toHaveURL(/\/(login)?$/) // signed out at once
   await signIn(page, user)
   await expect(page.getByTestId('deletion-pending')).toBeVisible()
   await hydrated(page)
