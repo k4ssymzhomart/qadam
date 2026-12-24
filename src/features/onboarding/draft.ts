@@ -40,6 +40,24 @@ export function parseDraft(raw: string | null): Draft | null {
   }
 }
 
+/** The stored draft as text: a stable snapshot for `useSyncExternalStore`. */
+export function readDraft(): string | null {
+  try {
+    return localStorage.getItem(DRAFT_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function writeDraft(draft: Draft | null): void {
+  try {
+    if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+    else localStorage.removeItem(DRAFT_KEY)
+  } catch {
+    /* storage blocked: the answers live as long as the page */
+  }
+}
+
 /** The step to open. 0 is «Кто вы?»; a role's last step also means "everything answered, save again". */
 export function firstUnanswered(draft: Draft | null): number {
   if (!draft) return 0

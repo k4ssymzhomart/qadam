@@ -29,9 +29,10 @@ export function LoginScreen({ next, role, errorCode, reset }: LoginScreenProps) 
   const [emailError, setEmailError] = useState<string>()
   const [pending, run] = useRun()
 
-  // Signed out here means the last person's device copies must go (US-PRIV-07); a launch visit keeps its campaign.
+  // Signed out here means the last person's device copies must go (US-PRIV-07). A launch visit keeps its campaign, and
+  // the invite code just typed on /signup (it expires after 30 minutes) waits for onboarding.
   useEffect(() => {
-    clearOfflineCaches({ keepPrefixes: ['qadam:go:'] })
+    clearOfflineCaches({ keepPrefixes: ['qadam:go:', 'qadam:invite:'] })
     if (next) rememberNext(next)
   }, [next])
 

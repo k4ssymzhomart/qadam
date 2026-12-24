@@ -1,6 +1,7 @@
 'use server'
 // Onboarding (P2 §5.5). complete_onboarding alone sets the role, the school and the consent; nothing here trusts a
 // role or a school id from the browser beyond passing it on for that function to check.
+import { refresh } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
@@ -101,10 +102,22 @@ export async function submitSchoolJoinCode(input: unknown): Promise<ActionResult
   const supabase = await createClient()
   const userId = await requireUserId(supabase)
   const { data, error } = await supabase.rpc('submit_school_join_code', { p_join_code: parsed.data.code })
-  if (error)
-    return error.message === 'already_verified'
-      ? { ok: true, data: { verified: true } }
-      : { ok: false, error: dbError(error) }
+  const already = error?.message === 'already_verified'
+  if (error && !already) return { ok: false, error: dbError(error) }
   if (data) await track('school_verified', { method: 'join_code' }, { userId, role: 'student' })
-  return { ok: true, data: { verified: data } }
+  const verified = already || Boolean(data)
+  if (verified) refresh()
+  return { ok: true, data: { verified } }
+}
+
+/** A rejected teacher asks again, for another school if they picked one (docs/01 US-AUTH-06). */
+export async function reapplyTeacher(input: unknown): Promise<ActionResult> {
+  const parsed = z.object({ schoolId: z.uuid().optional() }).safeParse(input)
+  if (!parsed.success) return invalid
+  const supabase = await createClient()
+  await requireUserId(supabase)
+  const { error } = await supabase.rpc('reapply_teacher', { p_school_id: parsed.data.schoolId })
+  if (error) return { ok: false, error: dbError(error) }
+  refresh()
+  return { ok: true, data: undefined }
 }
