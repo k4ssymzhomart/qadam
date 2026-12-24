@@ -208,8 +208,8 @@ Started 2026-12-24 on the owner's "keep building it". P1 is complete locally but
 
 ### Definition of done (P2 §10)
 - [ ] **FLOW1 / D2:** the portal signs people in and up by role with Google, the email code and the password; «Зарегистрироваться» and «Войти как посетитель» work; every P2 screen exists in RU, KK and EN (P2-S1).
-- [ ] **F1.1:** registration collects role and school (students also grade; teachers subjects and the deputy request; committee the invite) through one `complete_onboarding` call per role (P2-S7–S10).
-- [ ] **ROLE1:** guest entry and the minimal `/explore`; app routes redirect to `/login?next=` (P2-S11).
+- [x] **F1.1:** registration collects role and school (students also grade; teachers subjects and the deputy request; committee the invite) through one `complete_onboarding` call per role (P2-S7–S10).
+- [x] **ROLE1:** guest entry and the minimal `/explore`; app routes redirect to `/login?next=` (P2-S11).
 - [ ] **ROLE2:** student sign-up and sign-in by Google, email code and password; onboarding in ≤ 6 one-question screens (P2-S2–S4, S8).
 - [ ] **ROLE3:** teacher entry, pending / rejected / revoked states, approval by the school_admin or the admin (P2-S9, S20, S24).
 - [ ] **ROLE4:** committee entry only with a valid invite; codes created, listed and revoked by the admin; seat revocation works (P2-S10, S25).
@@ -227,8 +227,8 @@ Started 2026-12-24 on the owner's "keep building it". P1 is complete locally but
 - [ ] Screenshots in `docs/screens/P2/` at 390 × 844 (portal, login code step, signup committee code, onboarding steps 1–6 and finish, teacher pending, hub students with the consent sheet, grant sheet, `/me` student, `/me/settings` privacy, no-access, in-app sheet with an emulated UA) and at 1440 (portal, onboarding, `/teacher/school`, `/admin`, `/admin/invites` code reveal).
 
 ### Handed over by P1
-- [ ] Wire the portal: replace the three `portal.soon` handlers with `startGoogle` and the email flows, delete `portal.soon`, add the signed-in redirect to `roleHome` (US-FND-04 AC 2), reuse the standalone `auth.installedSignIn` notice on `/login`.
-- [ ] Create the `(auth)` and `(app)` route groups with `getViewer`/guards; render `AppShell` with `viewer.role` and the profile; mount `ActivityPing` in the `(app)` layout for onboarded viewers (US-FND-07 AC 1).
+- [x] Wire the portal: replace the three `portal.soon` handlers with `startGoogle` and the email flows, delete `portal.soon`, add the signed-in redirect to `roleHome` (US-FND-04 AC 2), reuse the standalone `auth.installedSignIn` notice on `/login`.
+- [x] Create the `(auth)` and `(app)` route groups with `getViewer`/guards; render `AppShell` with `viewer.role` and the profile; mount `ActivityPing` in the `(app)` layout for onboarded viewers (US-FND-07 AC 1).
 - [ ] Place `InstallPrompt` on `/me` with the docs/01 `pwa.install` row (US-FND-01 AC 1, Profile part).
 - [ ] Copy `profiles.locale` into `NEXT_LOCALE` at sign-in and onboarding when the cookie is missing (docs/03 §10.1); call `clearOfflineCaches()` on sign-out.
 - [x] Write Δ2 as `20261216000100_membership_consent.sql` (the next migration after `20261215001500_analytics_events.sql`) with its pgTAP file; keep `pnpm db:test` green.
@@ -239,10 +239,10 @@ Started 2026-12-24 on the owner's "keep building it". P1 is complete locally but
 - [x] 1. Database: Δ2 and the identity gaps, pgTAP `090`–`092`, smoke block, types, advisors (local).
 - [x] 2. Local auth config and email templates.
 - [x] 3. Logic with no UI: viewer and guards, `safeNext`/`roleHome`, `/auth/callback`, `/auth/confirm`, launch cookie, in-app detection, schemas, draft, retry, error mapping, `formatGrade`, `parseAlmatyLocal`, `pickHomePill`, grant expiry, subjects and categories.
-- [ ] 4. Server Actions of P2 §5.5 (auth, onboarding, profile, privacy, admin), `telegram-fanout.ts` no-op.
-- [ ] 5. Kit: `CodeField`, minimal `StatTile` and `DataTable`; `NoAccessScreen`; `(auth)` and `(app)` layouts.
-- [ ] 6. Screens of P2 §6 with the copy of §7: portal wiring, `/login`, `/signup`, `/onboarding`, `/home`, `/me`, `/me/settings`, `/teacher`, `/teacher/school`, `/committee`, `/admin*`, `/explore`.
-- [ ] 7. Playwright `p2-01`–`p2-09`, screenshots, manual QA §9.4, Lighthouse.
+- [ ] 4. Server Actions of P2 §5.5 (auth, onboarding, profile, privacy, admin), `telegram-fanout.ts` no-op. (Done: auth, onboarding, signature, deletion cancel. Left: settings, teacher and admin actions, fan-out.)
+- [ ] 5. Kit: `CodeField`, minimal `StatTile` and `DataTable`; `NoAccessScreen`; `(auth)` and `(app)` layouts. (Left: `StatTile`, `DataTable`.)
+- [ ] 6. Screens of P2 §6 with the copy of §7: portal wiring, `/login`, `/signup`, `/onboarding`, `/home`, `/me`, `/me/settings`, `/teacher`, `/teacher/school`, `/committee`, `/admin*`, `/explore`. (Left: `/me`, `/me/settings`, `/teacher/school`, the content of `/admin`, `/admin/schools`, `/admin/invites`.)
+- [ ] 7. Playwright `p2-01`–`p2-09`, screenshots, manual QA §9.4, Lighthouse. (Done: specs 01–04, 07, 08 and 76 screenshots of the built screens. Left: 05, 06, 09, manual QA, Lighthouse.)
 - [ ] 8. Owner STOP (hosted Auth), push, pull request, staging, preview, production (§9.6).
 
 ### Decisions
@@ -275,7 +275,28 @@ Taken while building:
 - **Pseudonyms:** banned words match whole words, so «Мандарин» passes; the list also holds «директор», "teacher", "support" and the Kazakh role names. The KK entries need the native reviewer.
 - **`staffGate(viewer)` returns the reason or `null`;** the page renders `NoAccessScreen` with it.
 - **`supabase/config.jsonc`:** `max_frequency` is now 60 s, so a second email to one address within a minute fails locally too; e2e uses fresh addresses.
+- **Confirm-school card on `/home`:** P2 §6 hides it while the hero already asks for the code, but P2-S16 expects a card. Unconfirmed → the hero carries the title, text and button, no card; declined → the lilac card with the declined copy as well; another hero (a live grant) → the card shows.
+- **`/login` keeps `qadam:invite:*` as well as `qadam:go:*`** when it clears device data; otherwise the invite code typed on `/signup` is lost before onboarding reads it.
+- **Hidden author in Kazakh:** «Автор жасырылған» (docs/01), not docs/02's «Автор жасырын».
+- **Rejected and revoked teachers** see the `lock` art; «Написать администратору» is left out because schools have no contact address in the database. With a reason in the headline it is set in `text-heading`, not `text-title`.
+- **`saveSignature` accepts the person's own generated `qadam-…` pseudonym** unchanged, although new pseudonyms may not contain the product name.
+- **Rail labels may be 80 px wide** (the tile stays 64): «Волонтёрство» ran over the rail's edge. `shells.spec.ts` checks it.
+- **An unknown path asks a signed-out visitor to sign in** (docs/03 §5.12 lists the public prefixes), so the 404 check in `seo.spec.ts` uses `/explore/no-such-page`.
+- **`p2-03` and `p2-04` approve teachers and create invites through the RPCs** as the seeded school_admin and admin until those screens exist.
+- **Order of local checks:** `pnpm db:reset`, then `pnpm db:test`, then `pnpm smoke:rls` or e2e. The smoke test verifies a seeded student and adds accounts, so pgTAP fails if it runs after it.
+
+### Built so far
+Sign-in and sign-up (`/`, `/login`, `/signup`) with Google, email code and password; onboarding for students, teachers and committees; `/home` with the school code; the teacher's waiting, rejected and revoked pages; the guest showcase `/explore`; the no-access and deletion-pending screens; RU, KK and EN. `/teacher` (verified), `/committee` and `/admin` are only landing pages.
+
+### Known gaps
+- **No sign-out button** for an ordinary account: it belongs to `/me`, which is not built (the action exists). `/me`, the other tabs, `/volunteer` and `/scan` answer 404, so «Найти акцию» on `/home` leads nowhere until P3.
+- The password reset email works, but its link ends on `/me/settings?section=password`, not built yet.
+- Not verified: Google sign-in, the in-app browser sheet on a real phone (only an emulated user agent), hosted Auth settings, Lighthouse, the new Kazakh strings (`messages/kk.review.md`).
+
+### How to demo
+`pnpm db:start && pnpm db:reset`, `pnpm dev`, open `/`. Seeded accounts sign in with «Войти с паролем» and `SEED_PASSWORD`: `aru@binom.test` (student), `erasyl@binom.test` (school not confirmed; code `BINOM1`), `new.teacher@binom.test` (waiting), `zavuch@binom.test`, `admissions@demo-university.test`, `admin@qadam.test`. A new address gets its code in Mailpit (`http://localhost:54324`).
 
 ### Test results (local, 2026-12-24)
-`pnpm db:test` 16 files, 187 assertions · `pnpm smoke:rls` passed · advisors: no new kind of lint (`rls_enabled_no_policy` 8, `extension_in_public` 2 from the pgTAP helpers, `unused_index` 47) · `pnpm test` 30 files, 250 tests · lint, typecheck, `i18n:check` (344 keys), Prettier and `pnpm build` clean · P1's e2e suite 44 passed, 43 skipped by design.
+**Screens:** e2e on the production build: Mobile Chrome 32, Mobile Safari 29, Desktop Chrome 50 passed (a race in the sign-in helper failed one Safari run; fixed, then `p2-07` 60/60 on Safari) · `pnpm test` 34 files, 296 tests · `pnpm db:test` 187 assertions after a reset · smoke, lint, typecheck, `i18n:check` (497 keys), Prettier and build clean. A sign-in writes today's `activity_days` row and `app_opened`.
+**Groundwork:** `pnpm db:test` 16 files, 187 assertions · `pnpm smoke:rls` passed · advisors: no new kind of lint (`rls_enabled_no_policy` 8, `extension_in_public` 2 from the pgTAP helpers, `unused_index` 47) · `pnpm test` 30 files, 250 tests · lint, typecheck, `i18n:check` (344 keys), Prettier and `pnpm build` clean · P1's e2e suite 44 passed, 43 skipped by design.
 Checked with real emails on the local stack: code for a new and a confirmed address, reset link, 60 s cooldown, 8-character minimum; `/auth/confirm` and `/auth/callback` on the production build; `getViewer` through RLS for eight seeded accounts. Google sign-in itself is not tested: it needs the owner's client.
