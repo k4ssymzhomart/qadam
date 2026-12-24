@@ -56,15 +56,18 @@ export function OptionRow({
       )}
     >
       {art && <Art name={art} size={40} />}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-body-strong text-ink">{label}</span>
-        {description && <span className="text-small text-muted">{description}</span>}
-      </span>
-      {tag && (
-        <span className="inline-flex min-h-6.5 shrink-0 items-center rounded-full bg-lilac px-2.5 text-small-strong text-violet-press group-has-checked/option:bg-white">
-          {tag}
+      {/* wraps: a tag that cannot stay beside the words moves under them */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1">
+        <span className="flex min-w-0 flex-[1_1_8rem] flex-col gap-0.5 wrap-anywhere">
+          <span className="text-body-strong text-ink">{label}</span>
+          {description && <span className="text-small text-muted">{description}</span>}
         </span>
-      )}
+        {tag && (
+          <span className="inline-flex min-h-6.5 max-w-full items-center rounded-full bg-lilac px-2.5 text-small-strong text-violet-press group-has-checked/option:bg-white">
+            <span className="min-w-0 wrap-break-word hyphens-auto">{tag}</span>
+          </span>
+        )}
+      </span>
       {value !== undefined && value !== null && (
         <span className="shrink-0 text-label text-muted tabular-nums">{value}</span>
       )}

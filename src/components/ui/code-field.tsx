@@ -7,13 +7,21 @@ import { TextField, type TextFieldProps } from './text-field'
 export type CodeMask = 'otp' | 'school' | 'invite'
 
 const PREFIX = 'KOM'
+/** Codes are Latin: the Cyrillic letters that look the same are what a Russian or Kazakh keyboard types for them. */
+const LOOKALIKES: Record<string, string> = Object.fromEntries(
+  [...'\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425\u0406'].map((c, i) => [
+    c,
+    'ABEKMHOPCTYXI'[i]!,
+  ]),
+)
+const latin = (code: string) => code.replace(/[\u0400-\u04ff]/g, (c) => LOOKALIKES[c] ?? c)
 
 const FORMAT: Record<CodeMask, (raw: string) => string> = {
   otp: (raw) => raw.replace(/\D/g, '').slice(0, 6),
   // No O→0 or I→1 swaps in either code: the server compares them exactly as they were handed out.
-  school: (raw) => raw.replace(/\s+/g, '').toUpperCase().slice(0, 6),
+  school: (raw) => latin(raw.replace(/\s+/g, '').toUpperCase()).slice(0, 6),
   invite: (raw) => {
-    const chars = raw.toUpperCase().replace(/[^\p{L}\p{N}]+/gu, '')
+    const chars = latin(raw.toUpperCase()).replace(/[^\p{L}\p{N}]+/gu, '')
     // The prefix itself, half typed or being deleted, stays as it is.
     if (PREFIX.startsWith(chars)) return chars === PREFIX && raw.trimEnd().endsWith('-') ? `${PREFIX}-` : chars
     const body = chars.startsWith(PREFIX) ? chars.slice(PREFIX.length) : chars
@@ -21,6 +29,7 @@ const FORMAT: Record<CodeMask, (raw: string) => string> = {
   },
 }
 const FULL_LENGTH: Record<CodeMask, number> = { otp: 6, school: 6, invite: 13 }
+const EXAMPLE: Partial<Record<CodeMask, string>> = { invite: `${PREFIX}-XXXX-XXXX` }
 
 type Own = {
   mask: CodeMask
@@ -43,6 +52,7 @@ export function CodeField({ mask, value, onValueChange, onComplete, locked, clas
       autoCorrect="off"
       spellCheck={false}
       enterKeyHint="go"
+      placeholder={EXAMPLE[mask]}
       {...rest}
       size="xl"
       inputMode={otp ? 'numeric' : 'text'}

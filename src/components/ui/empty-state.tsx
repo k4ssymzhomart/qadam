@@ -39,14 +39,15 @@ export function EmptyState({
 
   if (size === 'section') {
     return (
-      <div data-size="section" className={cn('flex items-start gap-4', className)} {...rest}>
+      <div data-size="section" className={cn('flex flex-wrap items-start gap-4', className)} {...rest}>
         <div data-surface="violet" className={cn(TILE, 'size-24')}>
           <RepsPattern scale="sm" />
           <Art name={art} size={64} />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 pt-1">
-          <Heading className="text-heading">{title}</Heading>
-          {body && <p className="text-body text-muted">{body}</p>}
+        {/* under the picture when the longest word does not fit beside it */}
+        <div className="flex max-w-full flex-[1_1_8rem] flex-col items-start gap-1 pt-1">
+          <Heading className="max-w-full text-heading">{title}</Heading>
+          {body && <p className="max-w-full text-body text-muted">{body}</p>}
           {action && <Button variant="soft" size="md" {...action} className={cn('mt-3', action.className)} />}
         </div>
       </div>

@@ -7,20 +7,22 @@ export type FieldError = { fieldId: string; message: string }
 type ErrorSummaryProps = Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'title' | 'role'> & {
   /** One entry per invalid field, in form order; each links to `#fieldId`. */
   errors: FieldError[]
+  /** For staff forms, which say «вы»; default ui.fieldsToCheck. */
+  title?: string
 }
 
 /**
  * ErrorSummary (docs/02 §5.5.17): a danger `Notice` with `role="alert"` at the top of forms with more than four
  * fields, after a failed submit. The form moves focus to the first invalid field, not here (docs/02 §9).
  */
-export function ErrorSummary({ errors, ...rest }: ErrorSummaryProps) {
+export function ErrorSummary({ errors, title, ...rest }: ErrorSummaryProps) {
   const t = useTranslations('ui')
   if (errors.length === 0) return null
   return (
     <Notice
       tone="danger"
       live="alert"
-      title={t('fieldsToCheck', { n: errors.length })}
+      title={title ?? t('fieldsToCheck', { n: errors.length })}
       data-testid="error-summary"
       {...rest}
     >

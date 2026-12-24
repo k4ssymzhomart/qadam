@@ -33,7 +33,8 @@ export function Tag({ tone = 'skill', label, glyph, className, ...rest }: TagPro
       {...rest}
     >
       {glyph && <Glyph name={glyph} width={14} height={14} className="shrink-0" />}
-      <span className="min-w-0">{label}</span>
+      {/* not `wrap-anywhere`: a table would then squeeze the column down to one letter */}
+      <span className="min-w-0 wrap-break-word">{label}</span>
     </span>
   )
 }

@@ -34,7 +34,7 @@ export function TabBar({ role, pathname, badges = [] }: TabBarProps) {
     <nav
       aria-label={tUi('mainMenu')}
       data-testid="tabbar"
-      className="fixed inset-x-0 bottom-0 z-(--z-nav) min-h-(--tabbar-h) border-t border-line bg-white px-2 pt-1.5 pb-[calc(0.25rem+var(--safe-bottom))] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-(--z-nav) min-h-(--tabbar-h) border-t border-line bg-white px-2 pt-1.5 pb-[calc(0.25rem+var(--safe-bottom))] max-[359px]:px-0.5 md:hidden"
     >
       <ul className="grid grid-cols-4">
         {NAV[role].tabs.map((item) => {
@@ -69,7 +69,7 @@ export function TabBar({ role, pathname, badges = [] }: TabBarProps) {
                 </span>
                 <span
                   data-testid="tab-label"
-                  className={cn('whitespace-nowrap text-tab', isActive ? 'text-ink' : 'text-muted')}
+                  className={cn('max-w-full truncate text-tab', isActive ? 'text-ink' : 'text-muted')}
                 >
                   {label}
                 </span>

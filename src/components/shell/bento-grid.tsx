@@ -7,7 +7,7 @@ export function BentoGrid({ className, ...rest }: ComponentPropsWithoutRef<'div'
   return (
     <div className={cn('bg-mist md:px-page lg:px-page-lg lg:py-12', className)}>
       <div
-        className="mx-auto grid max-w-app gap-6 px-page py-8 md:grid-cols-2 md:px-0 lg:grid-cols-12 lg:py-0"
+        className="mx-auto grid max-w-app grid-cols-1 gap-6 px-page py-8 md:grid-cols-2 md:px-0 lg:grid-cols-12 lg:py-0"
         {...rest}
       />
     </div>
@@ -39,7 +39,7 @@ export function BentoCard({ span, hero, title, action, className, children, ...r
       {hero && <RepsPattern scale="lg" quiet="start" />}
       {(title || action) && (
         <header className="flex items-center justify-between gap-4">
-          {title && <h2 className="text-heading">{title}</h2>}
+          {title && <h2 className="min-w-0 text-heading">{title}</h2>}
           {action}
         </header>
       )}

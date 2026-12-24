@@ -4,6 +4,9 @@ Every KK string P1 added (AGENTS.md › i18n). All KK copy is a draft; ⚑ marks
 Reviewers: correct `messages/kk.json`, then clear the ⚑ here. `{brand}`, `{name}` and other `{…}` are ICU
 placeholders and stay as they are.
 
+`categories.*` in `kk.json` carry soft hyphens (U+00AD, invisible) at the syllable breaks, because no browser hyphenates
+Kazakh: «Жану·ар·лар». Keep them when you correct a word.
+
 | key | RU | KK | ⚑ |
 |---|---|---|---|
 | `common.role.guest` | Гость | Қонақ |  |
@@ -703,7 +706,7 @@ fix pass:
 | `admin.schools.empty` | Школ пока нет. | Әзірге мектептер жоқ. |  |
 | `admin.schools.slugHint` | От 2 до 40 символов: строчные латинские буквы, цифры, дефис. | 2-ден 40 таңбаға дейін: кіші латын әріптері, сандар, дефис. |  |
 | `admin.schools.slugTaken` | Этот адрес уже занят. | Бұл мекенжай бос емес. |  |
-| `admin.schools.domainsHint` | Через запятую. Ученик с такой почтой подтверждается сразу. | Үтір арқылы. Мұндай поштасы бар оқушы бірден расталады. |  |
+| `admin.schools.domainsHint` | Через запятую, до 10, например school.kz. Только домены самой школы: ученик с такой почтой подтверждается сразу. | Үтір арқылы, 10-ға дейін, мысалы school.kz. Тек мектептің өз домендері: мұндай поштасы бар оқушы бірден расталады. | ⚑ |
 | `admin.schools.publicDomain` | Это общая почта: её может завести кто угодно. | Бұл жалпыға ортақ пошта: оны кез келген адам аша алады. |  |
 | `admin.schools.fields.slug` | Адрес (латиница) | Мекенжай (латынша) |  |
 | `admin.schools.fields.nameRu` | Название (рус.) | Атауы (орыс.) |  |
@@ -729,17 +732,41 @@ fix pass:
 | `admin.invites.empty` | Кодов пока нет. | Әзірге кодтар жоқ. |  |
 | `admin.invites.revoke` | Отозвать код | Кодты қайтарып алу |  |
 | `admin.invites.revokeTitle` | Отозвать код? | Кодты қайтарып алу керек пе? |  |
-| `admin.invites.revokeBody` | По нему больше никто не войдёт. Доступ тех, кто уже в комиссии, останется. | Онымен енді ешкім кіре алмайды. Комиссияда бар адамдардың рұқсаты қалады. |  |
+| `admin.invites.revokeBody` | {institution}, код …{hint}. По нему больше никто не войдёт. Доступ тех, кто уже в комиссии, останется. | {institution}, код …{hint}. Онымен енді ешкім кіре алмайды. Комиссияда бар адамдардың рұқсаты қалады. |  |
 | `admin.invites.members` | Члены комиссий | Комиссия мүшелері |  |
 | `admin.invites.memberName` | Имя | Аты |  |
 | `admin.invites.joined` | В комиссии с | Комиссияда |  |
 | `admin.invites.membersEmpty` | В комиссиях пока никого нет. | Комиссияларда әзірге ешкім жоқ. |  |
 | `admin.invites.revokeAccess` | Отозвать доступ | Рұқсатты қайтарып алу |  |
 | `admin.invites.revokeAccessTitle` | Отозвать доступ? | Рұқсатты қайтарып алу керек пе? |  |
-| `admin.invites.revokeAccessBody` | Доступ закроется сразу, шортлисты этого человека удалятся. | Рұқсат бірден жабылады, бұл адамның іріктелгендер тізімдері жойылады. |  |
+| `admin.invites.revokeAccessBody` | {name}, {institution}. Доступ закроется сразу, шортлисты этого человека удалятся. | {name}, {institution}. Рұқсат бірден жабылады, бұл адамның іріктелгендер тізімдері жойылады. |  |
 | `admin.invites.fields.institution` | Вуз или организация | ЖОО немесе ұйым |  |
 | `admin.invites.fields.maxUses` | Сколько раз можно использовать | Қанша рет қолдануға болады |  |
 | `admin.invites.fields.validDays` | Срок действия, дней | Жарамдылық мерзімі, күн |  |
 | `teacher.school.noGrant` | Действующего статуса нет. | Қолданыстағы мәртебе жоқ. | ⚑ |
 | `admin.schools.about` | О школе | Мектеп туралы |  |
 | `auth.errors.sign_out_partial` | Вышли только на этом устройстве. Войдите и попробуйте ещё раз. | Тек осы құрылғыдан шықтыңыз. Кіріп, қайта көріңіз. | ⚑ |
+| `ui.nothingFound` | Ничего не нашли. | Ештеңе табылмады. |  |
+| `privacy.needConsent` | Нужно согласие родителей. Попроси школу его отметить. | Ата-анаңның келісімі керек. Мектептен оны белгілеуді сұра. | ⚑ |
+| `settings.nameHintCommittees` | Фамилию и отчество видят школа и приёмные комиссии. | Тегі мен әкесінің атын мектеп пен қабылдау комиссиялары көреді. |  |
+| `settings.nameHintOthers` | Другие видят ваши имя и фамилию. | Басқалар атыңыз бен тегіңізді көреді. | ⚑ |
+| `settings.deletePendingTab` | Удаление аккаунта | Аккаунтты жою |  |
+| `profile.removeSkill` | Убрать «{name}» | «{name}» дағдысын алып тастау |  |
+| `auth.errors.password_too_long` | Пароль слишком длинный: не больше 72 латинских букв или 36 кириллических. | Құпиясөз тым ұзын: 72 латын әрпінен немесе 36 кирилл әрпінен аспасын. | ⚑ |
+| `admin.nameHint` | От 2 до 160 символов. | 2-ден 160 таңбаға дейін. |  |
+| `admin.alreadyDecided` | Это уже решено. Список обновлён. | Бұл шешіліп қойған. Тізім жаңартылды. | ⚑ |
+| `admin.invites.usesHint` | Целое число от 1 до 100. | 1-ден 100-ге дейінгі бүтін сан. |  |
+| `admin.invites.daysHint` | Целое число от 1 до 365. | 1-ден 365-ке дейінгі бүтін сан. |  |
+| `teacher.school.timeMissing` | Укажите время. | Уақытты көрсетіңіз. |  |
+| `onboarding.firstNameRequired` | Введи имя. | Атыңды жаз. |  |
+| `onboarding.lastNameRequired` | Введи фамилию. | Тегіңді жаз. |  |
+| `onboarding.consentRequired` | Чтобы продолжить, прими условия и политику конфиденциальности. | Жалғастыру үшін шарттар мен құпиялылық саясатын қабылда. |  |
+| `onboarding.gradeRequired` | Выбери класс. | Сыныбыңды таңда. |  |
+| `onboarding.teacher.firstNameRequired` | Введите имя. | Атыңызды жазыңыз. |  |
+| `onboarding.teacher.lastNameRequired` | Введите фамилию. | Тегіңізді жазыңыз. |  |
+| `onboarding.teacher.addressRequired` | Напишите, как к вам обращаться. | Сізге қалай жүгіну керегін жазыңыз. | ⚑ |
+| `onboarding.committee.rulesRequired` | Чтобы продолжить, подтвердите это правило. | Жалғастыру үшін осы ережені растаңыз. |  |
+| `errors.pseudonym_banned` | Такое слово в псевдониме нельзя. Придумай другой. | Бүркеншік атта мұндай сөзге болмайды. Басқасын ойлап тап. | ⚑ |
+| `teacher.reapplyLimit` | Сегодня заявку больше отправить нельзя. Попробуйте завтра. | Бүгін өтінімді қайта жіберуге болмайды. Ертең қайталап көріңіз. | ⚑ |
+| `admin.schools.fieldsToCheck` | Проверьте поля: {n} | Өрістерді тексеріңіз: {n} |  |
+| `onboarding.setPassword` | Пароль нужно задать заново — после анкеты: «{settings}» → «{change}». | Құпиясөзді қайта орнату керек — сауалнамадан кейін: «{settings}» → «{change}». | ⚑ |

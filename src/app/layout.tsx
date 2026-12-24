@@ -44,7 +44,8 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const clientMessages = Object.fromEntries(clientNamespaces.map((ns) => [ns, messages[ns]]))
   return (
     <html lang={locale} className={inter.variable}>
-      <body>
+      {/* A word longer than the screen (a name, Kazakh, 200 % text) breaks instead of widening the page */}
+      <body className="wrap-break-word">
         <NextIntlClientProvider messages={clientMessages}>
           <InstallProvider>{children}</InstallProvider>
         </NextIntlClientProvider>

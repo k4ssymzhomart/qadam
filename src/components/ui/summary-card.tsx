@@ -46,9 +46,10 @@ export function SummaryCard({ value, unit, label, progress, stats, action, class
           </p>
         </div>
       )}
-      <dl className="grid grid-cols-3 gap-3">
+      {/* Equal columns; a word that needs more room (a Kazakh label at 320 px, 200 % text) moves its column down */}
+      <dl className="flex flex-wrap gap-3">
         {stats.map((stat, i) => (
-          <div key={i} className="flex min-w-0 flex-col gap-0.5">
+          <div key={i} className="flex min-w-min flex-[1_1_4.25rem] flex-col gap-0.5">
             <dt className="text-small text-muted">{stat.label}</dt>
             <dd className="text-body-strong tabular-nums">{stat.value}</dd>
           </div>

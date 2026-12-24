@@ -41,6 +41,7 @@ export function Checkbox({ label, indeterminate = false, className, ref, ...rest
           'relative grid size-6 shrink-0 place-items-center rounded-check border-[1.5px] border-gray bg-white',
           'transition-colors duration-(--dur-fast) ease-standard',
           'has-checked:border-violet has-checked:bg-violet has-indeterminate:border-violet has-indeterminate:bg-violet',
+          'has-aria-invalid:border-danger',
           'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus)',
         )}
       >

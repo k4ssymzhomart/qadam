@@ -7,7 +7,8 @@ import { useRun } from './use-run'
 type Outcome<T> = {
   /** A toast after success */
   done?: string
-  onOk?: (data: T) => void
+  /** A promise keeps the action pending, e.g. until the browser has left the page */
+  onOk?: (data: T) => void | Promise<void>
   /** Return true when the form shows the message itself; otherwise it becomes a toast */
   onError?: (error: AppError, text: string) => boolean | void
 }
@@ -22,7 +23,8 @@ export function useAct() {
     run(async () => {
       const result = await action()
       if (result.ok) {
-        onOk?.(result.data)
+        const more = onOk?.(result.data)
+        if (more) await more
         if (done) toast.show({ message: done })
         return
       }

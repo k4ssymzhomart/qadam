@@ -12,7 +12,8 @@ export function dbError(e: Pick<PostgrestError, 'code' | 'message'>): AppError {
   return { key: 'errors.generic' } // log e.code + e.message server-side, never PII
 }
 
-// Auth codes with copy under `auth.errors.<code>`; the last five are ours (the routes under /auth, startGoogle, sign-out).
+// Auth codes with copy under `auth.errors.<code>`; the last six are ours (the routes under /auth, startGoogle, sign-out, the
+// 72-byte rule of a new password).
 const AUTH_ERROR_KEYS = new Set<string>([
   'invalid_credentials',
   'email_not_confirmed',
@@ -29,6 +30,7 @@ const AUTH_ERROR_KEYS = new Set<string>([
   'oauth_start',
   'auth_callback',
   'sign_out_partial',
+  'password_too_long',
 ])
 
 /** Sign-in started in one browser and finished in another: no verifier cookie, or its flow state is gone (P2 C13). */

@@ -17,10 +17,10 @@ type Base = {
 }
 type ButtonRest = Omit<ComponentPropsWithoutRef<'button'>, keyof Base | 'type' | 'children'>
 
-/** A filter that switches on and off (`aria-pressed`). The default `as`. */
+/** A filter that switches on and off (`aria-pressed`), or without `selected` a plain button. The default `as`. */
 type ToggleChip = Base & ButtonRest & { as?: 'toggle'; removable?: false }
-/** An active filter: the whole chip is the button that removes it, named with ui.removeFilter. */
-type RemovableChip = Base & ButtonRest & { as?: 'toggle'; removable: true }
+/** An active filter: the whole chip is the button that removes it, named with ui.removeFilter or `removeLabel`. */
+type RemovableChip = Base & ButtonRest & { as?: 'toggle'; removable: true; removeLabel?: string }
 /** One option of a single-select ChipGroup: a real radio inside a label (name, value, checked, onChange…). */
 type RadioChip = Base &
   Omit<ComponentProps<'input'>, keyof Base | 'type' | 'size' | 'children'> & { as: 'radio'; removable?: false }
@@ -33,7 +33,7 @@ type FilterTriggerChip = Omit<Base, 'label' | 'selected'> &
 
 export type ChipProps = ToggleChip | RemovableChip | RadioChip | LinkChip | FilterTriggerChip
 
-const OWN_KEYS = ['as', 'removable', 'label', 'selected', 'count', 'glyph', 'className'] as const
+const OWN_KEYS = ['as', 'removable', 'removeLabel', 'label', 'selected', 'count', 'glyph', 'className'] as const
 type OwnKey = (typeof OWN_KEYS)[number]
 
 /** The native props of a chip variant: everything except the chip's own keys. */
@@ -58,7 +58,7 @@ function Content({ label, count, glyph }: { label: string; count?: number; glyph
   return (
     <>
       {glyph && <Glyph name={glyph} size={16} className="shrink-0" />}
-      <span>{label}</span>
+      <span className="min-w-0 wrap-break-word">{label}</span>
       {count !== undefined && <span className="tabular-nums">{count}</span>}
     </>
   )
@@ -126,13 +126,13 @@ export function Chip(props: ChipProps) {
     )
   }
 
-  const { label, selected = false, count, glyph, className } = props
+  const { label, selected, count, glyph, className } = props
   if (props.removable) {
     return (
       <button
         type="button"
         {...nativeProps(props)}
-        aria-label={t('removeFilter', { name: label })}
+        aria-label={props.removeLabel ?? t('removeFilter', { name: label })}
         className={cn(SHAPE, TONE[selected ? 'on' : 'off'], 'pr-2.5', className)}
       >
         <Content label={label} count={count} glyph={glyph} />

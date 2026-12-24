@@ -99,7 +99,7 @@ export function AppHeader({
         aria-label={variant === 'focused' ? title : undefined}
         data-surface={onViolet ? 'violet' : undefined}
         className={cn(
-          'sticky top-0 z-(--z-sticky) flex min-h-header items-center gap-2 px-3 pt-(--safe-top) transition-colors duration-(--dur-fast)',
+          '@container sticky top-0 z-(--z-sticky) flex min-h-header items-center gap-2 px-3 pt-(--safe-top) transition-colors duration-(--dur-fast)',
           onViolet ? 'bg-transparent text-white' : 'bg-white text-ink',
           onMist && 'lg:bg-mist',
           scrolled && !onViolet && 'border-b border-line',
@@ -157,7 +157,7 @@ export function AppHeader({
       </header>
       {variant !== 'focused' && !hideTitle && (
         <div className="flex items-end justify-between gap-4 px-page pb-2 pt-2 md:pt-8 lg:px-page-lg lg:pt-10">
-          <h1 ref={titleRef} className="text-title lg:text-title-xl">
+          <h1 ref={titleRef} className="min-w-0 text-title lg:text-title-xl">
             {title}
           </h1>
           {variant === 'root' && desktopActions && (

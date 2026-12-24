@@ -1,4 +1,5 @@
-import type { HTMLAttributes, ReactNode } from 'react'
+'use client'
+import { useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
 type Own = {
@@ -24,9 +25,32 @@ const LAYOUT = {
   ),
 } as const
 
+/**
+ * Scrolls only the row, never the page: the chosen chip may lie past the edge on a phone or in Kazakh. It goes to the
+ * chip's own snap point; the shortest way would end between two of them, and the row would snap back.
+ */
+function reveal(row: HTMLElement, chip: Element) {
+  const box = row.getBoundingClientRect()
+  const { left, right } = chip.getBoundingClientRect()
+  const edge = parseFloat(getComputedStyle(row).scrollPaddingLeft) || 0
+  if (left < box.left + edge || right > box.right - edge) row.scrollLeft += left - box.left - edge
+}
+
 /** A row of chips (docs/02 §5.5.14), gap 8, with a visually hidden legend. */
 export function ChipGroup({ selection, layout = 'wrap', legend, children, className, ...rest }: ChipGroupProps) {
-  const row = <div className={LAYOUT[layout]}>{children}</div>
+  const ref = useRef<HTMLDivElement>(null)
+  const shown = useRef<Element | null>(null)
+  useEffect(() => {
+    if (layout !== 'scroll' || !ref.current) return
+    const chosen = ref.current.querySelector('[aria-current], [aria-pressed="true"], input:checked')
+    if (chosen && chosen !== shown.current) reveal(ref.current, chosen)
+    shown.current = chosen
+  })
+  const row = (
+    <div ref={ref} className={LAYOUT[layout]}>
+      {children}
+    </div>
+  )
   if (selection === 'none') {
     return (
       <div role="group" aria-label={legend} className={cn('min-w-0', className)} {...rest}>

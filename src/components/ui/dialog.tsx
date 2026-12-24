@@ -15,6 +15,7 @@ import type { ArtName } from '@/config/art'
 import { cn } from '@/lib/cn'
 import { Art } from './art'
 import { IconButton } from './icon-button'
+import { SheetMessages } from './toast'
 
 export type DialogSize = 'auto' | 'tall'
 export type DialogWidth = 480 | 640
@@ -35,6 +36,8 @@ type Own = {
   footer?: ReactNode
   /** `auto` = art, title, body, actions · `tall` = 90dvh, header row, scrolling body, footer pinned below it. */
   size?: DialogSize
+  /** `tall` with text to read and nothing to press: the body takes the focus, so the arrow keys scroll it (WebKit). */
+  reading?: boolean
   dismissible?: boolean
   /** Width of the centred dialog (also its cap below 768 px). */
   width?: DialogWidth
@@ -45,9 +48,18 @@ type Own = {
 export type DialogProps = Own & Omit<ComponentPropsWithoutRef<'dialog'>, keyof Own | 'onCancel'>
 
 const EXIT_MS = 200 // docs/02 §5.4.1: 200 ms ease-exit out
-const FIELD = 'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)'
+const FIELD = [
+  'input:not([type="hidden"]):not(:disabled)',
+  'select:not(:disabled)',
+  'textarea:not(:disabled)',
+  'button[aria-haspopup="dialog"]:not(:disabled)', // a SelectField
+].join(', ')
 
 const BASE = cn(
+  // white even when it opens from a coloured surface, so its focus ring is violet again
+  '[--focus:var(--color-violet)]',
+  // the browser may hand the focus back to the dialog itself; a ring around the whole sheet would say nothing
+  'outline-none',
   'max-h-[90dvh] overflow-hidden bg-white text-ink backdrop:bg-scrim motion-safe:backdrop:animate-fade-in',
   // exit: `data-closing` is set for EXIT_MS before close(); the enter animation is dropped so the transition shows
   'data-closing:animate-none data-closing:transition-[translate,opacity] data-closing:duration-200 data-closing:ease-exit',
@@ -76,11 +88,20 @@ const prefersMotion = () =>
 
 /** docs/02 §5.4.1: initial focus = an element marked `data-autofocus`, else the first field, else the ink primary. */
 function focusInitial(dialog: HTMLDialogElement) {
+  const field = dialog.querySelector<HTMLElement>(FIELD)
   const target =
     dialog.querySelector<HTMLElement>('[data-autofocus]') ??
-    dialog.querySelector<HTMLElement>(FIELD) ??
+    (field && chosenRadio(field)) ??
+    field ??
     dialog.querySelector<HTMLElement>('[data-variant="ink"]:not(:disabled)')
   target?.focus()
+}
+
+/** A radio group has one tab stop, its checked radio: start there instead of on the first option. */
+function chosenRadio(field: HTMLElement): HTMLElement | null {
+  if (!(field instanceof HTMLInputElement) || field.type !== 'radio') return null
+  const group = field.closest('fieldset, [role="radiogroup"]')
+  return group?.querySelector<HTMLElement>('input[type="radio"]:checked:not(:disabled)') ?? null
 }
 
 /**
@@ -98,6 +119,7 @@ export function Dialog({
   children,
   footer,
   size = 'auto',
+  reading = false,
   dismissible = true,
   width = 480,
   presentation = 'dialog',
@@ -106,6 +128,7 @@ export function Dialog({
 }: DialogProps) {
   const t = useTranslations('ui')
   const ref = useRef<HTMLDialogElement>(null)
+  const text = useRef<HTMLDivElement>(null)
   const pressOnBackdrop = useRef(false)
   const titleId = useId()
   const descriptionId = useId()
@@ -117,6 +140,7 @@ export function Dialog({
       delete dialog.dataset.closing
       if (!dialog.open) {
         dialog.showModal()
+        if (text.current) text.current.scrollTop = 0 // another text may have been read here
         focusInitial(dialog)
       }
       return
@@ -187,29 +211,34 @@ export function Dialog({
     >
       {size === 'tall' ? (
         <div className={cn('flex max-h-[90dvh] flex-col', presentation === 'sheet' && 'h-full md:h-auto')}>
-          <div className="flex shrink-0 items-center gap-2 pt-5 pr-3 pb-2 pl-6 md:pt-6 md:pr-5 md:pl-8">
-            <h2 id={titleId} className="min-w-0 flex-1 text-heading">
+          <div className="flex min-h-18 shrink-0 items-center gap-2 pt-5 pr-3 pb-2 pl-6 md:min-h-19 md:pt-6 md:pr-5 md:pl-8">
+            <h2 id={titleId} className="min-w-0 flex-1 text-heading wrap-break-word">
               {title}
             </h2>
             {dismissible && <IconButton glyph="close" label={t('close')} onClick={onClose} />}
           </div>
           <div
+            ref={reading ? text : undefined}
+            {...(reading && { tabIndex: 0, role: 'region', 'aria-labelledby': titleId, 'data-autofocus': true })}
             className={cn(
               'min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 md:px-8',
+              reading && 'focus-visible:-outline-offset-2',
               footer ? 'pb-4' : END[presentation],
             )}
           >
             {description && (
-              <p id={describedBy} className="mb-3.5 text-body text-muted">
+              <p id={describedBy} className="mb-3.5 text-body wrap-break-word text-muted">
                 {description}
               </p>
             )}
             {children}
+            {!footer && <SheetMessages open={open} className="mt-3.5" />}
           </div>
           {footer && (
             <div
               className={cn('flex shrink-0 flex-col gap-2 border-t border-line px-6 pt-4 md:px-8', END[presentation])}
             >
+              <SheetMessages open={open} className="mb-1" />
               {footer}
             </div>
           )}
@@ -222,15 +251,16 @@ export function Dialog({
           )}
         >
           {art && <Art name={art} size={64} className="self-start" />}
-          <h2 id={titleId} className="text-title">
+          <h2 id={titleId} className="text-title wrap-break-word">
             {title}
           </h2>
           {description && (
-            <p id={describedBy} className="text-body text-muted">
+            <p id={describedBy} className="text-body wrap-break-word text-muted">
               {description}
             </p>
           )}
           {children}
+          <SheetMessages open={open} />
           {footer && <div className="mt-2.5 flex flex-col gap-2">{footer}</div>}
         </div>
       )}
