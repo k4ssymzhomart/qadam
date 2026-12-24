@@ -54,6 +54,7 @@ export default async function SettingsPage({ searchParams }: PageProps<'/me/sett
               name={{ firstName: me.firstName, lastName: me.lastName, patronymic: me.patronymic }}
               staffTitle={me.staffTitle}
               subjects={me.subjects}
+              committeeVisible={student && me.committeeVisible}
               email={email ? maskEmail(email) : null}
               place={place || null}
               passwordOpen={section === 'password'}
@@ -71,7 +72,11 @@ export default async function SettingsPage({ searchParams }: PageProps<'/me/sett
                 consentDate={me.consentDate}
               />
             )}
-            <DataSection today={toAlmatyLocal(new Date()).slice(0, 10)} student={student} />
+            <DataSection
+              today={toAlmatyLocal(new Date()).slice(0, 10)}
+              student={student}
+              canDelete={viewer.role !== 'admin'}
+            />
           </div>
         </div>
       </div>

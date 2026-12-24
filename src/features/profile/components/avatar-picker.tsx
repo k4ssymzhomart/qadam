@@ -76,7 +76,9 @@ export function AvatarPicker({ name, preset }: { name: string; preset: string | 
       >
         <fieldset aria-busy={pending || undefined}>
           <legend className="sr-only">{t('avatar')}</legend>
-          <div className="grid grid-cols-4 gap-2">{[null, ...avatarPresets].map(option)}</div>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
+            {[null, ...avatarPresets].map(option)}
+          </div>
         </fieldset>
       </Sheet>
     </>

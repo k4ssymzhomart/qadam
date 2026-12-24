@@ -6,43 +6,76 @@ import { z } from 'zod'
 import { flushTelegram } from '@/features/notifications/telegram-fanout'
 import { pseudonymProblem } from '@/features/onboarding/schemas'
 import { requireUserId } from '@/lib/auth/viewer'
-import { dbError, type ActionResult } from '@/lib/errors'
+import { dbError, type ActionResult, type AppError } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
+import type { Database } from '@/lib/supabase/types'
 
-const Signature = z.discriminatedUnion('display', [
-  z.object({ display: z.literal('pseudonym'), pseudonym: z.string().trim() }),
-  z.object({ display: z.enum(['name', 'anonymous']) }),
-])
+const SignatureInput = z.object({
+  display: z.enum(['pseudonym', 'name', 'anonymous']),
+  pseudonym: z.string().trim().optional(),
+})
+const PseudonymInput = z.object({ pseudonym: z.string().trim() })
 
-export async function saveSignature(input: unknown): Promise<ActionResult> {
-  const parsed = Signature.safeParse(input)
-  if (!parsed.success) return { ok: false, error: { key: 'errors.invalid_input' } }
-  const v = parsed.data
-  const supabase = await createClient()
-  const id = await requireUserId(supabase)
+type Db = Awaited<ReturnType<typeof createClient>>
+type SignatureColumns = Pick<
+  Database['public']['Tables']['profile_private']['Update'],
+  'author_display_default' | 'pseudonym'
+>
 
-  if (v.display === 'pseudonym') {
-    const { data: me } = await supabase
-      .from('profile_private')
-      .select('first_name, last_name, pseudonym')
-      .eq('user_id', id)
-      .maybeSingle()
-    // The generated `qadam-xxxxx` holds the brand, which a chosen one may not: keeping it is always fine.
-    const key =
-      v.pseudonym === me?.pseudonym
-        ? null
-        : pseudonymProblem(v.pseudonym, { firstName: me?.first_name ?? '', lastName: me?.last_name ?? '' })
-    if (key) return { ok: false, error: { key, field: 'pseudonym' } }
-  }
-
-  const { error } = await supabase
+/** Why the caller may not take this pseudonym, or null. Uniqueness shows only when it is written. */
+async function pseudonymRefusal(supabase: Db, id: string, pseudonym: string): Promise<AppError | null> {
+  const { data: me, error } = await supabase
     .from('profile_private')
-    .update({ author_display_default: v.display, ...(v.display === 'pseudonym' && { pseudonym: v.pseudonym }) })
+    .select('first_name, last_name, pseudonym')
     .eq('user_id', id)
+    .maybeSingle()
+  if (error) return dbError(error)
+  // The generated `qadam-xxxxx` holds the brand, which a chosen one may not: keeping it is always fine.
+  if (pseudonym === me?.pseudonym) return null
+  const key = pseudonymProblem(pseudonym, { firstName: me?.first_name ?? '', lastName: me?.last_name ?? '' })
+  return key ? { key, field: 'pseudonym' } : null
+}
+
+async function writeSignature(supabase: Db, id: string, values: SignatureColumns): Promise<ActionResult> {
+  const { error } = await supabase.from('profile_private').update(values).eq('user_id', id)
   if (!error) return { ok: true, data: undefined }
   return error.code === '23505'
     ? { ok: false, error: { key: 'errors.pseudonym_taken', field: 'pseudonym' } }
     : { ok: false, error: dbError(error) }
+}
+
+/** The default signature. Onboarding asks for the pseudonym on the same screen and sends it along. */
+export async function saveSignature(input: unknown): Promise<ActionResult> {
+  const parsed = SignatureInput.safeParse(input)
+  if (!parsed.success) return { ok: false, error: { key: 'errors.invalid_input' } }
+  const { display, pseudonym } = parsed.data
+  const supabase = await createClient()
+  const id = await requireUserId(supabase)
+  const refusal = pseudonym === undefined ? null : await pseudonymRefusal(supabase, id, pseudonym)
+
+  if (display === 'pseudonym') {
+    if (refusal) return { ok: false, error: refusal }
+    return writeSignature(supabase, id, { author_display_default: display, pseudonym })
+  }
+  // Another choice hides the field: the pseudonym is still theirs (the showcase uses it for grades 5–8), but one that
+  // cannot be saved must not hold up a signature that does not need it.
+  const saved = await writeSignature(supabase, id, { author_display_default: display })
+  if (saved.ok && pseudonym !== undefined && !refusal) await writeSignature(supabase, id, { pseudonym })
+  return saved
+}
+
+/** Only the pseudonym: the signature stays as it was chosen (P2-S15). */
+export async function savePseudonym(input: unknown): Promise<ActionResult> {
+  const parsed = PseudonymInput.safeParse(input)
+  if (!parsed.success) return { ok: false, error: { key: 'errors.invalid_input', field: 'pseudonym' } }
+  const { pseudonym } = parsed.data
+  const supabase = await createClient()
+  const id = await requireUserId(supabase)
+  const refusal = await pseudonymRefusal(supabase, id, pseudonym)
+  if (refusal) return { ok: false, error: refusal }
+  const saved = await writeSignature(supabase, id, { pseudonym })
+  if (saved.ok) refresh()
+  return saved
 }
 
 export async function setCommitteeVisibility(input: unknown): Promise<ActionResult> {

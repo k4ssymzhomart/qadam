@@ -7,13 +7,15 @@ import { Button } from '@/components/ui/button'
 import { FormSheet } from '@/components/ui/form-sheet'
 import { ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
+import { OptionRow } from '@/components/ui/option-row'
 import { SettingsSection } from '@/components/ui/settings-section'
+import { TextField } from '@/components/ui/text-field'
 import { useToast } from '@/components/ui/toast'
 import { Toggle } from '@/components/ui/toggle'
-import { SignaturePicker, type Signature } from '@/features/onboarding/components/steps'
+import type { Signature } from '@/features/onboarding/components/steps'
 import { useAct } from '@/lib/use-act'
 import { useSheet, type SheetState } from '@/lib/use-sheet'
-import { requestGuardianConsent, saveSignature, setCommitteeVisibility } from '../actions'
+import { requestGuardianConsent, savePseudonym, saveSignature, setCommitteeVisibility } from '../actions'
 
 type PrivacySectionProps = {
   displayName: string
@@ -30,7 +32,7 @@ export function PrivacySection(props: PrivacySectionProps) {
   const t = useTranslations('settings')
   const tPrivacy = useTranslations('privacy')
   const tSignature = useTranslations('privacy.signature')
-  const { value: editing, show, sheet } = useSheet<Signature>()
+  const { value: editing, show, sheet } = useSheet<'signature' | 'pseudonym'>()
   const senior = props.grade !== null && props.grade >= 9
   const label = { name: props.displayName, pseudonym: tSignature('pseudonym'), anonymous: tSignature('anonymous') }
   return (
@@ -45,7 +47,7 @@ export function PrivacySection(props: PrivacySectionProps) {
         leading={<Art name="wand" size={28} />}
         label={tSignature('title')}
         value={label[props.signature]}
-        onClick={() => show(props.signature)}
+        onClick={() => show('signature')}
         data-testid="settings-signature"
       />
       <ListRow
@@ -63,26 +65,31 @@ export function PrivacySection(props: PrivacySectionProps) {
         sublabel={props.consentDate ?? undefined}
         data-testid="settings-consent"
       />
-      {editing && <SignatureSheet {...props} start={editing} sheet={sheet} />}
+      {editing === 'signature' && <SignatureSheet {...props} sheet={sheet} />}
+      {editing === 'pseudonym' && <PseudonymSheet saved={props.pseudonym} sheet={sheet} />}
     </SettingsSection>
   )
 }
 
 function CommitteeSwitch({ initial }: { initial: boolean }) {
   const t = useTranslations('privacy')
-  const tErrors = useTranslations('errors')
   const tUi = useTranslations('ui')
   const [visible, setVisible] = useState(initial)
   const [refused, setRefused] = useState<'consent' | 'membership' | null>(null)
   const [pending, act] = useAct()
   const [asking, ask] = useAct()
   const toast = useToast()
+  const router = useRouter()
 
   const flip = (next: boolean) => {
+    if (pending) return
     setRefused(null)
     void act(() => setCommitteeVisibility({ visible: next }), {
       done: tUi('saved'),
-      onOk: () => setVisible(next),
+      onOk: () => {
+        setVisible(next)
+        router.refresh() // the note under «Имя» says who sees the surname; onboarding shares this action
+      },
       onError: ({ key }) => {
         if (key === 'errors.guardian_consent_required') setRefused('consent')
         else if (key === 'errors.only_verified_students') setRefused('membership')
@@ -99,7 +106,15 @@ function CommitteeSwitch({ initial }: { initial: boolean }) {
         sublabel={t('committeeName')}
         trailing="toggle"
         trailingContent={
-          <Toggle checked={visible} disabled={pending} onCheckedChange={flip} data-testid="settings-committee-toggle" />
+          // Not `disabled` while it saves: that would drop the keyboard focus
+          <Toggle
+            checked={visible}
+            aria-disabled={pending || undefined}
+            aria-busy={pending || undefined}
+            onCheckedChange={flip}
+            className="aria-disabled:opacity-40"
+            data-testid="settings-committee-toggle"
+          />
         }
       />
       {refused === 'consent' && (
@@ -128,27 +143,37 @@ function CommitteeSwitch({ initial }: { initial: boolean }) {
             </Button>
           }
         >
-          {tErrors('guardian_consent_required')}
+          {t('needConsent')}
         </Notice>
       )}
       {refused === 'membership' && (
         <Notice tone="info" className="my-3">
-          {tErrors('only_verified_students')}
+          {t('visibility.verifyFirst')}
         </Notice>
       )}
     </>
   )
 }
 
-function SignatureSheet({ start, sheet, ...me }: PrivacySectionProps & { start: Signature; sheet: SheetState }) {
+function SignatureSheet({ sheet, ...me }: PrivacySectionProps & { sheet: SheetState }) {
   const t = useTranslations('settings')
   const tSignature = useTranslations('privacy.signature')
   const tUi = useTranslations('ui')
   const router = useRouter()
-  const [display, setDisplay] = useState(start)
-  const [pseudonym, setPseudonym] = useState(me.pseudonym)
-  const [error, setError] = useState<string>()
+  const [display, setDisplay] = useState(me.signature)
   const [pending, act] = useAct()
+  const option = (value: Signature, label: string, description?: string) => (
+    <OptionRow
+      type="radio"
+      name="signature"
+      inputValue={value}
+      label={label}
+      description={description}
+      checked={display === value}
+      onChange={() => setDisplay(value)}
+      data-testid={`onb-signature-${value}`}
+    />
+  )
   return (
     <FormSheet
       {...sheet}
@@ -158,12 +183,49 @@ function SignatureSheet({ start, sheet, ...me }: PrivacySectionProps & { start: 
       submitTestId="settings-signature-save"
       pending={pending}
       onSubmit={() =>
-        act(() => saveSignature({ display, pseudonym }), {
+        act(() => saveSignature({ display }), {
           done: tUi('saved'),
           onOk: () => {
             sheet.onClose()
             router.refresh() // onboarding shares this action, so it does not refresh the page itself
           },
+        })
+      }
+    >
+      <fieldset className="flex flex-col gap-3 wrap-anywhere">
+        <legend className="sr-only">{tSignature('title')}</legend>
+        {option('pseudonym', tSignature('pseudonym'), me.pseudonym)}
+        {option('name', me.displayName)}
+        {option('anonymous', tSignature('anonymous'))}
+      </fieldset>
+      <div className="flex flex-col gap-2 text-small text-muted">
+        <p>{tSignature('perWork')}</p>
+        {me.grade !== null && me.grade < 9 && <p>{tSignature('juniorNote')}</p>}
+      </div>
+    </FormSheet>
+  )
+}
+
+/** A setting of its own: saving it leaves the signature alone, so the sheet does not offer one. */
+function PseudonymSheet({ saved, sheet }: { saved: string; sheet: SheetState }) {
+  const t = useTranslations('settings')
+  const tSignature = useTranslations('privacy.signature')
+  const tUi = useTranslations('ui')
+  const [pseudonym, setPseudonym] = useState(saved)
+  const [error, setError] = useState<string>()
+  const [pending, act] = useAct()
+  return (
+    <FormSheet
+      {...sheet}
+      art="nametag"
+      title={tSignature('pseudonym')}
+      submitLabel={t('save')}
+      submitTestId="settings-signature-save"
+      pending={pending}
+      onSubmit={() =>
+        act(() => savePseudonym({ pseudonym }), {
+          done: tUi('saved'),
+          onOk: sheet.onClose,
           onError: (e, text) => {
             if (e.field !== 'pseudonym') return false
             setError(text)
@@ -172,17 +234,19 @@ function SignatureSheet({ start, sheet, ...me }: PrivacySectionProps & { start: 
         })
       }
     >
-      <SignaturePicker
-        value={display}
-        onChange={setDisplay}
-        pseudonym={pseudonym}
-        onPseudonym={(v) => {
-          setPseudonym(v)
+      <TextField
+        label={tSignature('pseudonym')}
+        name="pseudonym"
+        autoComplete="off"
+        maxLength={20}
+        value={pseudonym}
+        hint={tSignature('pseudonymHint')}
+        error={error}
+        onChange={(e) => {
+          setPseudonym(e.target.value)
           setError(undefined)
         }}
-        pseudonymError={error}
-        name={me.displayName}
-        junior={me.grade !== null && me.grade < 9}
+        data-testid="onb-pseudonym"
       />
     </FormSheet>
   )

@@ -24,6 +24,8 @@ type AccountSectionProps = {
   name: { firstName: string; lastName: string; patronymic: string }
   staffTitle: string
   subjects: string[]
+  /** A student whose full name admissions committees see */
+  committeeVisible: boolean
   /** `a•••@gmail.com`; null for an account without an address */
   email: string | null
   /** «BINOM School, 9 класс» */
@@ -84,9 +86,10 @@ export function AccountSection(props: AccountSectionProps) {
   )
 }
 
-function NameSheet({ name, sheet }: AccountSectionProps & { sheet: SheetState }) {
+function NameSheet({ name, kind, committeeVisible, sheet }: AccountSectionProps & { sheet: SheetState }) {
   const t = useTranslations('settings')
   const tOnb = useTranslations('onboarding')
+  const tErrors = useTranslations('errors')
   const tUi = useTranslations('ui')
   const [draft, setDraft] = useState(name)
   const [error, setError] = useState<{ field?: string; text: string }>()
@@ -99,10 +102,15 @@ function NameSheet({ name, sheet }: AccountSectionProps & { sheet: SheetState })
       maxLength={60}
       value={draft[key]}
       error={error?.field === key ? error.text : undefined}
-      onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+      onChange={(e) => {
+        setDraft({ ...draft, [key]: e.target.value })
+        setError(undefined)
+      }}
       data-testid={`settings-${autoComplete}`}
     />
   )
+  // Who reads the surname: a committee member or an admin signs with it, and a student may have opened it to committees
+  const hint = kind === 'other' ? 'nameHintOthers' : committeeVisible ? 'nameHintCommittees' : 'nameHint'
   return (
     <FormSheet
       {...sheet}
@@ -115,9 +123,11 @@ function NameSheet({ name, sheet }: AccountSectionProps & { sheet: SheetState })
         act(() => updateLegalName(draft), {
           done: tUi('saved'),
           onOk: sheet.onClose,
-          onError: (e, text) => {
-            setError({ field: e.field, text })
-            return e.field !== undefined
+          onError: ({ field }, text) => {
+            if (!field) return false
+            const empty = (field === 'firstName' || field === 'lastName') && !draft[field].trim()
+            setError({ field, text: empty ? tErrors('name_required') : text })
+            return true
           },
         })
       }
@@ -125,7 +135,7 @@ function NameSheet({ name, sheet }: AccountSectionProps & { sheet: SheetState })
       {field('firstName', tOnb('firstName'), 'given-name')}
       {field('lastName', tOnb('lastName'), 'family-name')}
       {field('patronymic', tOnb('teacher.patronymic'), 'additional-name')}
-      <p className="text-small text-muted">{t('nameHint')}</p>
+      <p className="text-small text-muted">{t(hint)}</p>
     </FormSheet>
   )
 }
@@ -154,7 +164,7 @@ function TeacherCardSheet({ displayName, staffTitle, subjects, sheet }: AccountS
           onOk: sheet.onClose,
           onError: (e, text) => {
             if (e.field !== 'displayName') return false
-            setError(text)
+            setError(address.trim() ? text : tOnb('addressRequired'))
             return true
           },
         })
@@ -165,7 +175,10 @@ function TeacherCardSheet({ displayName, staffTitle, subjects, sheet }: AccountS
         maxLength={60}
         value={address}
         error={error}
-        onChange={(e) => setAddress(e.target.value)}
+        onChange={(e) => {
+          setAddress(e.target.value)
+          setError(undefined)
+        }}
         data-testid="settings-address"
       />
       <TextField
@@ -232,7 +245,10 @@ function PasswordSheet({ sheet }: { sheet: SheetState }) {
         hint={tAuth('passwordHint')}
         error={error}
         value={password}
-        onChange={(e) => setPassword(e.target.value)}
+        onChange={(e) => {
+          setPassword(e.target.value)
+          setError(undefined)
+        }}
         data-testid="settings-new-password"
       />
     </FormSheet>

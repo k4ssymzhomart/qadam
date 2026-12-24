@@ -88,7 +88,7 @@ export default async function MePage() {
                 <AvatarPicker name={viewer.displayName} preset={viewer.avatarPreset} />
               </div>
             </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-2 px-page pt-6 max-lg:mx-auto max-lg:max-w-column lg:p-0">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 px-page pt-6 wrap-anywhere max-lg:mx-auto max-lg:max-w-column lg:p-0">
               <h1 className="text-title lg:text-title-xl">{viewer.displayName}</h1>
               <p className="text-body text-muted lg:text-white">{place}</p>
               {(coordinator || teacher) && (

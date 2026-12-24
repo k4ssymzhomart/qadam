@@ -1,5 +1,6 @@
 'use client'
 import { useTranslations } from 'next-intl'
+import { useRef } from 'react'
 import { Art } from '@/components/ui/art'
 import { ConfirmSheet } from '@/components/ui/confirm-sheet'
 import { ListRow } from '@/components/ui/list-row'
@@ -23,12 +24,22 @@ type DataSectionProps = {
   /** Today in Almaty, `2026-12-24` */
   today: string
   student: boolean
+  /** Everybody but the platform admin (CAP-A10); the database refuses an admin too */
+  canDelete: boolean
 }
-export function DataSection({ today, student }: DataSectionProps) {
+export function DataSection({ today, student, canDelete }: DataSectionProps) {
   const t = useTranslations('settings')
   const { value: asking, show, sheet } = useSheet<true>()
   const [exporting, act] = useAct()
   const [, actDelete] = useAct()
+  // A ref, not `exporting`: each request uses up one of the five a day, and a double tap comes before the re-render
+  const running = useRef(false)
+  const download = async () => {
+    if (running.current) return
+    running.current = true
+    await act(exportMyData, { onOk: ({ json }) => save(json, today) })
+    running.current = false
+  }
   return (
     <SettingsSection card title={t('data')} footnote={t('contactsNote')}>
       <ListRow
@@ -36,16 +47,18 @@ export function DataSection({ today, student }: DataSectionProps) {
         label={t('export')}
         trailing="none"
         aria-busy={exporting || undefined}
-        onClick={() => act(exportMyData, { onOk: ({ json }) => save(json, today) })}
+        onClick={() => void download()}
         data-testid="settings-export"
       />
       <SignOutEverywhereRow />
-      <ListRow
-        leading={<Art name="trash" size={28} />}
-        label={t('delete')}
-        onClick={() => show(true)}
-        data-testid="settings-delete"
-      />
+      {canDelete && (
+        <ListRow
+          leading={<Art name="trash" size={28} />}
+          label={t('delete')}
+          onClick={() => show(true)}
+          data-testid="settings-delete"
+        />
+      )}
       {asking && (
         <ConfirmSheet
           {...sheet}
@@ -53,7 +66,7 @@ export function DataSection({ today, student }: DataSectionProps) {
           title={t('deleteTitle')}
           body={t(student ? 'deleteBody' : 'deleteBodyStaff')}
           confirmLabel={t('delete')}
-          onConfirm={() => actDelete(requestAccountDeletion, { onOk: leave })}
+          onConfirm={() => actDelete(requestAccountDeletion, { onOk: () => leave() })}
         />
       )}
       <SignOutRow />
