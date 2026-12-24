@@ -16,21 +16,29 @@ export function useRun() {
   const t = useTranslations('ui')
   const tErrors = useTranslations('errors')
 
-  const run = (action: () => Promise<void>, { onRedirect }: { onRedirect?: () => void } = {}) => {
-    if (!online) return toast.show({ message: t('offlineAction') })
-    start(async () => {
-      try {
-        await action()
-      } catch (error) {
+  /** Resolves when the action has settled, also after a failure, so a `ConfirmSheet` can show its loading state. */
+  const run = (action: () => Promise<void>, { onRedirect }: { onRedirect?: () => void } = {}): Promise<void> => {
+    if (!online) {
+      toast.show({ message: t('offlineAction') })
+      return Promise.resolve()
+    }
+    return new Promise((settled) =>
+      start(async () => {
         try {
-          unstable_rethrow(error)
-        } catch (navigation) {
-          onRedirect?.()
-          throw navigation
+          await action()
+        } catch (error) {
+          try {
+            unstable_rethrow(error)
+          } catch (navigation) {
+            onRedirect?.()
+            throw navigation
+          }
+          toast.show({ message: tErrors('generic'), tone: 'error' })
+        } finally {
+          settled()
         }
-        toast.show({ message: tErrors('generic'), tone: 'error' })
-      }
-    })
+      }),
+    )
   }
   return [pending, run] as const
 }

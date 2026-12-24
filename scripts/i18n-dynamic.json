@@ -10,6 +10,15 @@
     "privacy.",
     "common.subjects.",
     "categories.",
-    "explore."
+    "explore.",
+    "profile.presets.",
+    "teacher.status.",
+    "teacher.school.verifiedVia.",
+    "teacher.school.scope.",
+    "teacher.school.group.",
+    "admin.byRole.",
+    "admin.schools.fields.",
+    "admin.invites.fields.",
+    "admin.invites.status."
   ]
 }

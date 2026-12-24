@@ -14,4 +14,6 @@ export const clientNamespaces = [
   'categories',
   'teacher',
   'settings',
+  'profile',
+  'admin',
 ] as const

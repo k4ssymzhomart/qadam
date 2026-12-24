@@ -136,6 +136,7 @@ export function Dialog({
 
   // Esc: keep the dialog controlled by `open`
   function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    if (event.target !== event.currentTarget) return // React hands on the Esc of a dialog opened from this one
     event.preventDefault()
     if (dismissible) onClose()
   }
@@ -179,7 +180,8 @@ export function Dialog({
         BASE,
         SURFACE[presentation],
         WIDTH[presentation][width],
-        size === 'tall' && presentation === 'sheet' && 'h-[90dvh] md:h-auto',
+        // md: fit, not auto: between inset 0 and 0 an auto height fills the whole screen
+        size === 'tall' && presentation === 'sheet' && 'h-[90dvh] md:h-fit',
         className,
       )}
     >

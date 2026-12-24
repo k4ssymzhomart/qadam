@@ -79,7 +79,10 @@
     "membersShown": "{shown} of {total} members",
     "dayConfirmed": "{day}: participation confirmed",
     "dayPlanned": "{day}: planned",
-    "dayNone": "{day}: nothing planned"
+    "dayNone": "{day}: nothing planned",
+    "done": "Done.",
+    "copyCode": "Copy the code",
+    "codeCopied": "Code copied"
   },
   "nav": {
     "home": "Home",
@@ -137,7 +140,8 @@
       "confirm_link": "This link has expired.",
       "oauth_start": "Couldn't open Google. Try again.",
       "auth_callback": "Couldn't sign you in. Try again.",
-      "user_banned": "This account is blocked. Contact the {brand} admin."
+      "user_banned": "This account is blocked. Contact the {brand} admin.",
+      "sign_out_partial": "Signed out on this device only. Sign in and try again."
     },
     "wrongCode": "That code doesn't match. Check the digits.",
     "loginReason": "Sign in to open this page.",
@@ -170,7 +174,10 @@
     "iosSteps": "Tap ⋯ or ↗ in the corner → “Open in browser”",
     "openChrome": "Open in Chrome",
     "copyLink": "Copy link",
-    "codeHere": "Get an email code here"
+    "codeHere": "Get an email code here",
+    "newPassword": "New password",
+    "savePassword": "Save password",
+    "passwordUpdated": "Password updated."
   },
   "onboarding": {
     "next": "Next",
@@ -257,7 +264,17 @@
     "tooManyCodes": "Too many tries. Try again in an hour.",
     "confirmed": "School confirmed.",
     "finishProfile": "Finish your profile — 30 seconds",
-    "finishAction": "Continue"
+    "finishAction": "Continue",
+    "hours": {
+      "title": "Volunteer hours",
+      "empty": "Your first action — and hours appear here.",
+      "unit": "h",
+      "label": "of volunteering"
+    },
+    "myWorks": "My work",
+    "worksEmpty": "Your projects and research will show up here.",
+    "certificates": "Certificates",
+    "scanner": "Scanner"
   },
   "volunteer": {},
   "attendance": {},
@@ -278,19 +295,199 @@
     "revokedNoReason": "Your school closed access to teacher tools.",
     "status": {
       "rejected": "Rejected",
-      "revoked": "Access revoked"
+      "revoked": "Access revoked",
+      "pending": "Pending",
+      "verified": "Verified"
     },
     "inboxEmpty": "All done.",
-    "inboxEmptyBody": "New works and requests show up here."
+    "inboxEmptyBody": "New works and requests show up here.",
+    "firstRunTitle": "Create your first action",
+    "firstRunBody": "The Actions section opens soon.",
+    "inbox": {
+      "newTeachers": "New teachers",
+      "students": "Students waiting for confirmation"
+    },
+    "school": {
+      "teachers": "Teachers",
+      "students": "Students",
+      "coordinators": "Coordinators",
+      "queueEmpty": "The queue is empty.",
+      "confirm": "Confirm",
+      "reject": "Reject",
+      "notOurs": "Not our student",
+      "revokeAccess": "Revoke access",
+      "restoreAccess": "Restore access",
+      "revokeMembership": "Revoke confirmation",
+      "reason": "Reason (the teacher sees it)",
+      "reasonHint": "3–300 characters.",
+      "rejectTitle": "Reject this request?",
+      "revokeAccessTitle": "Revoke access?",
+      "deputyRequested": "Requests deputy rights",
+      "group": {
+        "pending": "Waiting for confirmation",
+        "verified": "Confirmed",
+        "revoked": "Access revoked",
+        "rejected": "Rejected"
+      },
+      "noTeachers": "No teachers yet.",
+      "waitingSince": "Waiting since {date}",
+      "teacherConfirmed": "Teacher confirmed.",
+      "studentConfirmed": "Student confirmed.",
+      "askingConsent": "Asking to record consent",
+      "allStudents": "All students",
+      "searchStudents": "First or last name",
+      "nobodyFound": "Nobody found.",
+      "noStudents": "No students yet.",
+      "waitingTag": "Waiting for confirmation",
+      "notOursTitle": "Not our student?",
+      "notOursBody": "The student will see this and can still enter the school code.",
+      "declinedTag": "Not our student · {date}",
+      "membership": "School confirmation",
+      "verifiedVia": {
+        "join_code": "By school code",
+        "campaign": "Through the campaign",
+        "email_domain": "By school email",
+        "staff": "Confirmed by a teacher"
+      },
+      "revokeMembershipTitle": "Revoke confirmation?",
+      "revokeMembershipBody": "Membership and coordinator status end.",
+      "changeGrade": "Change grade",
+      "gradeChanged": "Grade changed.",
+      "code": "School code",
+      "codeBody": "With the code, students confirm their school themselves.",
+      "newCode": "New school code",
+      "newCodeTitle": "Show a new code?",
+      "newCodeBody": "The old one stops working; confirmed students stay.",
+      "showCode": "Show the code",
+      "codeShownOnce": "This code is shown once. Save it.",
+      "consentRecord": "Record consent",
+      "consentRecorded": "Parental consent received",
+      "consentRequired": "Tick that consent was received.",
+      "consentMethod": "How consent was given",
+      "consentPaper": "School paper form",
+      "consentAdult": "The student is 18 or older",
+      "parentName": "Parent's name",
+      "parentContact": "Parent's contact",
+      "recordedBy": "Recorded by",
+      "consentWithdraw": "Withdraw consent",
+      "consentWithdrawTitle": "Withdraw consent?",
+      "consentWithdrawBody": "Committee visibility turns off and the student leaves every shortlist.",
+      "grant": "Grant status",
+      "grantTitle": "Coordinator status",
+      "granted": "Status granted.",
+      "revoke": "Revoke",
+      "revokeGrantTitle": "Revoke this status?",
+      "revokeGrantBody": "The student's scanner closes right away.",
+      "student": "Student",
+      "choose": "Choose",
+      "chooseMissing": "Choose from the list.",
+      "scopeTitle": "Where the status applies",
+      "scope": {
+        "school": "School",
+        "initiative": "Action",
+        "campaign": "Campaign"
+      },
+      "scopeHelp": "School: attendance at the school's actions. Buffet coupons need the Campaign status.",
+      "until": "Until",
+      "untilDate": "Until {date}",
+      "time": "Time",
+      "untilInvalid": "Choose a future date within a year.",
+      "note": "Note",
+      "grantedBy": "Granted by {name}",
+      "noGrants": "No coordinators yet.",
+      "noTargets": "Nothing to choose right now.",
+      "noGrant": "No active status."
+    }
   },
   "committee": {
     "seatRevokedTitle": "Committee access is closed.",
     "seatRevokedBody": "If this is a mistake, contact the {brand} admin."
   },
-  "admin": {},
+  "admin": {
+    "users": "Users",
+    "byRole": {
+      "student": "Students",
+      "teacher": "Teachers",
+      "school_admin": "Deputy principals",
+      "committee": "Committee",
+      "admin": "Administrators"
+    },
+    "queue": {
+      "teachers": "Teachers waiting for approval",
+      "deputies": "Deputy principal requests",
+      "unconfirmed": "Email not confirmed",
+      "unconfirmedNote": "Staff and committee only. Students sign in with Google."
+    },
+    "confirmEmail": "Confirm email",
+    "emailConfirmed": "Email confirmed.",
+    "approveDeputy": "Make deputy principal",
+    "removeDeputy": "Remove deputy rights",
+    "removeDeputyTitle": "Remove deputy rights?",
+    "removeDeputyBody": "Regular teacher access stays.",
+    "actions": "Actions",
+    "schools": {
+      "add": "Add a school",
+      "edit": "Edit school",
+      "name": "Name",
+      "state": "Status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "empty": "No schools yet.",
+      "slugHint": "2–40 characters: lowercase Latin letters, digits, hyphen.",
+      "slugTaken": "This slug is taken.",
+      "domainsHint": "Separate with commas. Students with such an email are confirmed at once.",
+      "publicDomain": "This is a public mail service: anyone can open an account there.",
+      "fields": {
+        "slug": "Slug",
+        "nameRu": "Name (RU)",
+        "nameKk": "Name (KK)",
+        "nameEn": "Name (EN)",
+        "city": "City",
+        "emailDomains": "Student email domains",
+        "requireGuardianConsent": "Parental consent for committee visibility",
+        "isActive": "School is active"
+      },
+      "about": "About the school"
+    },
+    "invites": {
+      "create": "Create a code",
+      "newCode": "Invite code",
+      "shownOnce": "This code is shown once. Copy it now.",
+      "codes": "Codes",
+      "code": "Code",
+      "uses": "Uses",
+      "usesLeft": "{left} of {max} left",
+      "expires": "Valid until",
+      "state": "Status",
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "used": "Used up",
+        "revoked": "Revoked"
+      },
+      "empty": "No codes yet.",
+      "revoke": "Revoke code",
+      "revokeTitle": "Revoke this code?",
+      "revokeBody": "Nobody else can join with it. People already on a committee keep their access.",
+      "members": "Committee members",
+      "memberName": "Name",
+      "joined": "Member since",
+      "membersEmpty": "No committee members yet.",
+      "revokeAccess": "Revoke access",
+      "revokeAccessTitle": "Revoke access?",
+      "revokeAccessBody": "Access closes at once and this person's shortlists are deleted.",
+      "fields": {
+        "institution": "University or organisation",
+        "maxUses": "Number of uses",
+        "validDays": "Valid for, days"
+      }
+    }
+  },
   "launch": {},
   "scan": {},
-  "certificates": {},
+  "certificates": {
+    "empty": "Your certificates will show up here."
+  },
   "verify": {},
   "notifications": {},
   "telegram": {},
@@ -298,7 +495,32 @@
     "deletePendingTitle": "Your account will be deleted on {date}.",
     "deletePendingBody": "You can change your mind until then.",
     "deleteCancel": "Cancel deletion",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "title": "Settings",
+    "account": "Account",
+    "language": "Language",
+    "privacy": "Privacy",
+    "data": "Data",
+    "name": "Name",
+    "nameHint": "Only the school sees the last name and patronymic.",
+    "email": "Email",
+    "schoolGrade": "School and grade",
+    "password": "Password",
+    "changePassword": "Change password",
+    "gradeReadOnly": "A teacher at your school updates your grade.",
+    "staffTitle": "Position",
+    "teacherCard": "Teacher card",
+    "subjects": "Subjects",
+    "save": "Save",
+    "export": "Download my data",
+    "signOutAll": "Sign out everywhere",
+    "signOutAllTitle": "Sign out everywhere?",
+    "signOutAllBody": "This device signs out now, the others within an hour. After that, each one has to sign in again.",
+    "delete": "Delete account",
+    "deleteTitle": "Delete your account?",
+    "deleteBody": "In 7 days your account and your works are deleted; team works stay with the team and your certificates are revoked. You can change your mind until then.",
+    "deleteBodyStaff": "In 7 days the account is deleted. You can change your mind until then.",
+    "contactsNote": "Guests and search engines never see your email or phone."
   },
   "privacy": {
     "policy": {
@@ -452,7 +674,8 @@
       "pseudonymHint": "Don't use your real name.",
       "perWork": "You can change it for each work.",
       "juniorNote": "On the public showcase we always show your pseudonym or “Author hidden”.",
-      "hidden": "Author hidden"
+      "hidden": "Author hidden",
+      "title": "Work signature"
     },
     "visibility": {
       "schoolOnly": "Only my school",
@@ -463,7 +686,16 @@
       "consentNeeded": "A parent's consent is needed. We'll ask your school to record it.",
       "verifyFirst": "First your school confirms that you study there. Then you can turn this on in settings."
     },
-    "pseudonymRules": "3–20 characters: letters, digits, space, dot, hyphen."
+    "pseudonymRules": "3–20 characters: letters, digits, space, dot, hyphen.",
+    "committeeToggle": "Show to admissions committees",
+    "committeeName": "Committees see your reviewed work under your name.",
+    "committeeScope": "Committees see only verified work, hours and certificates. Every view is logged.",
+    "askConsent": "Ask the school to record consent",
+    "guardianConsent": "Parental consent",
+    "consentRecorded": "Recorded",
+    "consentMissing": "Not recorded",
+    "consentRequested": "We asked your school.",
+    "consentAlreadyRequested": "Already asked — your school will see the request."
   },
   "search": {},
   "explore": {
@@ -491,7 +723,8 @@
     "howTo": "How to install",
     "iosStepShare": "Tap Share in the browser bar.",
     "iosStepAdd": "Choose Add to Home Screen.",
-    "iosSignInAgain": "Sign in again after installing: the app doesn't share Safari's sign-in."
+    "iosSignInAgain": "Sign in again after installing: the app doesn't share Safari's sign-in.",
+    "install": "Install the app"
   },
   "errors": {
     "offline": "You're offline",
@@ -613,7 +846,8 @@
     "correction_window_closed": "A certificate can be corrected within 7 days of issue. Now only the admin can do it.",
     "pseudonym_real_name": "Don't use your real name.",
     "pseudonym_taken": "That pseudonym is taken. Try another.",
-    "noAccessRole": "This page is for a different role."
+    "noAccessRole": "This page is for a different role.",
+    "schoolAdminOnly": "Only the school's deputy principal can open this page."
   },
   "categories": {
     "ecology": "Ecology",
@@ -630,5 +864,34 @@
     "business": "Entrepreneurship"
   },
   "stats": {},
-  "export": {}
+  "export": {},
+  "profile": {
+    "actions": "Actions",
+    "works": "Works",
+    "coordinator": "Coordinator",
+    "admin": "{brand} administrator",
+    "dataRules": "Data handling rules",
+    "changeAvatar": "Change avatar",
+    "avatar": "Avatar",
+    "initials": "Initials",
+    "presets": {
+      "rocket": "Rocket",
+      "lightbulb": "Light bulb",
+      "compass": "Compass",
+      "sneaker": "Sneaker",
+      "sun": "Sun",
+      "cloud": "Cloud",
+      "summit": "Summit",
+      "party": "Party",
+      "blocks": "Blocks",
+      "target": "Target",
+      "book": "Book",
+      "cake": "Cake"
+    },
+    "skills": "Skills",
+    "skillsEmpty": "Add what you can do: it makes finding a team easier.",
+    "add": "Add",
+    "newSkill": "Skill",
+    "skillHint": "2–40 characters, up to {max} skills."
+  }
 }

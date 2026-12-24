@@ -1,6 +1,7 @@
 'use client'
 import { useTranslations } from 'next-intl'
 import { useId, useMemo, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { ArtName } from '@/config/art'
 import { cn } from '@/lib/cn'
 import { Glyph } from './glyph'
@@ -46,6 +47,7 @@ export function SelectField({
   const t = useTranslations('ui')
   const id = useId()
   const [open, setOpen] = useState(false)
+  const [used, setUsed] = useState(false)
   const [query, setQuery] = useState('')
   const selected = options.find((o) => o.value === value)
   const filtered = useMemo(() => {
@@ -66,7 +68,10 @@ export function SelectField({
         aria-labelledby={`${id}-label ${id}-value`}
         aria-describedby={describedBy}
         disabled={disabled}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setUsed(true)
+          setOpen(true)
+        }}
         className={cn(
           'flex min-h-14 w-full items-center justify-between gap-3 rounded-field bg-mist px-4 text-left text-body',
           'disabled:opacity-50 contrast-more:ring-1 contrast-more:ring-gray contrast-more:ring-inset',
@@ -92,41 +97,48 @@ export function SelectField({
           </p>
         )
       )}
-      <Sheet
-        open={open}
-        onClose={() => setOpen(false)}
-        title={label}
-        size={options.length >= SEARCH_FROM ? 'tall' : 'auto'}
-      >
-        {options.length >= SEARCH_FROM && (
-          <SearchField
-            value={query}
-            onChange={setQuery}
-            resultCount={query ? filtered.length : undefined}
-            placeholder={t('search')}
-          />
+      {/* In <body>: the search is a form of its own, and a form must not sit inside the form this field belongs to */}
+      {used &&
+        createPortal(
+          <div className="contents" onSubmit={(e) => e.stopPropagation()}>
+            <Sheet
+              open={open}
+              onClose={() => setOpen(false)}
+              title={label}
+              size={options.length >= SEARCH_FROM ? 'tall' : 'auto'}
+            >
+              {options.length >= SEARCH_FROM && (
+                <SearchField
+                  value={query}
+                  onChange={setQuery}
+                  resultCount={query ? filtered.length : undefined}
+                  placeholder={t('search')}
+                />
+              )}
+              <fieldset className="flex flex-col gap-2">
+                <legend className="sr-only">{label}</legend>
+                {filtered.map((o) => (
+                  <OptionRow
+                    key={o.value}
+                    type="radio"
+                    name={`${id}-options`}
+                    label={o.label}
+                    description={o.description}
+                    art={o.art}
+                    inputValue={o.value}
+                    checked={o.value === value}
+                    onChange={() => {
+                      onChange(o.value)
+                      setOpen(false)
+                      setQuery('')
+                    }}
+                  />
+                ))}
+              </fieldset>
+            </Sheet>
+          </div>,
+          document.body,
         )}
-        <fieldset className="flex flex-col gap-2">
-          <legend className="sr-only">{label}</legend>
-          {filtered.map((o) => (
-            <OptionRow
-              key={o.value}
-              type="radio"
-              name={`${id}-options`}
-              label={o.label}
-              description={o.description}
-              art={o.art}
-              inputValue={o.value}
-              checked={o.value === value}
-              onChange={() => {
-                onChange(o.value)
-                setOpen(false)
-                setQuery('')
-              }}
-            />
-          ))}
-        </fieldset>
-      </Sheet>
     </div>
   )
 }

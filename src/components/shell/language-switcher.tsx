@@ -16,11 +16,20 @@ type LanguageSwitcherProps = {
   /** compact only: where the menu opens from 768 px (the rail opens it to the right, level with its foot) */
   side?: 'bottom' | 'top' | 'right'
   align?: 'start' | 'end'
+  /** inline only: «Русский» instead of «RU» (settings, docs/02 §7.31) */
+  fullNames?: boolean
   className?: string
 }
 
 /** RU / KK / EN without a URL change (docs/02 §5.3.6, docs/03 §10.5): a Server Action sets NEXT_LOCALE and refreshes. */
-export function LanguageSwitcher({ variant, tone = 'onWhite', side, align, className }: LanguageSwitcherProps) {
+export function LanguageSwitcher({
+  variant,
+  tone = 'onWhite',
+  side,
+  align,
+  fullNames,
+  className,
+}: LanguageSwitcherProps) {
   const locale = useLocale()
   const t = useTranslations('ui')
   const tCommon = useTranslations('common')
@@ -79,7 +88,7 @@ export function LanguageSwitcher({ variant, tone = 'onWhite', side, align, class
                     : 'text-muted hover:text-ink',
               )}
             >
-              {localeLabels[l].short}
+              {localeLabels[l][fullNames ? 'name' : 'short']}
             </button>
           )
         })}

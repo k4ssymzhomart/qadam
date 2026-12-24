@@ -6,7 +6,7 @@ import { roleHome } from '@/lib/auth/routes'
 import type { Viewer } from '@/lib/auth/viewer'
 import { AppShell } from './app-shell'
 
-export type NoAccessReason = 'wrongRole' | 'teacherPending'
+export type NoAccessReason = 'wrongRole' | 'teacherPending' | 'schoolAdminOnly'
 
 /** The signed-in shell with this person's own tabs and avatar. */
 export function ViewerShell({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
@@ -23,11 +23,16 @@ export function NoAccess({ viewer, reason }: { viewer: Viewer; reason: NoAccessR
   const tCommon = useTranslations('common')
   const tErrors = useTranslations('errors')
   const tTeacher = useTranslations('teacher')
+  const text = {
+    wrongRole: tErrors('noAccessRole'),
+    teacherPending: tTeacher('accessAfterConfirm'),
+    schoolAdminOnly: tErrors('schoolAdminOnly'),
+  }
   return (
     <StatusScreen
       kind="noAccess"
       data-testid="no-access"
-      reason={reason === 'teacherPending' ? tTeacher('accessAfterConfirm') : tErrors('noAccessRole')}
+      reason={text[reason]}
       action={{ href: roleHome(viewer), children: tCommon('home') }}
       className="min-h-[calc(100dvh-var(--tabbar-h))] md:min-h-dvh"
     />

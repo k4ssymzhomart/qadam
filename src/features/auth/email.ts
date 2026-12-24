@@ -7,8 +7,18 @@ export function maskEmail(email: string): string {
 }
 
 const COMMON = ['gmail.com', 'mail.ru', 'yandex.ru', 'yandex.kz', 'icloud.com', 'outlook.com', 'hotmail.com']
-/** Real domains one letter away from a common one: never "correct" these. */
-const REAL = new Set([...COMMON, 'mail.com', 'mail.kz', 'gmx.com', 'ymail.com', 'email.com', 'yandex.by', 'yandex.com'])
+/** Mail anyone can open. Some are one letter away from a common one, so a typo hint never "corrects" them; and a
+ * school can never register one as its own domain. */
+export const publicMailDomains = new Set([
+  ...COMMON,
+  'mail.com',
+  'mail.kz',
+  'gmx.com',
+  'ymail.com',
+  'email.com',
+  'yandex.by',
+  'yandex.com',
+])
 
 /** One insertion, deletion, substitution or swap of two neighbours. */
 function oneTypoApart(a: string, b: string): boolean {
@@ -28,7 +38,7 @@ function oneTypoApart(a: string, b: string): boolean {
 export function suggestEmail(email: string): string | null {
   const at = email.lastIndexOf('@')
   const domain = email.slice(at + 1).toLowerCase()
-  if (at < 1 || !domain || REAL.has(domain)) return null
+  if (at < 1 || !domain || publicMailDomains.has(domain)) return null
   const match = domain === 'gmail.ru' ? 'gmail.com' : COMMON.find((d) => oneTypoApart(domain, d))
   return match ? `${email.slice(0, at)}@${match}` : null
 }

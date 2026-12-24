@@ -512,3 +512,234 @@ fix pass:
 | `explore.status.judging` | Итоги готовятся | Қорытынды шығарылуда | ⚑ |
 | `explore.status.finished` | Завершён | Аяқталды |  |
 | `privacy.signature.hidden` | Автор скрыт | Автор жасырылған |  |
+| `home.hours.title` | Часы волонтёрства | Волонтерлік сағаттар |  |
+| `home.hours.empty` | Первая акция — и здесь появятся часы. | Алғашқы акция — сағаттар осында шығады. |  |
+| `home.hours.unit` | ч | сағ |  |
+| `home.hours.label` | волонтёрства | волонтерлік |  |
+| `home.myWorks` | Мои работы | Менің жұмыстарым |  |
+| `home.worksEmpty` | Здесь появятся твои проекты и исследования. | Жобаларың мен зерттеулерің осында шығады. |  |
+| `home.certificates` | Грамоты | Мадақтамалар | ⚑ |
+| `home.scanner` | Сканер | Сканер |  |
+| `certificates.empty` | Здесь появятся грамоты. | Мадақтамалар осында шығады. | ⚑ |
+| `pwa.install` | Установить приложение | Қолданбаны орнату |  |
+| `profile.actions` | Акции | Акциялар |  |
+| `profile.works` | Работы | Жұмыстар |  |
+| `profile.coordinator` | Координатор | Үйлестіруші |  |
+| `profile.admin` | Администратор {brand} | {brand} әкімшісі |  |
+| `profile.dataRules` | Правила работы с данными | Деректермен жұмыс ережелері |  |
+| `profile.changeAvatar` | Изменить аватар | Аватарды өзгерту |  |
+| `profile.avatar` | Аватар | Аватар |  |
+| `profile.initials` | Инициалы | Инициалдар |  |
+| `profile.presets.rocket` | Ракета | Зымыран |  |
+| `profile.presets.lightbulb` | Лампочка | Шам |  |
+| `profile.presets.compass` | Компас | Компас |  |
+| `profile.presets.sneaker` | Кроссовок | Кроссовка |  |
+| `profile.presets.sun` | Солнце | Күн |  |
+| `profile.presets.cloud` | Облако | Бұлт |  |
+| `profile.presets.summit` | Вершина | Шың |  |
+| `profile.presets.party` | Праздник | Мереке |  |
+| `profile.presets.blocks` | Кубики | Текшелер | ⚑ |
+| `profile.presets.target` | Мишень | Нысана |  |
+| `profile.presets.book` | Книга | Кітап |  |
+| `profile.presets.cake` | Торт | Торт |  |
+| `profile.skills` | Навыки | Дағдылар |  |
+| `profile.skillsEmpty` | Добавь, что умеешь: так проще собрать команду. | Не істей алатыныңды қос: команда жинау оңайырақ болады. |  |
+| `profile.add` | Добавить | Қосу |  |
+| `profile.newSkill` | Навык | Дағды |  |
+| `profile.skillHint` | От 2 до 40 символов, до {max} навыков. | 2-ден 40 таңбаға дейін, {max} дағдыға дейін. |  |
+| `settings.title` | Настройки | Баптаулар |  |
+| `settings.account` | Аккаунт | Аккаунт |  |
+| `settings.language` | Язык | Тіл |  |
+| `settings.privacy` | Приватность | Құпиялылық |  |
+| `settings.data` | Данные | Деректер |  |
+| `settings.name` | Имя | Аты |  |
+| `settings.nameHint` | Фамилию и отчество видит только школа. | Тегі мен әкесінің атын тек мектеп көреді. | ⚑ |
+| `settings.email` | Почта | Пошта |  |
+| `settings.schoolGrade` | Школа и класс | Мектеп және сынып |  |
+| `settings.password` | Пароль | Құпиясөз |  |
+| `settings.changePassword` | Сменить пароль | Құпиясөзді өзгерту |  |
+| `settings.gradeReadOnly` | Класс меняет учитель школы. | Сыныбыңды мектеп мұғалімі өзгертеді. |  |
+| `settings.staffTitle` | Должность | Лауазымы |  |
+| `settings.teacherCard` | Карточка учителя | Мұғалім картасы |  |
+| `settings.subjects` | Предметы | Пәндер |  |
+| `settings.save` | Сохранить | Сақтау |  |
+| `settings.export` | Скачать мои данные | Деректерімді жүктеп алу |  |
+| `settings.signOutAll` | Выйти на всех устройствах | Барлық құрылғыдан шығу |  |
+| `settings.signOutAllTitle` | Выйти на всех устройствах? | Барлық құрылғыдан шығу керек пе? |  |
+| `settings.signOutAllBody` | На этом устройстве — сразу, на остальных — в течение часа. Потом нужно будет войти снова. | Бұл құрылғыда — бірден, қалғандарында — бір сағат ішінде. Содан кейін қайта кіру керек болады. | ⚑ |
+| `settings.delete` | Удалить аккаунт | Аккаунтты жою |  |
+| `settings.deleteTitle` | Удалить аккаунт? | Аккаунтты жою керек пе? |  |
+| `settings.deleteBody` | Через 7 дней аккаунт и твои работы удалятся; командные работы останутся у команды, грамоты будут отозваны. До этого можно передумать. | 7 күннен кейін аккаунтың мен жұмыстарың жойылады; командалық жұмыстар командада қалады, мадақтамалар кері қайтарылады. Оған дейін ойыңнан қайтуға болады. | ⚑ |
+| `settings.deleteBodyStaff` | Через 7 дней аккаунт удалится. До этого можно передумать. | 7 күннен кейін аккаунт жойылады. Оған дейін ойыңыздан қайтуға болады. |  |
+| `settings.contactsNote` | Почту и телефон не видят гости и поисковики. | Пошта мен телефонды қонақтар мен іздеу жүйелері көрмейді. |  |
+| `auth.newPassword` | Новый пароль | Жаңа құпиясөз |  |
+| `auth.savePassword` | Сохранить пароль | Құпиясөзді сақтау |  |
+| `auth.passwordUpdated` | Пароль обновлён. | Құпиясөз жаңартылды. |  |
+| `privacy.signature.title` | Подпись работ | Жұмыстарға қол қою | ⚑ |
+| `privacy.committeeToggle` | Показывать приёмным комиссиям | Қабылдау комиссияларына көрсету |  |
+| `privacy.committeeName` | Комиссия видит твои проверенные работы под твоим именем. | Комиссия тексерілген жұмыстарыңды сенің атыңмен көреді. |  |
+| `privacy.committeeScope` | Комиссия видит только проверенные работы, часы и грамоты. Каждый просмотр записывается. | Комиссия тек тексерілген жұмыстарды, сағаттар мен мадақтамаларды көреді. Әр қарау тіркеледі. |  |
+| `privacy.askConsent` | Попросить школу отметить согласие | Мектептен келісімді белгілеуді сұрау |  |
+| `privacy.guardianConsent` | Согласие родителей | Ата-ана келісімі |  |
+| `privacy.consentRecorded` | Отмечено | Белгіленген |  |
+| `privacy.consentMissing` | Не отмечено | Белгіленбеген |  |
+| `privacy.consentRequested` | Попросили школу. | Мектептен сұрадық. |  |
+| `privacy.consentAlreadyRequested` | Уже попросили — школа увидит запрос. | Сұрап қойдық — мектеп өтінішті көреді. |  |
+| `ui.done` | Готово. | Дайын. |  |
+| `ui.copyCode` | Скопировать код | Кодты көшіру |  |
+| `ui.codeCopied` | Код скопирован | Код көшірілді |  |
+| `errors.schoolAdminOnly` | Эта страница только для завуча школы. | Бұл бет тек мектеп директорының орынбасарына арналған. | ⚑ |
+| `teacher.status.pending` | Ждёт подтверждения | Растауды күтуде |  |
+| `teacher.status.verified` | Подтверждён | Расталды |  |
+| `teacher.firstRunTitle` | Создайте первую акцию | Алғашқы акцияңызды жасаңыз |  |
+| `teacher.firstRunBody` | Раздел «Акции» откроется совсем скоро. | «Акциялар» бөлімі жақында ашылады. |  |
+| `teacher.inbox.newTeachers` | Новые учителя | Жаңа мұғалімдер |  |
+| `teacher.inbox.students` | Ученики ждут подтверждения | Оқушылар растауды күтуде |  |
+| `teacher.school.teachers` | Учителя | Мұғалімдер |  |
+| `teacher.school.students` | Ученики | Оқушылар |  |
+| `teacher.school.coordinators` | Координаторы | Үйлестірушілер |  |
+| `teacher.school.queueEmpty` | Очередь пуста. | Кезек бос. |  |
+| `teacher.school.confirm` | Подтвердить | Растау |  |
+| `teacher.school.reject` | Отклонить | Қабылдамау |  |
+| `teacher.school.notOurs` | Не наш ученик | Біздің оқушы емес |  |
+| `teacher.school.revokeAccess` | Отозвать доступ | Рұқсатты қайтарып алу |  |
+| `teacher.school.restoreAccess` | Вернуть доступ | Рұқсатты қайтару |  |
+| `teacher.school.revokeMembership` | Отозвать подтверждение | Растауды қайтарып алу |  |
+| `teacher.school.reason` | Причина (видит учитель) | Себебі (мұғалім көреді) |  |
+| `teacher.school.reasonHint` | От 3 до 300 символов. | 3-тен 300 таңбаға дейін. |  |
+| `teacher.school.rejectTitle` | Отклонить заявку? | Өтінімді қабылдамау керек пе? |  |
+| `teacher.school.revokeAccessTitle` | Отозвать доступ? | Рұқсатты қайтарып алу керек пе? |  |
+| `teacher.school.deputyRequested` | Просит права завуча | Директор орынбасары құқығын сұрайды | ⚑ |
+| `teacher.school.group.pending` | Ждут подтверждения | Растауды күтуде |  |
+| `teacher.school.group.verified` | Подтверждённые | Расталғандар |  |
+| `teacher.school.group.revoked` | Доступ отозван | Рұқсаты қайтарылған | ⚑ |
+| `teacher.school.group.rejected` | Отклонённые | Қабылданбағандар |  |
+| `teacher.school.noTeachers` | Учителей пока нет. | Әзірге мұғалімдер жоқ. |  |
+| `teacher.school.waitingSince` | Ждёт с {date} | {date} бастап күтуде |  |
+| `teacher.school.teacherConfirmed` | Учитель подтверждён. | Мұғалім расталды. |  |
+| `teacher.school.studentConfirmed` | Ученик подтверждён. | Оқушы расталды. |  |
+| `teacher.school.askingConsent` | Просят отметить согласие | Келісімді белгілеуді сұрайды | ⚑ |
+| `teacher.school.allStudents` | Все ученики | Барлық оқушылар |  |
+| `teacher.school.searchStudents` | Имя или фамилия | Аты немесе тегі |  |
+| `teacher.school.nobodyFound` | Никого не нашли. | Ешкім табылмады. |  |
+| `teacher.school.noStudents` | Учеников пока нет. | Әзірге оқушылар жоқ. |  |
+| `teacher.school.waitingTag` | Ждёт подтверждения | Растауды күтуде |  |
+| `teacher.school.notOursTitle` | Не наш ученик? | Біздің оқушы емес пе? |  |
+| `teacher.school.notOursBody` | Ученик увидит это и сможет ввести код школы. | Оқушы мұны көреді және мектеп кодын енгізе алады. | ⚑ |
+| `teacher.school.declinedTag` | Не наш ученик · {date} | Біздің оқушы емес · {date} |  |
+| `teacher.school.membership` | Подтверждение школы | Мектеп растауы |  |
+| `teacher.school.verifiedVia.join_code` | По коду школы | Мектеп коды арқылы |  |
+| `teacher.school.verifiedVia.campaign` | Через кампанию | Науқан арқылы |  |
+| `teacher.school.verifiedVia.email_domain` | По почте школы | Мектеп поштасы арқылы |  |
+| `teacher.school.verifiedVia.staff` | Подтвердил учитель | Мұғалім растады |  |
+| `teacher.school.revokeMembershipTitle` | Отозвать подтверждение? | Растауды қайтарып алу керек пе? |  |
+| `teacher.school.revokeMembershipBody` | Подтверждение и статус координатора закончатся. | Растау мен үйлестіруші мәртебесі тоқтайды. |  |
+| `teacher.school.changeGrade` | Изменить класс | Сыныпты өзгерту |  |
+| `teacher.school.gradeChanged` | Класс изменён. | Сынып өзгертілді. |  |
+| `teacher.school.code` | Код школы | Мектеп коды |  |
+| `teacher.school.codeBody` | По коду ученик подтверждает школу сам. | Оқушы мектебін код арқылы өзі растайды. |  |
+| `teacher.school.newCode` | Новый код школы | Жаңа мектеп коды |  |
+| `teacher.school.newCodeTitle` | Показать новый код? | Жаңа кодты көрсету керек пе? |  |
+| `teacher.school.newCodeBody` | Старый перестанет работать, подтверждённые ученики останутся. | Ескі код жұмыс істемейді, расталған оқушылар қалады. |  |
+| `teacher.school.showCode` | Показать код | Кодты көрсету |  |
+| `teacher.school.codeShownOnce` | Код показан один раз. Сохраните его. | Код бір рет көрсетілді. Оны сақтаңыз. |  |
+| `teacher.school.consentRecord` | Отметить согласие | Келісімді белгілеу |  |
+| `teacher.school.consentRecorded` | Согласие родителей получено | Ата-ана келісімі алынды |  |
+| `teacher.school.consentRequired` | Отметьте, что согласие получено. | Келісім алынғанын белгілеңіз. |  |
+| `teacher.school.consentMethod` | Как получено согласие | Келісім қалай алынды |  |
+| `teacher.school.consentPaper` | Бумажная форма школы | Мектептің қағаз формасы |  |
+| `teacher.school.consentAdult` | Ученику уже 18 | Оқушыға 18 жас толған |  |
+| `teacher.school.parentName` | Имя родителя | Ата-ананың аты |  |
+| `teacher.school.parentContact` | Контакт родителя | Ата-ананың байланысы |  |
+| `teacher.school.recordedBy` | Кто отметил | Кім белгіледі |  |
+| `teacher.school.consentWithdraw` | Отозвать согласие | Келісімді қайтарып алу |  |
+| `teacher.school.consentWithdrawTitle` | Отозвать согласие? | Келісімді қайтарып алу керек пе? |  |
+| `teacher.school.consentWithdrawBody` | Показ для комиссий выключится, ученик пропадёт из шортлистов. | Комиссияларға көрсету өшіріледі, оқушы іріктелгендер тізімдерінен шығады. | ⚑ |
+| `teacher.school.grant` | Выдать статус | Мәртебе беру |  |
+| `teacher.school.grantTitle` | Статус координатора | Үйлестіруші мәртебесі |  |
+| `teacher.school.granted` | Статус выдан. | Мәртебе берілді. |  |
+| `teacher.school.revoke` | Отозвать | Қайтарып алу |  |
+| `teacher.school.revokeGrantTitle` | Отозвать статус? | Мәртебені қайтарып алу керек пе? |  |
+| `teacher.school.revokeGrantBody` | Сканер у ученика сразу закроется. | Оқушының сканері бірден жабылады. |  |
+| `teacher.school.student` | Ученик | Оқушы |  |
+| `teacher.school.choose` | Выберите | Таңдаңыз |  |
+| `teacher.school.chooseMissing` | Выберите из списка. | Тізімнен таңдаңыз. |  |
+| `teacher.school.scopeTitle` | Где действует статус | Мәртебе қайда жарамды |  |
+| `teacher.school.scope.school` | Школа | Мектеп |  |
+| `teacher.school.scope.initiative` | Акция | Акция |  |
+| `teacher.school.scope.campaign` | Кампания | Науқан |  |
+| `teacher.school.scopeHelp` | Школа — отметки на акциях школы. Купоны в буфет сканируют только по статусу «Кампания». | Мектеп — мектеп акцияларындағы белгілер. Буфет купондарын тек «Науқан» мәртебесімен сканерлейді. | ⚑ |
+| `teacher.school.until` | До | Дейін |  |
+| `teacher.school.untilDate` | До {date} | {date} дейін |  |
+| `teacher.school.time` | Время | Уақыты |  |
+| `teacher.school.untilInvalid` | Укажите дату в будущем, не дальше года. | Болашақтағы күнді көрсетіңіз, бір жылдан аспасын. |  |
+| `teacher.school.note` | Заметка | Ескертпе |  |
+| `teacher.school.grantedBy` | Кто выдал: {name} | Кім берді: {name} |  |
+| `teacher.school.noGrants` | Координаторов пока нет. | Әзірге үйлестірушілер жоқ. |  |
+| `teacher.school.noTargets` | Сейчас выбрать нечего. | Қазір таңдайтын ештеңе жоқ. |  |
+| `admin.users` | Пользователи | Пайдаланушылар |  |
+| `admin.byRole.student` | Ученики | Оқушылар |  |
+| `admin.byRole.teacher` | Учителя | Мұғалімдер |  |
+| `admin.byRole.school_admin` | Завучи | Директор орынбасарлары | ⚑ |
+| `admin.byRole.committee` | Комиссия | Комиссия |  |
+| `admin.byRole.admin` | Администраторы | Әкімшілер |  |
+| `admin.queue.teachers` | Учителя ждут подтверждения | Мұғалімдер растауды күтуде |  |
+| `admin.queue.deputies` | Запросы прав завуча | Директор орынбасары құқығына өтінімдер | ⚑ |
+| `admin.queue.unconfirmed` | Почта не подтверждена | Пошта расталмаған |  |
+| `admin.queue.unconfirmedNote` | Только для учителей и комиссии. Ученики входят через Google. | Тек мұғалімдер мен комиссия үшін. Оқушылар Google арқылы кіреді. |  |
+| `admin.confirmEmail` | Подтвердить почту | Поштаны растау |  |
+| `admin.emailConfirmed` | Почта подтверждена. | Пошта расталды. |  |
+| `admin.approveDeputy` | Назначить завучем | Директор орынбасары етіп тағайындау | ⚑ |
+| `admin.removeDeputy` | Снять права завуча | Директор орынбасары құқығын алу | ⚑ |
+| `admin.removeDeputyTitle` | Снять права завуча? | Директор орынбасары құқығын алу керек пе? | ⚑ |
+| `admin.removeDeputyBody` | Останется обычный доступ учителя. | Кәдімгі мұғалім рұқсаты қалады. |  |
+| `admin.actions` | Действия | Әрекеттер |  |
+| `admin.schools.add` | Добавить школу | Мектеп қосу |  |
+| `admin.schools.edit` | Изменить школу | Мектепті өзгерту |  |
+| `admin.schools.name` | Название | Атауы |  |
+| `admin.schools.state` | Статус | Күйі |  |
+| `admin.schools.active` | Активна | Белсенді |  |
+| `admin.schools.inactive` | Выключена | Өшірілген |  |
+| `admin.schools.empty` | Школ пока нет. | Әзірге мектептер жоқ. |  |
+| `admin.schools.slugHint` | От 2 до 40 символов: строчные латинские буквы, цифры, дефис. | 2-ден 40 таңбаға дейін: кіші латын әріптері, сандар, дефис. |  |
+| `admin.schools.slugTaken` | Этот адрес уже занят. | Бұл мекенжай бос емес. |  |
+| `admin.schools.domainsHint` | Через запятую. Ученик с такой почтой подтверждается сразу. | Үтір арқылы. Мұндай поштасы бар оқушы бірден расталады. |  |
+| `admin.schools.publicDomain` | Это общая почта: её может завести кто угодно. | Бұл жалпыға ортақ пошта: оны кез келген адам аша алады. |  |
+| `admin.schools.fields.slug` | Адрес (латиница) | Мекенжай (латынша) |  |
+| `admin.schools.fields.nameRu` | Название (рус.) | Атауы (орыс.) |  |
+| `admin.schools.fields.nameKk` | Название (каз.) | Атауы (қаз.) |  |
+| `admin.schools.fields.nameEn` | Название (англ.) | Атауы (ағыл.) |  |
+| `admin.schools.fields.city` | Город | Қала |  |
+| `admin.schools.fields.emailDomains` | Домены почты учеников | Оқушы поштасының домендері |  |
+| `admin.schools.fields.requireGuardianConsent` | Согласие родителей для показа комиссиям | Комиссияларға көрсету үшін ата-ана келісімі |  |
+| `admin.schools.fields.isActive` | Школа активна | Мектеп белсенді |  |
+| `admin.invites.create` | Создать код | Код жасау |  |
+| `admin.invites.newCode` | Код приглашения | Шақыру коды |  |
+| `admin.invites.shownOnce` | Код показывается один раз. Скопируйте его сейчас. | Код бір рет көрсетіледі. Оны қазір көшіріп алыңыз. |  |
+| `admin.invites.codes` | Коды | Кодтар |  |
+| `admin.invites.code` | Код | Код |  |
+| `admin.invites.uses` | Использования | Қолданылуы |  |
+| `admin.invites.usesLeft` | Осталось: {left} из {max} | Қалды: {left} / {max} |  |
+| `admin.invites.expires` | Действует до | Жарамды мерзімі |  |
+| `admin.invites.state` | Статус | Күйі |  |
+| `admin.invites.status.active` | Действует | Жарамды |  |
+| `admin.invites.status.expired` | Истёк | Мерзімі өтті |  |
+| `admin.invites.status.used` | Использован | Пайдаланылды |  |
+| `admin.invites.status.revoked` | Отозван | Қайтарылды | ⚑ |
+| `admin.invites.empty` | Кодов пока нет. | Әзірге кодтар жоқ. |  |
+| `admin.invites.revoke` | Отозвать код | Кодты қайтарып алу |  |
+| `admin.invites.revokeTitle` | Отозвать код? | Кодты қайтарып алу керек пе? |  |
+| `admin.invites.revokeBody` | По нему больше никто не войдёт. Доступ тех, кто уже в комиссии, останется. | Онымен енді ешкім кіре алмайды. Комиссияда бар адамдардың рұқсаты қалады. |  |
+| `admin.invites.members` | Члены комиссий | Комиссия мүшелері |  |
+| `admin.invites.memberName` | Имя | Аты |  |
+| `admin.invites.joined` | В комиссии с | Комиссияда |  |
+| `admin.invites.membersEmpty` | В комиссиях пока никого нет. | Комиссияларда әзірге ешкім жоқ. |  |
+| `admin.invites.revokeAccess` | Отозвать доступ | Рұқсатты қайтарып алу |  |
+| `admin.invites.revokeAccessTitle` | Отозвать доступ? | Рұқсатты қайтарып алу керек пе? |  |
+| `admin.invites.revokeAccessBody` | Доступ закроется сразу, шортлисты этого человека удалятся. | Рұқсат бірден жабылады, бұл адамның іріктелгендер тізімдері жойылады. |  |
+| `admin.invites.fields.institution` | Вуз или организация | ЖОО немесе ұйым |  |
+| `admin.invites.fields.maxUses` | Сколько раз можно использовать | Қанша рет қолдануға болады |  |
+| `admin.invites.fields.validDays` | Срок действия, дней | Жарамдылық мерзімі, күн |  |
+| `teacher.school.noGrant` | Действующего статуса нет. | Қолданыстағы мәртебе жоқ. | ⚑ |
+| `admin.schools.about` | О школе | Мектеп туралы |  |
+| `auth.errors.sign_out_partial` | Вышли только на этом устройстве. Войдите и попробуйте ещё раз. | Тек осы құрылғыдан шықтыңыз. Кіріп, қайта көріңіз. | ⚑ |

@@ -84,3 +84,7 @@ export function parseAlmatyLocal(value: string): Date | null {
   if (Number.isNaN(wall.getTime()) || wall.toISOString().slice(0, 16) !== value) return null
   return new Date(wall.getTime() - 5 * 3_600_000)
 }
+
+/** The other way round: an instant as the value of a `datetime-local` field in Almaty time. */
+export const toAlmatyLocal = (value: DateInput): string =>
+  new Date(toDate(value).getTime() + 5 * 3_600_000).toISOString().slice(0, 16)
