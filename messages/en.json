@@ -18,6 +18,24 @@
       "ru": "Russian",
       "kk": "Kazakh",
       "en": "English"
+    },
+    "gradeLabel": "Grade {grade}",
+    "subjects": {
+      "math": "Mathematics",
+      "physics": "Physics",
+      "chemistry": "Chemistry",
+      "biology": "Biology",
+      "geography": "Geography",
+      "history": "History",
+      "kazakh": "Kazakh language and literature",
+      "russian": "Russian language and literature",
+      "english": "English",
+      "informatics": "Computer science",
+      "art": "Art",
+      "pe": "Physical education",
+      "homeroom": "Homeroom",
+      "upbringing": "Pastoral care",
+      "other": "Other"
     }
   },
   "ui": {
@@ -106,8 +124,23 @@
     "installedSignIn": "The installed app needs you to sign in once more.",
     "noAccount": "No account yet?",
     "errors": {
-      "generic": "Couldn't sign you in. Try again."
-    }
+      "generic": "Couldn't sign you in. Try again.",
+      "invalid_credentials": "Wrong email or password.",
+      "email_not_confirmed": "Confirm your email — we sent a link to {email}.",
+      "otp_expired": "The code has expired. Send a new one.",
+      "over_email_send_rate_limit": "Too many emails. Wait a minute.",
+      "over_request_rate_limit": "Too many attempts. Wait a minute.",
+      "email_address_invalid": "Check the email address.",
+      "weak_password": "Use at least 8 characters.",
+      "same_password": "The new password matches the old one.",
+      "flow_state_not_found": "Sign-in started in another browser. Start again here.",
+      "access_denied": "Sign-in cancelled.",
+      "confirm_link": "This link has expired.",
+      "oauth_start": "Couldn't open Google. Try again.",
+      "auth_callback": "Couldn't sign you in. Try again.",
+      "user_banned": "This account is blocked. Contact the {brand} admin."
+    },
+    "wrongCode": "That code doesn't match. Check the digits."
   },
   "onboarding": {},
   "home": {},
@@ -401,9 +434,24 @@
     "cannot_report_own": "You can't report your own content — you can edit it instead.",
     "email_domain_blocked": "Temporary inboxes aren't accepted. Sign in with Google or use your own email.",
     "live_data_exists": "Live coupons exist — you can't switch back to test mode.",
-    "correction_window_closed": "A certificate can be corrected within 7 days of issue. Now only the admin can do it."
+    "correction_window_closed": "A certificate can be corrected within 7 days of issue. Now only the admin can do it.",
+    "pseudonym_real_name": "Don't use your real name.",
+    "pseudonym_taken": "That pseudonym is taken. Try another."
   },
-  "categories": {},
+  "categories": {
+    "ecology": "Ecology",
+    "helping": "Helping people",
+    "animals": "Animals",
+    "science": "Science & research",
+    "it": "IT & robotics",
+    "sport": "Sport",
+    "art": "Art & design",
+    "media": "Media",
+    "health": "Health",
+    "education": "Education & mentoring",
+    "city": "City & community",
+    "business": "Entrepreneurship"
+  },
   "stats": {},
   "export": {}
 }

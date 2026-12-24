@@ -314,3 +314,48 @@ fix pass:
 | string | RU | KK | ⚑ |
 |---|---|---|---|
 | `offline.html` › `qrAlt` (name of the saved QR image) | QR-код | QR-код |  |
+| `auth.errors.invalid_credentials` | Неверная почта или пароль. | Пошта немесе құпиясөз қате. |  |
+| `auth.errors.email_not_confirmed` | Подтвердите почту — письмо ушло на {email}. | Поштаңызды растаңыз — хат {email} адресіне жіберілді. |  |
+| `auth.errors.otp_expired` | Код устарел. Отправьте новый. | Кодтың мерзімі өтті. Жаңасын жіберіңіз. |  |
+| `auth.errors.over_email_send_rate_limit` | Слишком много писем. Подождите минуту. | Хат тым көп. Бір минут күтіңіз. |  |
+| `auth.errors.over_request_rate_limit` | Слишком много попыток. Подождите минуту. | Әрекет тым көп. Бір минут күтіңіз. |  |
+| `auth.errors.email_address_invalid` | Проверьте адрес почты. | Пошта мекенжайын тексеріңіз. |  |
+| `auth.errors.weak_password` | Пароль — не короче 8 символов. | Құпиясөз кемінде 8 таңба болуы керек. |  |
+| `auth.errors.same_password` | Новый пароль совпадает со старым. | Жаңа құпиясөз ескісімен бірдей. |  |
+| `auth.errors.flow_state_not_found` | Вход начался в другом браузере. Начните заново здесь. | Кіру басқа браузерде басталды. Осы жерден қайта бастаңыз. |  |
+| `auth.errors.access_denied` | Вход отменён. | Кіру тоқтатылды. | ⚑ |
+| `auth.errors.confirm_link` | Ссылка устарела. | Сілтеменің мерзімі өтті. |  |
+| `auth.errors.oauth_start` | Не получилось открыть Google. Попробуйте ещё раз. | Google ашылмады. Қайталап көріңіз. |  |
+| `auth.errors.auth_callback` | Не получилось войти. Попробуйте ещё раз. | Кіру мүмкін болмады. Қайталап көріңіз. |  |
+| `auth.errors.user_banned` | Аккаунт заблокирован. Напишите администратору {brand}. | Аккаунт бұғатталған. {brand} әкімшісіне жазыңыз. |  |
+| `common.gradeLabel` | {grade} класс | {grade}-сынып |  |
+| `common.subjects.math` | Математика | Математика |  |
+| `common.subjects.physics` | Физика | Физика |  |
+| `common.subjects.chemistry` | Химия | Химия |  |
+| `common.subjects.biology` | Биология | Биология |  |
+| `common.subjects.geography` | География | География |  |
+| `common.subjects.history` | История | Тарих |  |
+| `common.subjects.kazakh` | Казахский язык и литература | Қазақ тілі мен әдебиеті |  |
+| `common.subjects.russian` | Русский язык и литература | Орыс тілі мен әдебиеті |  |
+| `common.subjects.english` | Английский язык | Ағылшын тілі |  |
+| `common.subjects.informatics` | Информатика | Информатика |  |
+| `common.subjects.art` | Искусство | Өнер |  |
+| `common.subjects.pe` | Физкультура | Дене шынықтыру |  |
+| `common.subjects.homeroom` | Классное руководство | Сынып жетекшілігі |  |
+| `common.subjects.upbringing` | Воспитательная работа | Тәрбие жұмысы |  |
+| `common.subjects.other` | Другое | Басқа |  |
+| `auth.wrongCode` | Код не подходит. Проверьте цифры. | Код сәйкес келмейді. Сандарды тексеріңіз. |  |
+| `categories.ecology` | Экология | Экология |  |
+| `categories.helping` | Помощь людям | Адамдарға көмек |  |
+| `categories.animals` | Животные | Жануарлар |  |
+| `categories.science` | Наука и ресерч | Ғылым және зерттеу |  |
+| `categories.it` | IT и роботы | IT және робототехника |  |
+| `categories.sport` | Спорт | Спорт |  |
+| `categories.art` | Искусство и дизайн | Өнер және дизайн |  |
+| `categories.media` | Медиа | Медиа |  |
+| `categories.health` | Здоровье | Денсаулық |  |
+| `categories.education` | Образование и наставничество | Білім және тәлімгерлік |  |
+| `categories.city` | Город и сообщество | Қала және қауымдастық |  |
+| `categories.business` | Предпринимательство | Кәсіпкерлік |  |
+| `errors.pseudonym_real_name` | Не используй настоящие имя и фамилию. | Шын аты-жөніңді жазба. |  |
+| `errors.pseudonym_taken` | Этот псевдоним занят. Придумай другой. | Бұл бүркеншік ат бос емес. Басқасын ойлап тап. |  |

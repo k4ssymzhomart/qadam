@@ -1,4 +1,14 @@
 {
   "$comment": "Key prefixes that code reaches through computed keys (P1 §5.7). A component that iterates keys adds its prefix here.",
-  "prefixes": ["errors.", "auth.errors.", "nav.", "common.role.", "common.localeIn.", "ui.", "privacy."]
+  "prefixes": [
+    "errors.",
+    "auth.errors.",
+    "nav.",
+    "common.role.",
+    "common.localeIn.",
+    "ui.",
+    "privacy.",
+    "common.subjects.",
+    "categories."
+  ]
 }

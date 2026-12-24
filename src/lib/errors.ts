@@ -12,6 +12,32 @@ export function dbError(e: Pick<PostgrestError, 'code' | 'message'>): AppError {
   return { key: 'errors.generic' } // log e.code + e.message server-side, never PII
 }
 
-export function authError(e: Pick<AuthError, 'code'>): AppError {
-  return { key: `auth.errors.${e.code ?? 'generic'}` } // over_email_send_rate_limit, otp_expired, flow_state_not_found …
+// Auth codes with copy under `auth.errors.<code>`; the last four are ours (the routes under /auth and startGoogle).
+const AUTH_ERROR_KEYS = new Set<string>([
+  'invalid_credentials',
+  'email_not_confirmed',
+  'otp_expired',
+  'over_email_send_rate_limit',
+  'over_request_rate_limit',
+  'email_address_invalid',
+  'weak_password',
+  'same_password',
+  'flow_state_not_found',
+  'user_banned',
+  'access_denied',
+  'confirm_link',
+  'oauth_start',
+  'auth_callback',
+])
+
+/** Sign-in started in one browser and finished in another: no verifier cookie, or its flow state is gone (P2 C13). */
+export const isOtherBrowser = (code: string | undefined): boolean =>
+  ['pkce_code_verifier_not_found', 'flow_state_not_found', 'flow_state_expired', 'bad_code_verifier'].includes(
+    code ?? '',
+  )
+
+/** Also takes `/login?error=<code>` from the URL, so anything unknown becomes the generic copy. */
+export function authError(e: { code?: AuthError['code'] }): AppError {
+  if (isOtherBrowser(e.code)) return { key: 'auth.errors.flow_state_not_found' }
+  return { key: `auth.errors.${e.code && AUTH_ERROR_KEYS.has(e.code) ? e.code : 'generic'}` }
 }
