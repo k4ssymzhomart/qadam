@@ -11,7 +11,7 @@ test('a student answers the questions, lands on /home and confirms the school', 
 
   await expect(page.getByTestId('onb-step-1')).toBeVisible()
   await page.getByTestId('onb-next').click()
-  await expect(page.getByTestId('onb-problem')).toBeVisible()
+  await expect(page.getByTestId('onb-first-name')).toHaveAttribute('aria-invalid', 'true')
   await page.getByTestId('onb-first-name').fill('Айгерим')
   await page.getByTestId('onb-last-name').fill('Тестова')
   await page.getByTestId('onb-consent').check()

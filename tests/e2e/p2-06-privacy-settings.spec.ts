@@ -101,7 +101,7 @@ test('a teacher’s card, the data file and signing out everywhere', async ({ pa
   await page.evaluate(() => localStorage.setItem('qadam:draft', 'x'))
   await page.getByTestId('settings-sign-out-all').getByRole('button').click()
   await page.getByTestId('confirm-sheet-confirm').click()
-  await expect(page).toHaveURL(/\/(login)?$/)
+  await expect(page).toHaveURL('/')
   expect(await page.evaluate(() => localStorage.getItem('qadam:draft'))).toBeNull()
   // The other device cannot renew its session: it is out when its access token ends, within the hour
   expect((await second.auth.refreshSession()).error).not.toBeNull()

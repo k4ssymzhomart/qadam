@@ -36,7 +36,7 @@ test('the code from /signup carries into onboarding and works once', async ({ pa
   await expect(page.getByTestId('onb-step-3')).toBeVisible()
   await page.getByTestId('onb-next').click()
   await page.getByTestId('onb-next').click()
-  await expect(page.getByTestId('onb-problem')).toBeVisible() // the rules come first
+  await expect(page.getByTestId('onb-rules')).toHaveAttribute('aria-invalid', 'true') // the rules come first
   await page.getByTestId('onb-rules').check()
   await page.getByTestId('onb-consent').check()
   await page.getByTestId('onb-next').click()

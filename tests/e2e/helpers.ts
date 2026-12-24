@@ -102,6 +102,26 @@ export async function overflows(page: Page): Promise<string[]> {
   })
 }
 
+/** Three lines or more in a column of a few letters: a row that should have wrapped (WCAG 1.4.4). */
+export async function squeezed(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = []
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    while (texts.nextNode()) {
+      const text = texts.currentNode.textContent!.trim()
+      const el = texts.currentNode.parentElement!
+      if (text.length < 6 || el.closest('script, style, .sr-only, [aria-hidden="true"], dialog:not([open])')) continue
+      const range = document.createRange()
+      range.selectNodeContents(texts.currentNode)
+      const { width, height } = range.getBoundingClientRect()
+      const { fontSize, lineHeight } = getComputedStyle(el)
+      if (width > 0 && height > 2.5 * parseFloat(lineHeight) && width < 3 * parseFloat(fontSize))
+        out.push(`squeezed: ${text.slice(0, 20)} (${Math.round(width)} px)`)
+    }
+    return out
+  })
+}
+
 /** Chooses a picture-like radio (its input is transparent) inside a sheet, once the sheet has stopped moving. */
 export async function pick(radio: Locator) {
   await radio.scrollIntoViewIfNeeded()

@@ -61,7 +61,7 @@ test('an account waiting for deletion can only cancel or sign out', async ({ pag
   await hydrated(page)
   await page.getByTestId('settings-delete').click()
   await page.getByTestId('confirm-sheet-confirm').click()
-  await expect(page).toHaveURL(/\/(login)?$/) // signed out at once
+  await expect(page).toHaveURL('/') // signed out at once
   await signIn(page, user)
   await expect(page.getByTestId('deletion-pending')).toBeVisible()
   await hydrated(page)
