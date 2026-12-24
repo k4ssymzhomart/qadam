@@ -183,6 +183,17 @@ describe('password', () => {
     expect(JSON.stringify(res)).not.toContain('short7!')
     expect(auth.signUp).not.toHaveBeenCalled()
   })
+  it('writes neither the password nor the address to the log [N7]', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const error = { code: 'unexpected_failure', message: `a@b.kz ${PASSWORD}` }
+    auth.signInWithPassword.mockResolvedValueOnce({ error })
+    auth.signUp.mockResolvedValueOnce({ error })
+    await a.signInWithPassword({ email: 'a@b.kz', password: PASSWORD })
+    await a.signUpWithPassword({ email: 'a@b.kz', password: PASSWORD, role: 'student' })
+    expect(log).toHaveBeenCalled()
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(new RegExp(`${PASSWORD}|a@b.kz`))
+    log.mockRestore()
+  })
   it('gives the same answer to every reset request', async () => {
     auth.resetPasswordForEmail.mockResolvedValueOnce({ error: { code: 'over_email_send_rate_limit' } })
     expect(await a.requestPasswordReset({ email: 'a@b.kz' })).toEqual({ ok: true, data: undefined })

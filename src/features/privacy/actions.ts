@@ -64,6 +64,25 @@ export async function requestGuardianConsent(): Promise<ActionResult> {
   return { ok: true, data: undefined }
 }
 
+/** Everything the product stores about the caller, for a file the browser saves (N6); five a day. */
+export async function exportMyData(): Promise<ActionResult<{ json: string }>> {
+  const supabase = await createClient()
+  await requireUserId(supabase)
+  const { data, error } = await supabase.rpc('export_my_data')
+  if (error) return { ok: false, error: dbError(error) }
+  return { ok: true, data: { json: JSON.stringify(data, null, 2) } }
+}
+
+/** Deletion runs in 7 days; this device signs out now, and signing in again offers to cancel. */
+export async function requestAccountDeletion(): Promise<ActionResult> {
+  const supabase = await createClient()
+  await requireUserId(supabase)
+  const { error } = await supabase.rpc('request_account_deletion')
+  if (error) return { ok: false, error: dbError(error) }
+  await supabase.auth.signOut({ scope: 'local' })
+  return { ok: true, data: undefined }
+}
+
 export async function cancelAccountDeletion(): Promise<ActionResult> {
   const supabase = await createClient()
   await requireUserId(supabase)
