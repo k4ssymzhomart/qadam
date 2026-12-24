@@ -34,77 +34,89 @@ export default async function InvitesPage() {
       </div>
       <div className="flex flex-col items-start gap-6 px-page py-6 lg:max-w-app lg:px-page-lg">
         <InviteButton />
-        <h2 className="text-heading">{t('codes')}</h2>
-        <DataTable
-          caption={t('codes')}
-          className="w-full"
-          rows={invites}
-          rowKey={(i) => i.id}
-          rowTestId="admin-invite-row"
-          empty={<EmptyState size="section" art="envelope" title={t('empty')} />}
-          columns={[
-            { key: 'institution', header: t('fields.institution'), rowHeader: true, cell: (i) => i.institution },
-            {
-              key: 'code',
-              header: t('code'),
-              // Only the last four characters are stored readable; the code itself is a hash
-              cell: (i) => <span className="tracking-code whitespace-nowrap">…{i.hint}</span>,
-            },
-            { key: 'uses', header: t('uses'), cell: (i) => t('usesLeft', { left: i.left, max: i.max }) },
-            { key: 'expires', header: t('expires'), cell: (i) => i.expires },
-            {
-              key: 'state',
-              header: t('state'),
-              cell: (i) => <Tag tone={i.status === 'active' ? 'skill' : 'quiet'} label={t(`status.${i.status}`)} />,
-            },
-            {
-              key: 'actions',
-              header: tAdmin('actions'),
-              actions: true,
-              cell: (i) =>
-                i.status === 'active' && (
-                  <ActionButton
-                    label={t('revoke')}
-                    action={revokeCommitteeInvite.bind(null, { inviteId: i.id })}
-                    done={tUi('done')}
-                    confirm={{ art: 'envelope', title: t('revokeTitle'), body: t('revokeBody') }}
-                    data-testid="admin-invite-revoke"
-                  />
-                ),
-            },
-          ]}
-        />
-        <h2 className="text-heading">{t('members')}</h2>
-        <DataTable
-          caption={t('members')}
-          className="w-full"
-          rows={members}
-          rowKey={(m) => m.id}
-          rowTestId="admin-member-row"
-          empty={<EmptyState size="section" art="search-speech" title={t('membersEmpty')} />}
-          columns={[
-            { key: 'name', header: t('memberName'), rowHeader: true, cell: (m) => m.name },
-            { key: 'institution', header: t('fields.institution'), cell: (m) => m.institution },
-            { key: 'joined', header: t('joined'), cell: (m) => m.joined },
-            {
-              key: 'actions',
-              header: tAdmin('actions'),
-              actions: true,
-              cell: (m) =>
-                m.revoked ? (
-                  <Tag tone="quiet" label={t('status.revoked')} />
-                ) : (
-                  <ActionButton
-                    label={t('revokeAccess')}
-                    action={revokeCommitteeMember.bind(null, { userId: m.id })}
-                    done={tUi('done')}
-                    confirm={{ art: 'search-speech', title: t('revokeAccessTitle'), body: t('revokeAccessBody') }}
-                    data-testid="admin-member-revoke"
-                  />
-                ),
-            },
-          ]}
-        />
+        <section className="flex w-full flex-col gap-6">
+          <h2 className="text-heading">{t('codes')}</h2>
+          <DataTable
+            caption={t('codes')}
+            className="w-full"
+            rows={invites}
+            rowKey={(i) => i.id}
+            rowTestId="admin-invite-row"
+            empty={<EmptyState size="section" art="envelope" title={t('empty')} />}
+            columns={[
+              { key: 'institution', header: t('fields.institution'), rowHeader: true, cell: (i) => i.institution },
+              {
+                key: 'code',
+                header: t('code'),
+                // Only the last four characters are stored readable; the code itself is a hash
+                cell: (i) => <span className="tracking-code whitespace-nowrap">…{i.hint}</span>,
+              },
+              { key: 'uses', header: t('uses'), cell: (i) => t('usesLeft', { left: i.left, max: i.max }) },
+              { key: 'expires', header: t('expires'), cell: (i) => i.expires },
+              {
+                key: 'state',
+                header: t('state'),
+                cell: (i) => <Tag tone={i.status === 'active' ? 'skill' : 'quiet'} label={t(`status.${i.status}`)} />,
+              },
+              {
+                key: 'actions',
+                header: tAdmin('actions'),
+                actions: true,
+                cell: (i) =>
+                  i.status === 'active' && (
+                    <ActionButton
+                      label={t('revoke')}
+                      action={revokeCommitteeInvite.bind(null, { inviteId: i.id })}
+                      done={tUi('done')}
+                      confirm={{
+                        art: 'envelope',
+                        title: t('revokeTitle'),
+                        body: t('revokeBody', { institution: i.institution, hint: i.hint }),
+                      }}
+                      data-testid="admin-invite-revoke"
+                    />
+                  ),
+              },
+            ]}
+          />
+        </section>
+        <section className="flex w-full flex-col gap-6">
+          <h2 className="text-heading">{t('members')}</h2>
+          <DataTable
+            caption={t('members')}
+            className="w-full"
+            rows={members}
+            rowKey={(m) => m.id}
+            rowTestId="admin-member-row"
+            empty={<EmptyState size="section" art="search-speech" title={t('membersEmpty')} />}
+            columns={[
+              { key: 'name', header: t('memberName'), rowHeader: true, cell: (m) => m.name },
+              { key: 'institution', header: t('fields.institution'), cell: (m) => m.institution },
+              { key: 'joined', header: t('joined'), cell: (m) => m.joined },
+              {
+                key: 'actions',
+                header: tAdmin('actions'),
+                actions: true,
+                cell: (m) =>
+                  m.revoked ? (
+                    <Tag tone="quiet" label={t('status.revoked')} />
+                  ) : (
+                    <ActionButton
+                      label={t('revokeAccess')}
+                      action={revokeCommitteeMember.bind(null, { userId: m.id })}
+                      done={tUi('done')}
+                      confirm={{
+                        art: 'search-speech',
+                        title: t('revokeAccessTitle'),
+                        body: t('revokeAccessBody', { name: m.name, institution: m.institution }),
+                      }}
+                      data-testid="admin-member-revoke"
+                    />
+                  ),
+              },
+            ]}
+          />
+        </section>
       </div>
     </div>
   )

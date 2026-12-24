@@ -13,6 +13,7 @@ import { ReapplyForm } from '@/features/onboarding/components/reapply-form'
 import { getActiveSchools } from '@/features/onboarding/queries'
 import type { Locale } from '@/i18n/locales'
 import { requireOnboarded, type Viewer } from '@/lib/auth/viewer'
+import { cn } from '@/lib/cn'
 import { createClient } from '@/lib/supabase/server'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -71,7 +72,7 @@ export default async function TeacherPage() {
         {queues.length === 0 && !firstRun ? (
           <EmptyState art="party" title={t('inboxEmpty')} body={t('inboxEmptyBody')} className="flex-1" />
         ) : (
-          <div className="grid gap-4 px-page pt-4 pb-10 md:grid-cols-2 lg:max-w-app lg:grid-cols-3 lg:gap-6 lg:px-page-lg">
+          <div className="grid grid-cols-1 gap-4 px-page pt-4 pb-10 md:grid-cols-2 lg:max-w-app lg:grid-cols-3 lg:gap-6 lg:px-page-lg">
             {queues.map((c) => (
               <Card
                 key={c.title}
@@ -119,7 +120,7 @@ export default async function TeacherPage() {
             status={viewer.teacherStatus}
             label={t(rejected ? 'status.rejected' : 'status.revoked')}
           />
-          <h1 className={reason ? 'text-heading' : 'text-title'}>{text}</h1>
+          <h1 className={cn('wrap-anywhere', reason ? 'text-heading' : 'text-title')}>{text}</h1>
         </div>
         {rejected && <ReapplyForm schools={schools} schoolId={viewer.schoolId} />}
       </PicturePage>

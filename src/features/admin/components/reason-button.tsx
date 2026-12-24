@@ -15,23 +15,31 @@ type Decision = { userId: string; status: 'rejected' | 'revoked' }
 export function ReasonButton(props: Decision) {
   const t = useTranslations('teacher.school')
   const { value, show, sheet } = useSheet<true>()
+  // Here and not in the sheet: this button leaves with the decision, and `useAct` then looks after the focus
+  const [pending, act] = useAct()
   const label = t(props.status === 'rejected' ? 'reject' : 'revokeAccess')
   return (
     <>
       <Button variant="ghost" size="sm" onClick={() => show(true)} data-testid={`school-teacher-${props.status}`}>
         {label}
       </Button>
-      {value && <ReasonSheet {...props} label={label} sheet={sheet} />}
+      {value && <ReasonSheet {...props} label={label} sheet={sheet} pending={pending} act={act} />}
     </>
   )
 }
 
-function ReasonSheet({ userId, status, label, sheet }: Decision & { label: string; sheet: SheetState }) {
+type ReasonSheetProps = Decision & {
+  label: string
+  sheet: SheetState
+  pending: boolean
+  act: ReturnType<typeof useAct>[1]
+}
+
+function ReasonSheet({ userId, status, label, sheet, pending, act }: ReasonSheetProps) {
   const t = useTranslations('teacher.school')
   const tUi = useTranslations('ui')
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string>()
-  const [pending, act] = useAct()
   return (
     <FormSheet
       {...sheet}

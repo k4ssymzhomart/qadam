@@ -16,7 +16,8 @@ export default async function CommitteeLayout({ children }: LayoutProps<'/commit
         data-testid="committee-seat-revoked"
         title={t('seatRevokedTitle')}
         body={t('seatRevokedBody', { brand: brand.name })}
-        action={{ href: '/', children: tCommon('home') }}
+        // «/» leads back here, to the home of the role; the showcase is open to everybody
+        action={{ href: '/explore', children: tCommon('home') }}
         className="min-h-[calc(100dvh-var(--tabbar-h))] md:min-h-dvh"
       />
     </ViewerShell>

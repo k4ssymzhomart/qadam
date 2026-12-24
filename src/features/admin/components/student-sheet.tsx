@@ -15,24 +15,23 @@ import { ConsentButton } from './consent'
 import { GrantItem } from './grants'
 import { useStudentMeta } from './student-meta'
 
-type StudentSheetProps = { student: StudentRow; sheet: SheetState; onChanged: () => void }
+type StudentSheetProps = { student: StudentRow; sheet: SheetState }
 
 /** Everything the school decides about one student: membership, consent, grade, live statuses (docs/02 §7.34). */
-export function StudentSheet({ student, sheet, onChanged }: StudentSheetProps) {
+export function StudentSheet({ student, sheet }: StudentSheetProps) {
   const t = useTranslations('teacher.school')
   const tPrivacy = useTranslations('privacy')
   const tUi = useTranslations('ui')
   const meta = useStudentMeta()
   const [details, setDetails] = useState<StudentDetails>()
   const [, act] = useAct()
+  /** Again after every decision here; `student` itself comes from the list, which follows the server on its own. */
   const load = () => void act(() => openStudent({ userId: student.id }), { onOk: setDetails })
   const loadOnce = useEffectEvent(load)
   useEffect(() => loadOnce(), [])
-  const changed = () => {
-    load()
-    onChanged()
-  }
   const { consent } = student
+  // The form asks for no parent when the student is an adult, but the database keeps the one of an earlier consent
+  const parent = consent?.method === 'adult_self' ? undefined : details
   const method = { school_form: t('consentPaper'), adult_self: t('consentAdult'), parent_online: t('consentRecorded') }
 
   return (
@@ -46,25 +45,28 @@ export function StudentSheet({ student, sheet, onChanged }: StudentSheetProps) {
               ? t('declinedTag', { date: student.declined })
               : t('waitingTag')}
         </p>
+        {/* Two keys: with one, React would keep the button and drop its open question, and the focus with it */}
         {student.via ? (
           <ActionButton
+            key="revoke"
             variant="soft"
             className="self-start"
             label={t('revokeMembership')}
             action={verifyStudent.bind(null, { userId: student.id, verified: false })}
             done={tUi('done')}
             confirm={{ art: 'gradcap', title: t('revokeMembershipTitle'), body: t('revokeMembershipBody') }}
-            onDone={changed}
+            onDone={load}
             data-testid="student-revoke"
           />
         ) : (
           <ActionButton
+            key="confirm"
             variant="soft"
             className="self-start"
             label={t('confirm')}
             action={verifyStudent.bind(null, { userId: student.id, verified: true })}
             done={t('studentConfirmed')}
-            onDone={changed}
+            onDone={load}
             data-testid="student-confirm"
           />
         )}
@@ -76,13 +78,13 @@ export function StudentSheet({ student, sheet, onChanged }: StudentSheetProps) {
           <>
             <p className="text-label text-muted">{`${method[consent.method]} · ${consent.date}`}</p>
             {details?.recordedBy && (
-              <p className="text-label text-muted">{`${t('recordedBy')}: ${details.recordedBy}`}</p>
+              <p className="text-label wrap-anywhere text-muted">{`${t('recordedBy')}: ${details.recordedBy}`}</p>
             )}
-            {details?.guardianName && (
-              <p className="text-label text-muted">{`${t('parentName')}: ${details.guardianName}`}</p>
+            {parent?.guardianName && (
+              <p className="text-label wrap-anywhere text-muted">{`${t('parentName')}: ${parent.guardianName}`}</p>
             )}
-            {details?.guardianContact && (
-              <p className="text-label text-muted">{`${t('parentContact')}: ${details.guardianContact}`}</p>
+            {parent?.guardianContact && (
+              <p className="text-label wrap-anywhere text-muted">{`${t('parentContact')}: ${parent.guardianContact}`}</p>
             )}
             <ActionButton
               className="-ml-4 self-start"
@@ -90,19 +92,19 @@ export function StudentSheet({ student, sheet, onChanged }: StudentSheetProps) {
               action={recordGuardianConsent.bind(null, { userId: student.id, granted: false })}
               done={tUi('done')}
               confirm={{ art: 'scales', title: t('consentWithdrawTitle'), body: t('consentWithdrawBody') }}
-              onDone={changed}
+              onDone={load}
               data-testid="student-consent-withdraw"
             />
           </>
         ) : (
           <>
             <p className="text-label text-muted">{tPrivacy('consentMissing')}</p>
-            <ConsentButton student={student} onDone={changed} />
+            <ConsentButton student={student} onDone={load} />
           </>
         )}
       </section>
 
-      <GradeRow student={student} onDone={changed} />
+      <GradeRow student={student} onDone={load} />
 
       <section className="pt-5" data-testid="student-grants">
         <h3 className="text-body-strong">{t('grantTitle')}</h3>
@@ -115,7 +117,7 @@ export function StudentSheet({ student, sheet, onChanged }: StudentSheetProps) {
         ) : (
           <ul>
             {details.grants.map((g) => (
-              <GrantItem key={g.id} grant={g} hideStudent onDone={changed} />
+              <GrantItem key={g.id} grant={g} hideStudent onDone={load} />
             ))}
           </ul>
         )}
@@ -172,7 +174,7 @@ function GradeSheet({ student, start, sheet, onDone }: GradeSheetProps) {
     >
       <fieldset role="radiogroup">
         <legend className="sr-only">{t('changeGrade')}</legend>
-        <div className="grid grid-cols-7 gap-1.5 max-[359px]:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(2rem,1fr))] gap-1 max-[359px]:grid-cols-4">
           {GRADES.map((g) => (
             <NumberTile
               key={g}

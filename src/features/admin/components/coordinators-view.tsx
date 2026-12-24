@@ -13,7 +13,7 @@ export function CoordinatorsView({ grants, options, schoolId }: CoordinatorsView
     <SettingsSection card title={`${t('coordinators')} · ${grants.length}`} data-testid="school-coordinators">
       <GrantButton options={options} schoolId={schoolId} />
       {grants.length === 0 ? (
-        <EmptyState size="section" art="pegboard" title={t('noGrants')} />
+        <EmptyState size="section" art="pegboard" title={t('noGrants')} className="mt-3" />
       ) : (
         <ul className="mt-3">
           {grants.map((g) => (

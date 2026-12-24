@@ -1,6 +1,10 @@
 // Rows the school hub and the admin pages show. Dates arrive formatted from the server (docs/02 §8.4).
 import type { StatusValue } from '@/components/ui/status-pill'
+import type { AppError } from '@/lib/errors'
 import type { ConsentMethod, GrantScope } from './schemas'
+
+/** A refused form: the topmost wrong field is the error itself, the other ones follow in `more`. */
+export type FormError = AppError & { more?: AppError[] }
 
 export type VerifiedVia = 'join_code' | 'campaign' | 'email_domain' | 'staff'
 

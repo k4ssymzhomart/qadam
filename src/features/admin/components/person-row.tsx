@@ -24,7 +24,7 @@ export function PersonRow({ id, name, preset, meta, tags, actions, ...rest }: Pe
       {...rest}
     >
       <Avatar name={name} preset={isArtName(preset) ? preset : undefined} size={40} decorative />
-      <div className="flex min-w-0 flex-[1_1_12rem] flex-col items-start gap-1">
+      <div className="flex min-w-0 flex-[1_1_12rem] flex-col items-start gap-1 wrap-anywhere">
         <p className="text-body">{name}</p>
         <p className="text-small text-muted">{meta}</p>
         {tags && <div className="flex flex-wrap gap-1.5 pt-0.5">{tags}</div>}

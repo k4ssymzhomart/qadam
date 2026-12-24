@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button, type ButtonVariant } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { ErrorSummary } from '@/components/ui/error-summary'
 import { FormSheet } from '@/components/ui/form-sheet'
 import { TextField } from '@/components/ui/text-field'
 import { useAct } from '@/lib/use-act'
@@ -10,6 +11,7 @@ import { useSheet, type SheetState } from '@/lib/use-sheet'
 import { upsertSchool } from '../actions'
 import type { SchoolField } from '../schemas'
 import type { SchoolRow } from '../types'
+import { useFieldErrors } from '../use-field-errors'
 
 /** «Добавить школу» or «Изменить школу» with its form (CAP-A1). */
 export function SchoolButton({ school, variant = 'ink' }: { school?: SchoolRow; variant?: ButtonVariant }) {
@@ -28,9 +30,12 @@ export function SchoolButton({ school, variant = 'ink' }: { school?: SchoolRow; 
 
 const TEXTS = ['nameRu', 'nameKk', 'nameEn', 'slug', 'city', 'emailDomains'] as const
 const REQUIRED: SchoolField[] = ['nameRu', 'slug']
+/** Fields whose only rule is their length cannot get longer than that; the others show their rule. */
+const MAX: Partial<Record<SchoolField, number>> = { nameKk: 160, nameEn: 160, city: 80 }
 
 function SchoolForm({ title, school, sheet }: { title: string; school?: SchoolRow; sheet: SheetState }) {
   const t = useTranslations('admin.schools')
+  const tAdmin = useTranslations('admin')
   const tSettings = useTranslations('settings')
   const tUi = useTranslations('ui')
   const [values, setValues] = useState({
@@ -43,13 +48,21 @@ function SchoolForm({ title, school, sheet }: { title: string; school?: SchoolRo
     requireGuardianConsent: school?.requireGuardianConsent ?? true,
     isActive: school?.isActive ?? true,
   })
-  const [error, setError] = useState<{ field: string; text: string }>()
   const [pending, act] = useAct()
-  const hint: Partial<Record<SchoolField, string>> = { slug: t('slugHint'), emailDomains: t('domainsHint') }
+  const rules: Partial<Record<SchoolField, string>> = {
+    nameRu: tAdmin('nameHint'),
+    slug: t('slugHint'),
+    emailDomains: t('domainsHint'),
+  }
+  const { errors, refused, edited, retry, onError } = useFieldErrors(rules)
   const set = (field: SchoolField, value: string | boolean) => {
     setValues({ ...values, [field]: value })
-    if (error?.field === field) setError(undefined)
+    edited(field)
   }
+  const wrong = TEXTS.filter((field) => refused[field]).map((field) => ({
+    fieldId: `school-${field}`,
+    message: t(`fields.${field}`),
+  }))
   return (
     <FormSheet
       {...sheet}
@@ -59,26 +72,26 @@ function SchoolForm({ title, school, sheet }: { title: string; school?: SchoolRo
       submitLabel={tSettings('save')}
       submitTestId="admin-school-save"
       pending={pending}
-      onSubmit={() =>
-        act(() => upsertSchool({ id: school?.id, ...values }), {
+      onSubmit={() => {
+        retry()
+        return act(() => upsertSchool({ id: school?.id, ...values }), {
           done: tUi('saved'),
           onOk: sheet.onClose,
-          onError: ({ field }, text) => {
-            if (!field) return false
-            setError({ field, text })
-            return true
-          },
+          onError,
         })
-      }
+      }}
       data-testid="admin-school-form"
     >
+      <ErrorSummary title={t('fieldsToCheck', { n: wrong.length })} errors={wrong} />
       {TEXTS.map((field) => (
         <TextField
           key={field}
+          id={`school-${field}`}
           label={t(`fields.${field}`)}
           optional={!REQUIRED.includes(field)}
-          hint={hint[field]}
-          error={error?.field === field ? error.text : undefined}
+          hint={rules[field]}
+          error={errors[field]}
+          maxLength={MAX[field]}
           value={values[field]}
           autoCapitalize={field === 'slug' || field === 'emailDomains' ? 'none' : undefined}
           onChange={(e) => set(field, e.target.value)}

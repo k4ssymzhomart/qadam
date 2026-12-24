@@ -6,7 +6,8 @@ import { requireViewer } from '@/lib/auth/viewer'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import type { Locale } from '@/i18n/locales'
-import { formatDate, formatDateWithYear, formatShortDate, formatTime, toAlmatyLocal } from '@/lib/dates'
+import { formatDateWithYear, formatShortDate, formatTime, toAlmatyLocal } from '@/lib/dates'
+import { searchWords } from '@/lib/search-words'
 import { defaultGrantExpiry } from './grant-expiry'
 import { inviteStatus } from './invites'
 import type {
@@ -111,8 +112,13 @@ const studentRow = (s: RawStudent, locale: Locale): StudentRow => ({
 
 const waitingStudents = (supabase: Client, schoolId: string) =>
   students(supabase, schoolId).is('profiles.school_verified_at', null).is('membership_declined_at', null)
+/** Whom a recorded consent helps: students of ours, old enough for the committee view (`set_committee_visibility`). */
 const consentRequests = (supabase: Client, schoolId: string) =>
-  students(supabase, schoolId).not('consent_requested_at', 'is', null).is('guardian_consent_at', null)
+  students(supabase, schoolId)
+    .not('consent_requested_at', 'is', null)
+    .is('guardian_consent_at', null)
+    .is('membership_declined_at', null)
+    .gte('profiles.grade', 9)
 
 export type StudentQueue = { rows: StudentRow[]; count: number }
 
@@ -131,11 +137,11 @@ export async function getStudentQueues(schoolId: string): Promise<{ waiting: Stu
   return { waiting: queue(waiting), consent: queue(consent) }
 }
 
-/** One page of «Все ученики». The name goes through a Server Action, never through the URL (N6). */
+/** One page of «Все ученики»; every word must be in the name. It goes through a Server Action, never the URL (N6). */
 export async function findStudents(schoolId: string, query: string, offset: number): Promise<StudentPage> {
   const { supabase, locale } = await context()
   let request = students(supabase, schoolId)
-  if (query) request = request.ilike('full_name', `%${query.replace(/[\\%_]/g, '\\$&')}%`)
+  for (const word of searchWords(query)) request = request.ilike('full_name', `%${word.replace(/[\\%_]/g, '\\$&')}%`)
   // One row more than a page tells whether another page exists
   const { data, error } = await request
     .order('full_name')
@@ -186,7 +192,7 @@ const grantRow = (g: RawGrant, locale: Locale): GrantRow => ({
   student: g.student.profile_private?.full_name ?? g.student.display_name,
   scope: g.scope,
   target: g.initiatives?.title ?? g.campaigns?.title ?? null,
-  until: g.expires_at && `${formatDate(g.expires_at, locale)}, ${formatTime(g.expires_at, locale)}`,
+  until: g.expires_at && `${formatDateWithYear(g.expires_at, locale)}, ${formatTime(g.expires_at, locale)}`,
   grantedBy: g.granter?.display_name ?? null,
 })
 

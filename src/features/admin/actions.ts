@@ -15,14 +15,24 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { findStudents, getStudentDetails } from './queries'
 import * as S from './schemas'
-import type { StudentDetails, StudentPage } from './types'
+import type { FormError, StudentDetails, StudentPage } from './types'
 
 const staff = (v: Viewer) => v.isStaff || v.isAdmin
 const manager = (v: Viewer) => v.isSchoolAdmin || v.isAdmin
 const admin = (v: Viewer) => v.isAdmin
 
 const refuse = (key: string, field?: string) => ({ ok: false as const, error: { key, field } satisfies AppError })
-const invalid = (error: z.ZodError) => refuse('errors.invalid_input', error.issues[0]?.path[0]?.toString())
+/** Every wrong field once, so a form can mark all of them; a rule with copy of its own names the key in `params`. */
+const invalid = (error: z.ZodError): { ok: false; error: FormError } => {
+  const problems = new Map<string | undefined, AppError>()
+  for (const issue of error.issues) {
+    const field = issue.path[0]?.toString()
+    const own = issue.code === 'custom' && typeof issue.params?.key === 'string' ? issue.params.key : undefined
+    if (!problems.has(field)) problems.set(field, { key: own ?? 'errors.invalid_input', field })
+  }
+  const [first, ...more] = problems.values()
+  return { ok: false, error: { ...first!, ...(more.length > 0 && { more }) } }
+}
 const failed = (scope: string, error: { code: string; message: string }) => {
   console.error({ scope: `admin.${scope}`, code: error.code })
   return { ok: false as const, error: dbError(error) }
@@ -80,6 +90,10 @@ export async function setUserRole(input: unknown): Promise<ActionResult> {
   const { stop, v, supabase } = await open(S.UserRole, input, admin)
   if (stop) return stop
   const { error } = await supabase.rpc('set_user_role', { p_user_id: v.userId, p_role: v.role })
+  if (error?.message === 'role_change_not_supported') {
+    refresh() // the buttons are from an older page: somebody has decided since
+    return refuse('admin.alreadyDecided')
+  }
   return error ? failed('role', error) : done()
 }
 
@@ -224,12 +238,6 @@ export async function revokeCommitteeMember(input: unknown): Promise<ActionResul
 
 /** RLS lets only an admin write `schools`. */
 export async function upsertSchool(input: unknown): Promise<ActionResult> {
-  const parsed = S.SchoolInput.safeParse(input)
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0]
-    const free = issue?.code === 'custom' && issue.params?.key === 'publicDomain'
-    return free ? refuse('admin.schools.publicDomain', 'emailDomains') : invalid(parsed.error)
-  }
   const { stop, v, supabase } = await open(S.SchoolInput, input, admin)
   if (stop) return stop
   const row = {

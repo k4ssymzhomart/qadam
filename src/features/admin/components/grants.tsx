@@ -65,7 +65,7 @@ export function GrantButton({ options, schoolId }: { options: GrantOptions; scho
 }
 
 const ART: Record<GrantScope, ArtName> = { school: 'gradcap', initiative: 'megaphone', campaign: 'mug' }
-type Errors = { student?: string; target?: string; until?: string }
+type Errors = { student?: string; target?: string; until?: string; time?: string }
 
 function GrantSheet({ options, schoolId, sheet }: { options: GrantOptions; schoolId?: string; sheet: SheetState }) {
   const t = useTranslations('teacher.school')
@@ -80,6 +80,12 @@ function GrantSheet({ options, schoolId, sheet }: { options: GrantOptions; schoo
   const targets = { school: [], initiative: options.initiatives, campaign: options.campaigns }[scope]
   const [date = '', time = ''] = until.split('T')
 
+  const edited = (...fields: (keyof Errors)[]) =>
+    setErrors({ ...errors, ...Object.fromEntries(fields.map((field) => [field, undefined])) })
+  const changeUntil = (next: string) => {
+    setUntil(next)
+    edited('until', 'time')
+  }
   const chooseScope = (next: GrantScope) => {
     setScope(next)
     setTarget(undefined)
@@ -90,10 +96,11 @@ function GrantSheet({ options, schoolId, sheet }: { options: GrantOptions; schoo
     const missing: Errors = {
       student: student ? undefined : t('chooseMissing'),
       target: scope === 'school' || target ? undefined : t('chooseMissing'),
-      until: date && time ? undefined : t('untilInvalid'),
+      until: date ? undefined : t('untilInvalid'),
+      time: time ? undefined : t('timeMissing'),
     }
     setErrors(missing)
-    if (missing.student || missing.target || missing.until) return
+    if (Object.values(missing).some(Boolean)) return
     const where = scope === 'school' ? { scope, schoolId } : { scope, targetId: target }
     return act(() => grantCoordinator({ userId: student, until, note, ...where }), {
       done: t('granted'),
@@ -126,7 +133,10 @@ function GrantSheet({ options, schoolId, sheet }: { options: GrantOptions; schoo
           description: s.grade ? tCommon('gradeLabel', { grade: s.grade }) : undefined,
         }))}
         value={student}
-        onChange={setStudent}
+        onChange={(id) => {
+          setStudent(id)
+          edited('student')
+        }}
         error={errors.student}
         hint={options.students.length === 0 ? t('noStudents') : undefined}
         disabled={options.students.length === 0}
@@ -157,6 +167,7 @@ function GrantSheet({ options, schoolId, sheet }: { options: GrantOptions; schoo
           onChange={(id) => {
             setTarget(id)
             setUntil(targets.find((x) => x.id === id)?.until ?? '')
+            edited('target', 'until', 'time')
           }}
           error={errors.target}
           hint={targets.length === 0 ? t('noTargets') : undefined}
@@ -171,9 +182,15 @@ function GrantSheet({ options, schoolId, sheet }: { options: GrantOptions; schoo
           label: t('until'),
           value: date,
           error: errors.until,
-          onChange: (e) => setUntil(`${e.target.value}T${time}`),
+          onChange: (e) => changeUntil(`${e.target.value}T${time}`),
         }}
-        end={{ type: 'time', label: t('time'), value: time, onChange: (e) => setUntil(`${date}T${e.target.value}`) }}
+        end={{
+          type: 'time',
+          label: t('time'),
+          value: time,
+          error: errors.time,
+          onChange: (e) => changeUntil(`${date}T${e.target.value}`),
+        }}
         data-testid="grant-until"
       />
       <TextField

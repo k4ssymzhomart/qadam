@@ -1,6 +1,6 @@
 // Input of the staff and admin actions (P2 §5.5). The RPCs re-check every rule; nothing here grants a right.
 import { z } from 'zod'
-import { publicMailDomains } from '@/features/auth/email'
+import { isPublicMailDomain } from '@/features/auth/email'
 
 const tidy = (v: string) => v.trim().replace(/\s+/g, ' ')
 const text = (min: number, max: number) => z.string().transform(tidy).pipe(z.string().min(min).max(max))
@@ -74,15 +74,16 @@ export const parseDomains = (raw: string): string[] => [
 ]
 const DOMAIN = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
 
+// In the order of the form, so the first problem is the topmost one
 export const SchoolInput = z.object({
   id: z.uuid().optional(),
+  nameRu: text(2, 160),
+  nameKk: optionalText(160),
+  nameEn: optionalText(160),
   slug: z
     .string()
     .trim()
     .regex(/^[a-z0-9-]{2,40}$/),
-  nameRu: text(2, 160),
-  nameKk: optionalText(160),
-  nameEn: optionalText(160),
   city: optionalText(80),
   // Everyone whose confirmed address is on these domains becomes a confirmed student: a free mail provider here would
   // let anybody in.
@@ -90,7 +91,7 @@ export const SchoolInput = z.object({
     .string()
     .transform(parseDomains)
     .pipe(z.array(z.string().regex(DOMAIN)).max(10))
-    .refine((domains) => !domains.some((d) => publicMailDomains.has(d)), { params: { key: 'publicDomain' } }),
+    .refine((domains) => !domains.some(isPublicMailDomain), { params: { key: 'admin.schools.publicDomain' } }),
   requireGuardianConsent: z.boolean(),
   isActive: z.boolean(),
 })

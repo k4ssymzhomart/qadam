@@ -19,6 +19,8 @@ type Student = { id: string; name: string }
 export function ConsentButton({ student, onDone }: { student: Student; onDone?: () => void }) {
   const t = useTranslations('teacher.school')
   const { value, show, sheet } = useSheet<Student>()
+  // Here and not in the sheet: this button leaves with the saved consent, and `useAct` then looks after the focus
+  const [pending, act] = useAct()
   return (
     <>
       <Button
@@ -30,12 +32,20 @@ export function ConsentButton({ student, onDone }: { student: Student; onDone?: 
       >
         {t('consentRecord')}
       </Button>
-      {value && <ConsentSheet student={value} sheet={sheet} onDone={onDone} />}
+      {value && <ConsentSheet student={value} sheet={sheet} pending={pending} act={act} onDone={onDone} />}
     </>
   )
 }
 
-function ConsentSheet({ student, sheet, onDone }: { student: Student; sheet: SheetState; onDone?: () => void }) {
+type ConsentSheetProps = {
+  student: Student
+  sheet: SheetState
+  pending: boolean
+  act: ReturnType<typeof useAct>[1]
+  onDone?: () => void
+}
+
+function ConsentSheet({ student, sheet, pending, act, onDone }: ConsentSheetProps) {
   const t = useTranslations('teacher.school')
   const tPrivacy = useTranslations('privacy')
   const tSettings = useTranslations('settings')
@@ -45,7 +55,6 @@ function ConsentSheet({ student, sheet, onDone }: { student: Student; sheet: She
   const [method, setMethod] = useState<ConsentMethod>('school_form')
   const [guardianName, setGuardianName] = useState('')
   const [guardianContact, setGuardianContact] = useState('')
-  const [pending, act] = useAct()
   const label = { school_form: t('consentPaper'), adult_self: t('consentAdult') }
   const parent = method === 'school_form'
 
