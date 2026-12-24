@@ -1,0 +1,6 @@
+<h2 style="font-family:Inter,Arial,sans-serif">Код для входа: {{ .Token }}</h2>
+<p>Введите эти 6 цифр на странице Qadam. Код действует 1 час.</p>
+<p>Qadam-ға кіру коды: <b>{{ .Token }}</b></p>
+<p>Your Qadam sign-in code: <b>{{ .Token }}</b></p>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}">Войти по ссылке</a></p>
+<p style="color:#66666E;font-size:13px">Если вы не запрашивали код, просто удалите это письмо.</p>
