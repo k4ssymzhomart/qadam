@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
+import { redirect } from 'next/navigation'
 import { LanguageSwitcher } from '@/components/shell/language-switcher'
 import { PublicShell } from '@/components/shell/public-shell'
 import { SplitLayout } from '@/components/shell/split-layout'
@@ -7,12 +8,16 @@ import { HeroBlock } from '@/components/ui/hero-block'
 import { Logo } from '@/components/ui/logo'
 import { Notice } from '@/components/ui/notice'
 import { PortalViewed } from '@/features/analytics/components/portal-viewed'
-import { AuthPanel } from '@/features/auth/components/auth-panel'
+import { PortalAuth } from '@/features/auth/components/portal-auth'
+import { roleHome } from '@/lib/auth/routes'
+import { getViewer } from '@/lib/auth/viewer'
 
-// The portal (P1 §6.2, docs/02 §7.1, archetype A). Indexable (docs/03 §18.6). The signed-in redirect is P2's.
+// The portal (P1 §6.2, docs/02 §7.1, archetype A). Indexable (docs/03 §18.6).
 export const metadata: Metadata = { robots: { index: true, follow: true } }
 
 export default async function PortalPage() {
+  const viewer = await getViewer()
+  if (viewer) redirect(roleHome(viewer))
   const t = await getTranslations('portal')
   const tAuth = await getTranslations('auth')
   return (
@@ -49,7 +54,7 @@ export default async function PortalPage() {
           <Notice tone="info" data-testid="portal-installed-notice" className="hidden standalone:flex">
             {tAuth('installedSignIn')}
           </Notice>
-          <AuthPanel />
+          <PortalAuth />
           <PortalViewed />
         </div>
       </SplitLayout>

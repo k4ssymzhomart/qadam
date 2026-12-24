@@ -1,0 +1,95 @@
+'use client'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { HeroBlock } from '@/components/ui/hero-block'
+import type { ArtName } from '@/config/art'
+import { ActionBar } from './action-bar'
+import { AppHeader } from './app-header'
+import { SplitLayout } from './split-layout'
+
+type FocusedStepProps = {
+  /** Changes with every step: focus then moves to the new heading. */
+  step: string | number
+  art: ArtName
+  /** Names the header of the flow for assistive technology. */
+  flow: string
+  back?: string | boolean | (() => void)
+  progress?: { total: number; current: number }
+  title: ReactNode
+  body?: ReactNode
+  children?: ReactNode
+  /** With `primary type="submit"`, Enter in a field does the same as the button. */
+  onSubmit?: () => void
+  primary?: ReactNode
+  secondary?: ReactNode
+  'data-testid'?: string
+}
+
+/** One question of a focused flow (docs/02 §7.2, §7.3), inside `FocusedShell`: compact hero, words, one action. */
+export function FocusedStep({
+  step,
+  art,
+  flow,
+  back,
+  progress,
+  title,
+  body,
+  children,
+  onSubmit,
+  primary,
+  secondary,
+  ...rest
+}: FocusedStepProps) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  const shown = useRef(step)
+  useEffect(() => {
+    if (shown.current === step) return
+    shown.current = step
+    window.scrollTo(0, 0)
+    heading.current?.focus({ preventScroll: true })
+  }, [step])
+
+  const header = { variant: 'focused', title: flow, back, progress } as const
+  const Body = onSubmit ? 'form' : 'div'
+  return (
+    <SplitLayout
+      art={art}
+      panel="fixed"
+      hero={
+        <div className="md:px-page md:pt-6">
+          <HeroBlock
+            art={art}
+            size="compact"
+            className="md:mx-auto md:max-w-column"
+            header={<AppHeader {...header} tone="violet" />}
+          />
+        </div>
+      }
+    >
+      <div className="-mx-3 mb-6 hidden lg:block">
+        <AppHeader {...header} />
+      </div>
+      <Body
+        {...(onSubmit && {
+          noValidate: true,
+          onSubmit: (e: React.FormEvent) => {
+            e.preventDefault()
+            onSubmit()
+          },
+        })}
+        className="flex flex-col gap-6 max-md:min-h-[calc(100dvh-var(--spacing-hero-compact)-var(--safe-top)-4rem)]"
+        {...rest}
+      >
+        <div className="flex flex-col gap-3">
+          <h1 ref={heading} tabIndex={-1} className="text-title focus:outline-hidden">
+            {title}
+          </h1>
+          {body && <div className="text-body text-muted">{body}</div>}
+        </div>
+        {children}
+        {primary && (
+          <ActionBar primary={primary} secondary={secondary} className="-mx-page mt-auto -mb-8 md:mx-0 md:mb-0" />
+        )}
+      </Body>
+    </SplitLayout>
+  )
+}

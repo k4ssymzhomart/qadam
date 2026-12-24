@@ -13,11 +13,13 @@ type PublicTopBarProps = {
   links?: { href: string; label: string }[]
   /** «Войти» · «В кабинет» · none on the portal (the form is on the page) */
   cta: 'signIn' | 'cabinet' | 'none'
+  /** «В кабинет»: the signed-in person's role home */
+  cabinetHref?: string
   className?: string
 }
 
 /** Fammy top bar for public pages (docs/02 §5.3.5): compact switcher below 1200 px, links + inline switcher above. */
-export function PublicTopBar({ tone = 'white', links = [], cta, className }: PublicTopBarProps) {
+export function PublicTopBar({ tone = 'white', links = [], cta, cabinetHref = '/home', className }: PublicTopBarProps) {
   const tAuth = useTranslations('auth')
   const tCommon = useTranslations('common')
   const [scrolled, setScrolled] = useState(false)
@@ -30,7 +32,7 @@ export function PublicTopBar({ tone = 'white', links = [], cta, className }: Pub
   const overViolet = tone === 'overViolet' && !scrolled
   const ctaButton = (size: 'sm' | 'md') =>
     cta === 'none' ? null : (
-      <Button href={cta === 'signIn' ? '/login' : '/home'} size={size} variant={overViolet ? 'white' : 'ink'}>
+      <Button href={cta === 'signIn' ? '/login' : cabinetHref} size={size} variant={overViolet ? 'white' : 'ink'}>
         {cta === 'signIn' ? tAuth('signIn') : tCommon('cabinet')}
       </Button>
     )

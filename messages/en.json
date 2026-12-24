@@ -107,8 +107,7 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "roleLegend": "Who are you?",
-    "haveCode": "I have a code",
-    "soon": "Sign-in opens very soon."
+    "haveCode": "I have a code"
   },
   "auth": {
     "google": "Continue with Google",
@@ -140,17 +139,154 @@
       "auth_callback": "Couldn't sign you in. Try again.",
       "user_banned": "This account is blocked. Contact the {brand} admin."
     },
-    "wrongCode": "That code doesn't match. Check the digits."
+    "wrongCode": "That code doesn't match. Check the digits.",
+    "loginReason": "Sign in to open this page.",
+    "resend": "Send again",
+    "resendIn": "Resend in {s}s",
+    "typo": "Did you mean {suggestion}?",
+    "codeTitle": "Enter the code from the email",
+    "codeBody": "We sent 6 digits to {email}. It can take up to a minute.",
+    "code": "Code from the email",
+    "changeEmail": "Change email",
+    "checkSpam": "No email? Check Spam and Promotions.",
+    "signUpTitle": "Sign up",
+    "signUpWithPassword": "Sign up with a password",
+    "createAccount": "Create account",
+    "passwordHint": "At least 8 characters.",
+    "legal": "By continuing you accept the <terms>terms</terms> and the <privacy>privacy policy</privacy>.",
+    "checkEmail": "Check your email",
+    "checkEmailBody": "We sent an email to {email}. Open its link on this device or enter the code.",
+    "enterCodeFromEmail": "Enter the code from the email",
+    "linkExpired": "This link has expired",
+    "linkExpiredBody": "Enter your email and we'll send a new code.",
+    "sendNew": "Send a new one",
+    "resetTitle": "Reset your password",
+    "resetBody": "We'll send a link to set a new password.",
+    "sendLink": "Send the link",
+    "resetSent": "If that account exists, we've sent an email.",
+    "inappTitle": "Open this page in your browser",
+    "inappBody": "Google sign-in doesn't work inside {app}. Open the link in Safari or Chrome, or get an email code right here.",
+    "inappAppFallback": "this app",
+    "iosSteps": "Tap ⋯ or ↗ in the corner → “Open in browser”",
+    "openChrome": "Open in Chrome",
+    "copyLink": "Copy link",
+    "codeHere": "Get an email code here"
   },
-  "onboarding": {},
-  "home": {},
+  "onboarding": {
+    "next": "Next",
+    "skip": "Skip",
+    "role": "Who are you?",
+    "roleStudent": "I'm a student",
+    "roleTeacher": "I'm a teacher",
+    "roleCommittee": "I'm from an admissions committee",
+    "name": "What's your name?",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "nameHelper": "Only teachers see your surname. Others see “{name}”.",
+    "consent": "I accept the <terms>terms</terms> and the <privacy>privacy policy</privacy>",
+    "termsTitle": "Terms",
+    "privacyTitle": "Privacy",
+    "school": "Where do you study?",
+    "searchSchool": "Find a school",
+    "schoolCode": "School code",
+    "schoolCodeHelper": "Your class teacher has the code; it's also on posters at school.",
+    "noCode": "No code? Skip it — your school will confirm you.",
+    "wrongCode": "That code doesn't match. Check the letters and digits.",
+    "noSchool": "My school isn't listed",
+    "noSchoolBody": "{brand} only works in pilot schools for now.",
+    "grade": "What grade are you in?",
+    "gradeHelper": "Teachers at your school see your grade. Later, a teacher updates it.",
+    "interests": "What are you into?",
+    "interestsHelper": "Pick up to 5 — your feed will adjust.",
+    "signature": "How should we sign your work?",
+    "privacy": "Who can see your profile?",
+    "done": "All set, {name}.",
+    "openFeed": "Open the feed",
+    "schoolWillConfirm": "Your school will confirm you — then you can join actions.",
+    "codeNotMatched": "The school code didn't match. Enter it on Home, or your school will confirm you.",
+    "summary": {
+      "school": "School",
+      "grade": "Grade",
+      "interests": "Interests",
+      "none": "None yet",
+      "visibleTo": "Profile visible to"
+    },
+    "teacher": {
+      "name": "What's your name?",
+      "patronymic": "Patronymic (optional)",
+      "address": "How do students address you?",
+      "addressLabel": "Form of address",
+      "school": "Which school do you work at?",
+      "subjects": "What do you teach?",
+      "role": "Your role at school",
+      "deputyNote": "The {brand} admin grants deputy rights after a check."
+    },
+    "committee": {
+      "code": "Invite code",
+      "codeInvalid": "That code didn't work. Ask the {brand} admin for a new one.",
+      "institution": "Admissions committee: {institution}",
+      "position": "Position (optional)",
+      "factTitle": "What you will see",
+      "fact1": "Only students who opened their profile to committees.",
+      "fact2": "Only reviewed work, confirmed hours and certificates.",
+      "fact3": "Every view and export is logged — the student sees your university's name.",
+      "gotIt": "Got it",
+      "rulesTitle": "Rules for working with data",
+      "rules": "I use student data for admissions only",
+      "start": "Start"
+    }
+  },
+  "home": {
+    "greeting": "Hi, {name}",
+    "cta": {
+      "scanner": "Open scanner",
+      "verifySchool": "Confirm my school",
+      "find": "Find an action"
+    },
+    "title": {
+      "scanner": "You're on the scanner today",
+      "confirmSchool": "Confirm your school",
+      "findAction": "Start with one action"
+    },
+    "verifyBody": "Enter the school code and you can join actions.",
+    "enterCode": "Enter the code",
+    "declinedTitle": "Your school couldn't find you",
+    "declinedBody": "If you study here, enter the school code — your class teacher has it.",
+    "confirm": "Confirm",
+    "noCodeNote": "No code? Your school will confirm you.",
+    "tooManyCodes": "Too many tries. Try again in an hour.",
+    "confirmed": "School confirmed.",
+    "finishProfile": "Finish your profile — 30 seconds",
+    "finishAction": "Continue"
+  },
   "volunteer": {},
   "attendance": {},
   "projects": {},
   "teams": {},
   "hackathons": {},
-  "teacher": {},
-  "committee": {},
+  "teacher": {
+    "pendingTitle": "Your school is checking your account.",
+    "pendingBody": "This usually takes a day. We'll let you know when it's done.",
+    "pendingAccess": "Until you're confirmed, you can use the showcase and your profile.",
+    "browseShowcase": "Browse the showcase",
+    "accessAfterConfirm": "Access opens once your school confirms you.",
+    "rejected": "Your school didn't confirm the account: {reason}",
+    "rejectedNoReason": "Your school didn't confirm the account.",
+    "reapply": "Apply again",
+    "changeSchool": "Change school",
+    "revokedBody": "Your school closed access to teacher tools: {reason}",
+    "revokedNoReason": "Your school closed access to teacher tools.",
+    "status": {
+      "rejected": "Rejected",
+      "revoked": "Access revoked"
+    },
+    "inboxEmpty": "All done.",
+    "inboxEmptyBody": "New works and requests show up here."
+  },
+  "committee": {
+    "seatRevokedTitle": "Committee access is closed.",
+    "seatRevokedBody": "If this is a mistake, contact the {brand} admin."
+  },
   "admin": {},
   "launch": {},
   "scan": {},
@@ -158,7 +294,12 @@
   "verify": {},
   "notifications": {},
   "telegram": {},
-  "settings": {},
+  "settings": {
+    "deletePendingTitle": "Your account will be deleted on {date}.",
+    "deletePendingBody": "You can change your mind until then.",
+    "deleteCancel": "Cancel deletion",
+    "signOut": "Sign out"
+  },
   "privacy": {
     "policy": {
       "title": "Privacy policy",
@@ -304,7 +445,24 @@
           "body": "These terms and the privacy policy may change. The school approves each new version, and the current one is shown in the “Version” line on this page.\n\nWhen you sign up, we save which version you accepted and when."
         }
       }
-    }
+    },
+    "signature": {
+      "pseudonym": "Pseudonym",
+      "anonymous": "Anonymous",
+      "pseudonymHint": "Don't use your real name.",
+      "perWork": "You can change it for each work.",
+      "juniorNote": "On the public showcase we always show your pseudonym or “Author hidden”."
+    },
+    "visibility": {
+      "schoolOnly": "Only my school",
+      "recommended": "Recommended",
+      "committees": "My school and university admissions",
+      "committeesSub": "Only reviewed work, confirmed hours and certificates.",
+      "guestsNever": "Site guests never see your data.",
+      "consentNeeded": "A parent's consent is needed. We'll ask your school to record it.",
+      "verifyFirst": "First your school confirms that you study there. Then you can turn this on in settings."
+    },
+    "pseudonymRules": "3–20 characters: letters, digits, space, dot, hyphen."
   },
   "search": {},
   "explore": {},
@@ -436,7 +594,8 @@
     "live_data_exists": "Live coupons exist — you can't switch back to test mode.",
     "correction_window_closed": "A certificate can be corrected within 7 days of issue. Now only the admin can do it.",
     "pseudonym_real_name": "Don't use your real name.",
-    "pseudonym_taken": "That pseudonym is taken. Try another."
+    "pseudonym_taken": "That pseudonym is taken. Try another.",
+    "noAccessRole": "This page is for a different role."
   },
   "categories": {
     "ecology": "Ecology",

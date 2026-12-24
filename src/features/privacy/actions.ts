@@ -1,5 +1,6 @@
 'use server'
 // What others may see of a student (P2 §5.5, N5, N9). The database owns the committee switch and the consent rules.
+import { refresh } from 'next/cache'
 import { after } from 'next/server'
 import { z } from 'zod'
 import { flushTelegram } from '@/features/notifications/telegram-fanout'
@@ -23,10 +24,14 @@ export async function saveSignature(input: unknown): Promise<ActionResult> {
   if (v.display === 'pseudonym') {
     const { data: me } = await supabase
       .from('profile_private')
-      .select('first_name, last_name')
+      .select('first_name, last_name, pseudonym')
       .eq('user_id', id)
       .maybeSingle()
-    const key = pseudonymProblem(v.pseudonym, { firstName: me?.first_name ?? '', lastName: me?.last_name ?? '' })
+    // The generated `qadam-xxxxx` holds the brand, which a chosen one may not: keeping it is always fine.
+    const key =
+      v.pseudonym === me?.pseudonym
+        ? null
+        : pseudonymProblem(v.pseudonym, { firstName: me?.first_name ?? '', lastName: me?.last_name ?? '' })
     if (key) return { ok: false, error: { key, field: 'pseudonym' } }
   }
 
@@ -56,5 +61,14 @@ export async function requestGuardianConsent(): Promise<ActionResult> {
   const { error } = await supabase.rpc('request_guardian_consent')
   if (error) return { ok: false, error: dbError(error) }
   after(flushTelegram)
+  return { ok: true, data: undefined }
+}
+
+export async function cancelAccountDeletion(): Promise<ActionResult> {
+  const supabase = await createClient()
+  await requireUserId(supabase)
+  const { error } = await supabase.rpc('cancel_account_deletion')
+  if (error) return { ok: false, error: dbError(error) }
+  refresh()
   return { ok: true, data: undefined }
 }

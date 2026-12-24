@@ -13,8 +13,8 @@ type AppHeaderProps = {
   /** The page title: the large `h1` under root and pushed bars, the header's name in focused flows. */
   title: string
   tone?: 'white' | 'violet'
-  /** pushed / focused: an href, or `true` for history back */
-  back?: string | true
+  /** pushed / focused: an href, `true` for history back, a handler inside a flow, or `false` for no button */
+  back?: string | boolean | (() => void)
   /** focused: close instead of back */
   close?: string
   /** pushed: ≤ 2 IconButtons */
@@ -74,9 +74,14 @@ export function AppHeader({
 
   const onViolet = tone === 'violet' && !scrolled
   const glyphVariant = onViolet ? 'onViolet' : 'plain'
-  const backButton = (href: string | true | undefined, glyph: 'back' | 'close', label: string) =>
-    href === true ? (
-      <IconButton glyph={glyph} label={label} variant={glyphVariant} onClick={() => router.back()} />
+  const backButton = (href: AppHeaderProps['back'], glyph: 'back' | 'close', label: string) =>
+    href === true || typeof href === 'function' ? (
+      <IconButton
+        glyph={glyph}
+        label={label}
+        variant={glyphVariant}
+        onClick={() => (href === true ? router.back() : href())}
+      />
     ) : href ? (
       <IconButton glyph={glyph} label={label} variant={glyphVariant} href={href} />
     ) : null

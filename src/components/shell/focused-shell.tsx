@@ -9,11 +9,13 @@ type FocusedShellProps = {
   header: ReactNode
   /** an `ActionBar` at the end of main */
   actionBar?: ReactNode
+  /** the content brings its own bottom action, so toasts sit above it */
+  inlineAction?: boolean
   children: ReactNode
 }
 
 /** Flows without navigation (docs/02 §6.1, §6.2 rule 4): no TabBar, no Rail, no install prompt. */
-export function FocusedShell({ header, actionBar, children }: FocusedShellProps) {
+export function FocusedShell({ header, actionBar, inlineAction, children }: FocusedShellProps) {
   return (
     <ToastProvider>
       <FocusedFlowBoundary>
@@ -24,7 +26,7 @@ export function FocusedShell({ header, actionBar, children }: FocusedShellProps)
           <div className="flex-1">{children}</div>
           {actionBar}
         </main>
-        <Toaster placement={actionBar ? 'actionbar' : 'bottom'} />
+        <Toaster placement={actionBar || inlineAction ? 'actionbar' : 'bottom'} />
       </FocusedFlowBoundary>
     </ToastProvider>
   )

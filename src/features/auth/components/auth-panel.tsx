@@ -1,134 +1,185 @@
 'use client'
 import { useTranslations } from 'next-intl'
-import { useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useOnline } from '@/components/pwa/use-online'
 import { Art } from '@/components/ui/art'
 import { Button } from '@/components/ui/button'
 import { GoogleButton } from '@/components/ui/google-button'
+import { Notice } from '@/components/ui/notice'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { TextField } from '@/components/ui/text-field'
 import { TextLink } from '@/components/ui/text-link'
-import { useToast } from '@/components/ui/toast'
 import { VisuallyHidden } from '@/components/ui/visually-hidden'
 import { brand } from '@/config/brand'
-import { PORTAL_ROLE_KEY } from '@/features/analytics/components/portal-viewed'
-
-export type PortalRole = 'student' | 'teacher' | 'committee'
-const ROLES: PortalRole[] = ['student', 'teacher', 'committee']
-const isRole = (v: unknown): v is PortalRole => typeof v === 'string' && (ROLES as string[]).includes(v)
-
-type AuthPanelProps = {
-  /** P2 wires these (startGoogle and the email flows); in P1 each submit shows portal.soon. */
-  onGoogle?: (role: PortalRole) => void | Promise<void>
-  onEmailCode?: (email: string, role: PortalRole) => void | Promise<void>
-  onPassword?: (email: string, password: string) => void | Promise<void>
-}
+import { useInApp } from '@/features/launch/use-in-app'
+import { useMessage } from '@/i18n/use-message'
+import { isSelfServiceRole, selfServiceRoles, type SelfServiceRole } from '@/lib/auth/routes'
+import type { AppError } from '@/lib/errors'
+import { useRun } from '@/lib/use-run'
+import { resendConfirmation, sendEmailCode, signInWithPassword, startGoogle } from '../actions'
+import { readSegment, rememberMethod, saveSegment } from '../device'
+import { EmailField } from './email-field'
+import { InAppSheet } from './in-app-sheet'
+import type { SentEmail } from './use-email-code'
 
 // The last role picked on this device (docs/02 §7.1), read without a hydration mismatch.
 const subscribe = (cb: () => void) => {
   window.addEventListener('storage', cb)
   return () => window.removeEventListener('storage', cb)
 }
-const readStoredRole = (): PortalRole => {
-  try {
-    const v = localStorage.getItem(PORTAL_ROLE_KEY)
-    return isRole(v) ? v : 'student'
-  } catch {
-    return 'student'
-  }
+
+type AuthPanelProps = {
+  /** `portal`: with the role segment (docs/02 §7.1) · `auth`: `/login`, where the account knows its role */
+  variant: 'portal' | 'auth'
+  next?: string
+  role?: SelfServiceRole
+  onCodeSent: (sent: SentEmail) => void
+  onForgot: () => void
 }
 
-/** The auth panel of the portal (docs/01 §4.10, docs/02 §7.1, P1 §6.2): Google → email code → password. */
-export function AuthPanel({ onGoogle, onEmailCode, onPassword }: AuthPanelProps) {
+/** Sign-in (docs/01 §4.10): Google → email code → password. One panel for new and known people (C10). */
+export function AuthPanel({ variant, next, role: roleHint, onCodeSent, onForgot }: AuthPanelProps) {
   const t = useTranslations('auth')
   const tPortal = useTranslations('portal')
   const tRole = useTranslations('common.role')
-  const toast = useToast()
+  const message = useMessage()
   const online = useOnline()
-  const stored = useSyncExternalStore(subscribe, readStoredRole, () => 'student' as PortalRole)
-  const [picked, setPicked] = useState<PortalRole | null>(null)
-  const role = picked ?? stored
+  const portal = variant === 'portal'
+  const ids = portal
+    ? { mode: 'portal-password-toggle', signup: 'portal-signup' }
+    : { mode: 'auth-with-password', signup: 'auth-signup-link' }
+
+  const stored = useSyncExternalStore(subscribe, readSegment, () => 'student' as const)
+  const [picked, setPicked] = useState<SelfServiceRole | null>(null)
+  const role = portal ? (picked ?? stored) : roleHint
   const [mode, setMode] = useState<'code' | 'password'>('code')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [error, setError] = useState<AppError | null>(null)
 
-  const soon = () => toast.show({ message: tPortal('soon'), tone: 'neutral' })
-  const blocked = !online
-  const pickRole = (value: string) => {
-    if (!isRole(value)) return
-    setPicked(value)
-    try {
-      localStorage.setItem(PORTAL_ROLE_KEY, value)
-    } catch {
-      /* private mode: the choice lasts for this page only */
-    }
-  }
-  const submitEmail = async (e: FormEvent) => {
-    e.preventDefault()
-    if (blocked) return
-    if (mode === 'code') return onEmailCode ? onEmailCode(email, role) : soon()
-    return onPassword ? onPassword(email, password) : soon()
-  }
+  const [toGoogle, runGoogle] = useRun()
+  const [submitting, runSubmit] = useRun()
+  const [resending, runResend] = useRun()
+  const inApp = useInApp()
+  const noGoogle = inApp?.blocksGoogle ?? false
+  const [sheetClosed, setSheetClosed] = useState(false)
 
+  const offline = !online || undefined
+  const address = email.trim().toLowerCase()
+  const sent = (kind: SentEmail['kind']) => onCodeSent({ email: address, kind })
+
+  const google = () =>
+    runGoogle(async () => {
+      rememberMethod('google')
+      const form = new FormData()
+      if (next) form.set('next', next)
+      if (role) form.set('role', role)
+      await startGoogle(form)
+    })
+  const submit = () => {
+    setError(null)
+    runSubmit(async () => {
+      rememberMethod(mode === 'code' ? 'email_code' : 'password')
+      if (mode === 'code') {
+        const result = await sendEmailCode({ email, next, role })
+        return result.ok ? sent('code') : setError(result.error)
+      }
+      const result = await signInWithPassword({ email, password, next, role })
+      if (!result.ok) setError(result.error)
+    })
+  }
+  const resend = () =>
+    runResend(async () => {
+      const result = await resendConfirmation({ email, next, role })
+      return result.ok ? sent('signup') : setError(result.error)
+    })
+
+  const submitVariant = noGoogle ? 'ink' : 'soft'
   return (
     <div className="flex flex-col gap-6">
-      <fieldset className="flex flex-col gap-3">
-        <legend>
-          <VisuallyHidden>{tPortal('roleLegend')}</VisuallyHidden>
-        </legend>
-        <SegmentedControl
-          semantics="radio"
-          name="portal-role"
-          value={role}
-          onChange={pickRole}
-          options={ROLES.map((r) => ({ value: r, label: tRole(r), testId: `portal-role-${r}` }))}
-        />
-        {role === 'teacher' && (
-          <p data-testid="portal-helper" className="flex items-center gap-2 text-small text-muted">
-            <Art name="shield" size={24} />
-            {tPortal('teacherHelper')}
-          </p>
-        )}
-        {role === 'committee' && (
-          <div className="flex flex-wrap items-center gap-x-2">
+      {portal && (
+        <fieldset className="flex flex-col gap-3">
+          <legend>
+            <VisuallyHidden>{tPortal('roleLegend')}</VisuallyHidden>
+          </legend>
+          <SegmentedControl
+            semantics="radio"
+            name="portal-role"
+            value={role ?? 'student'}
+            onChange={(value) => {
+              if (!isSelfServiceRole(value)) return
+              setPicked(value)
+              saveSegment(value)
+            }}
+            options={selfServiceRoles.map((r) => ({ value: r, label: tRole(r), testId: `portal-role-${r}` }))}
+          />
+          {role === 'teacher' && (
             <p data-testid="portal-helper" className="flex items-center gap-2 text-small text-muted">
-              <Art name="key" size={24} />
-              {tPortal('committeeHelper', { brand: brand.name })}
+              <Art name="shield" size={24} />
+              {tPortal('teacherHelper')}
             </p>
-            <TextLink href="/signup?role=committee" data-testid="portal-have-code">
-              {tPortal('haveCode')}
-            </TextLink>
+          )}
+          {role === 'committee' && (
+            <div className="flex flex-wrap items-center gap-x-2">
+              <p data-testid="portal-helper" className="flex items-center gap-2 text-small text-muted">
+                <Art name="key" size={24} />
+                {tPortal('committeeHelper', { brand: brand.name })}
+              </p>
+              <TextLink href="/signup?role=committee" data-testid="portal-have-code">
+                {tPortal('haveCode')}
+              </TextLink>
+            </div>
+          )}
+        </fieldset>
+      )}
+
+      {error && error.field !== 'email' && (
+        <Notice
+          tone="danger"
+          live="alert"
+          data-testid={`${variant}-error`}
+          action={
+            error.key === 'auth.errors.email_not_confirmed' && (
+              <Button variant="soft" size="md" loading={resending} onClick={resend}>
+                {t('resend')}
+              </Button>
+            )
+          }
+        >
+          {message(error.key, { email: address })}
+        </Notice>
+      )}
+
+      {!noGoogle && (
+        <>
+          <GoogleButton
+            label={t('google')}
+            loading={toGoogle}
+            data-testid={`${variant}-google`}
+            aria-disabled={offline}
+            onClick={google}
+          />
+          <div className="flex items-center gap-3 text-small text-muted" aria-hidden="true">
+            <span className="h-px flex-1 bg-line" />
+            {t('orEmail')}
+            <span className="h-px flex-1 bg-line" />
           </div>
-        )}
-      </fieldset>
+        </>
+      )}
 
-      <GoogleButton
-        label={t('google')}
-        data-testid="portal-google"
-        aria-disabled={blocked || undefined}
-        onClick={() => {
-          if (blocked) return
-          return onGoogle ? void onGoogle(role) : soon()
+      <form
+        noValidate
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          submit()
         }}
-      />
-
-      <div className="flex items-center gap-3 text-small text-muted" aria-hidden="true">
-        <span className="h-px flex-1 bg-line" />
-        {t('orEmail')}
-        <span className="h-px flex-1 bg-line" />
-      </div>
-
-      <form onSubmit={submitEmail} className="flex flex-col gap-4" noValidate>
-        <TextField
-          label={t('email')}
-          type="email"
-          name="email"
-          autoComplete="email"
-          inputMode="email"
-          enterKeyHint="go"
+      >
+        <EmailField
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          data-testid="portal-email"
+          onChange={setEmail}
+          error={error?.field === 'email' ? message(error.key) : undefined}
+          data-testid={`${variant}-email`}
         />
         {mode === 'password' && (
           <TextField
@@ -139,45 +190,50 @@ export function AuthPanel({ onGoogle, onEmailCode, onPassword }: AuthPanelProps)
             enterKeyHint="go"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            data-testid="portal-password"
+            data-testid={`${variant}-password`}
           />
         )}
+        <Button
+          type="submit"
+          variant={submitVariant}
+          block
+          loading={submitting}
+          aria-disabled={offline}
+          data-testid={mode === 'code' ? `${variant}-get-code` : `${variant}-sign-in`}
+        >
+          {t(mode === 'code' ? 'getCode' : 'signIn')}
+        </Button>
         {mode === 'code' ? (
-          <Button type="submit" variant="soft" block aria-disabled={blocked || undefined} data-testid="portal-get-code">
-            {t('getCode')}
-          </Button>
-        ) : (
-          <Button type="submit" variant="soft" block aria-disabled={blocked || undefined} data-testid="portal-sign-in">
-            {t('signIn')}
-          </Button>
-        )}
-        {mode === 'code' ? (
-          <Button
-            variant="ghost"
-            onClick={() => setMode('password')}
-            data-testid="portal-password-toggle"
-            className="self-center"
-          >
+          <Button variant="ghost" onClick={() => setMode('password')} data-testid={ids.mode} className="self-center">
             {t('withPassword')}
           </Button>
         ) : (
-          <Button variant="ghost" onClick={() => setMode('code')} data-testid="portal-forgot" className="self-center">
-            {t('forgot')}
-          </Button>
+          <div className="flex flex-wrap justify-center gap-x-2">
+            <Button variant="ghost" onClick={onForgot} data-testid={`${variant}-forgot`}>
+              {t('forgot')}
+            </Button>
+            <Button variant="ghost" onClick={() => setMode('code')} data-testid={`${variant}-with-code`}>
+              {t('getCode')}
+            </Button>
+          </div>
         )}
       </form>
 
       <div className="flex flex-col gap-4 border-t border-line pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-body">{t('noAccount')}</span>
-          <Button href={`/signup?role=${role}`} variant="soft" size="md" data-testid="portal-signup">
+          <Button href={role ? `/signup?role=${role}` : '/signup'} variant="soft" size="md" data-testid={ids.signup}>
             {t('signUp')}
           </Button>
         </div>
-        <TextLink href="/explore" data-testid="portal-guest" className="self-center">
-          {t('guest')}
-        </TextLink>
+        {portal && (
+          <TextLink href="/explore" data-testid="portal-guest" className="self-center">
+            {t('guest')}
+          </TextLink>
+        )}
       </div>
+
+      {inApp && noGoogle && <InAppSheet status={inApp} open={!sheetClosed} onClose={() => setSheetClosed(true)} />}
     </div>
   )
 }

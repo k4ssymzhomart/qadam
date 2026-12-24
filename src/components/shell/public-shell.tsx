@@ -1,9 +1,12 @@
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { unstable_rethrow } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { OfflineBanner } from '@/components/pwa/offline-banner'
 import { SkipLink } from '@/components/ui/skip-link'
 import { Toaster, ToastProvider } from '@/components/ui/toast'
+import { roleHome } from '@/lib/auth/routes'
+import { getViewer } from '@/lib/auth/viewer'
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from './language-switcher'
 import { PublicTopBar } from './public-top-bar'
@@ -11,21 +14,33 @@ import { PublicTopBar } from './public-top-bar'
 type PublicShellProps = {
   /** `fromTablet`: no top bar below 768 px (the portal's hero carries the logo and the switcher) */
   topBar?: 'always' | 'fromTablet'
-  cta?: 'signIn' | 'cabinet' | 'none'
+  /** `auto`: «Войти», or «В кабинет» when signed in · `none`: the portal, whose form is on the page */
+  cta?: 'auto' | 'none'
   children: ReactNode
 }
 
+/** A public page never fails because the profile could not be read: it then looks signed out. */
+async function publicViewer() {
+  try {
+    return await getViewer()
+  } catch (error) {
+    unstable_rethrow(error)
+    return null
+  }
+}
+
 /** Public pages (docs/02 §6.9): PublicTopBar, main, and the footer; no rail, no tab bar. */
-export function PublicShell({ topBar = 'always', cta = 'signIn', children }: PublicShellProps) {
-  const tPortal = useTranslations('portal')
-  const tCommon = useTranslations('common')
+export async function PublicShell({ topBar = 'always', cta = 'auto', children }: PublicShellProps) {
+  const [tPortal, tCommon] = await Promise.all([getTranslations('portal'), getTranslations('common')])
+  const viewer = cta === 'none' ? null : await publicViewer()
   const footerLink = 'inline-flex min-h-11 items-center hover:text-ink hover:underline'
   return (
     <ToastProvider>
       <SkipLink />
       <OfflineBanner />
       <PublicTopBar
-        cta={cta}
+        cta={cta === 'none' ? 'none' : viewer ? 'cabinet' : 'signIn'}
+        cabinetHref={viewer ? roleHome(viewer) : undefined}
         links={[
           { href: '/explore', label: tCommon('showcase') },
           { href: '/verify', label: tCommon('verify') },

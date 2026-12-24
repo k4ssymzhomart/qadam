@@ -5,25 +5,25 @@ type Answer = { data?: unknown; error: { code?: string; message?: string; status
 const ok: Answer = { data: {}, error: null }
 const auth = {
   getClaims: vi.fn(async () => ({ data: claims ? { claims } : null, error: null })),
-  signInWithOAuth: vi.fn(async (_: unknown): Promise<Answer> => ({
+  signInWithOAuth: vi.fn<(options: unknown) => Promise<Answer>>(async () => ({
     data: { url: 'https://google.test/o' },
     error: null,
   })),
-  signInWithOtp: vi.fn(async (_: unknown): Promise<Answer> => ok),
-  verifyOtp: vi.fn(async (_: unknown): Promise<Answer> => ok),
-  signInWithPassword: vi.fn(async (_: unknown): Promise<Answer> => ok),
-  signUp: vi.fn(async (_: unknown): Promise<Answer> => ok),
-  resend: vi.fn(async (_: unknown): Promise<Answer> => ok),
-  resetPasswordForEmail: vi.fn(async (..._: unknown[]): Promise<Answer> => ok),
-  updateUser: vi.fn(async (_: unknown): Promise<Answer> => ok),
-  signOut: vi.fn(async (_: unknown): Promise<Answer> => ok),
+  signInWithOtp: vi.fn(async (): Promise<Answer> => ok),
+  verifyOtp: vi.fn(async (): Promise<Answer> => ok),
+  signInWithPassword: vi.fn(async (): Promise<Answer> => ok),
+  signUp: vi.fn(async (): Promise<Answer> => ok),
+  resend: vi.fn(async (): Promise<Answer> => ok),
+  resetPasswordForEmail: vi.fn(async (): Promise<Answer> => ok),
+  updateUser: vi.fn(async (): Promise<Answer> => ok),
+  signOut: vi.fn(async (): Promise<Answer> => ok),
 }
 let claims: Record<string, unknown> | null = null
-const rpc = vi.fn(async (_name: string, _args?: unknown): Promise<Answer> => ok)
+const rpc = vi.fn<(name: string, args?: unknown) => Promise<Answer>>()
 const updates: { table: string; values: unknown; id: unknown }[] = []
 let updateError: Answer['error'] = null
 const requestHeaders = new Map<string, string>()
-const track = vi.fn(async (..._: unknown[]) => {})
+const track = vi.fn<(event: string, props: unknown, who: unknown) => Promise<void>>()
 const flushTelegram = vi.fn()
 
 vi.mock('next/navigation', () => ({
@@ -47,7 +47,10 @@ vi.mock('@/lib/supabase/server', () => ({
     from: (table: string) => ({
       select: () => ({
         eq: () => ({
-          maybeSingle: async () => ({ data: { first_name: 'Аружан', last_name: 'Сейткали' }, error: null }),
+          maybeSingle: async () => ({
+            data: { first_name: 'Аружан', last_name: 'Сейткали', pseudonym: 'qadam-ab12c' },
+            error: null,
+          }),
         }),
       }),
       update: (values: unknown) => ({
@@ -309,6 +312,13 @@ describe('invite, interests, signature, visibility', () => {
   it('keeps the old pseudonym when another signature is chosen', async () => {
     await p.saveSignature({ display: 'anonymous', pseudonym: 'ignored' })
     expect(updates[0]!.values).toEqual({ author_display_default: 'anonymous' })
+  })
+  it('accepts the generated pseudonym, although a new one may not hold the brand', async () => {
+    expect(await p.saveSignature({ display: 'pseudonym', pseudonym: 'qadam-ab12c' })).toEqual({
+      ok: true,
+      data: undefined,
+    })
+    expect(await p.saveSignature({ display: 'pseudonym', pseudonym: 'qadam-boss' })).toMatchObject({ ok: false })
   })
   it('refuses the real name and a taken pseudonym', async () => {
     expect(await p.saveSignature({ display: 'pseudonym', pseudonym: 'Аружан 2010' })).toEqual({
