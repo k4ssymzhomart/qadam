@@ -51,7 +51,8 @@ test.describe('indexing and private headers', () => {
   test('meta robots: index on the portal, noindex on a 404', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index, follow/)
-    const res = await page.goto('/no-such-page')
+    // below a public prefix: any other unknown path asks a signed-out visitor to sign in first (docs/03 §5.12)
+    const res = await page.goto('/explore/no-such-page')
     expect(res?.status()).toBe(404)
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/)
   })

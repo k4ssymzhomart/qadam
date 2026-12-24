@@ -71,18 +71,19 @@ test('teacher and committee helper lines and the sign-up target follow the segme
   await expect(page.getByTestId('portal-role-committee')).toBeChecked() // last role on this device
 })
 
-test('guest link, password mode and the soon toast', async ({ page }) => {
+test('guest link, password mode and the reset link', async ({ page }) => {
   await expect(page.getByTestId('portal-guest')).toHaveAttribute('href', '/explore')
   await page.getByTestId('portal-password-toggle').click()
   await expect(page.getByTestId('portal-password')).toHaveAttribute('autocomplete', 'current-password')
   await expect(page.getByTestId('portal-sign-in')).toBeVisible()
   await expect(page.getByTestId('portal-forgot')).toBeVisible()
   await expect(page.getByTestId('portal-get-code')).toHaveCount(0)
-  await page.getByTestId('portal-forgot').click()
+  await page.getByTestId('portal-with-code').click()
   await expect(page.getByTestId('portal-get-code')).toBeVisible()
-  await page.getByTestId('portal-google').click()
-  await expect(page.getByTestId('toast')).toHaveText(/Вход откроется совсем скоро\./)
-  await expect(page).toHaveURL(/\/$/)
+  await page.getByTestId('portal-password-toggle').click()
+  await page.getByTestId('portal-forgot').click()
+  await expect(page).toHaveURL(/\/login\?view=reset$/)
+  await expect(page.getByTestId('auth-reset')).toBeVisible()
 })
 
 test('exactly one visible ink action and no sideways scroll', async ({ page }) => {
