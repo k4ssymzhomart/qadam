@@ -1,0 +1,100 @@
+import { expect, type Page } from '@playwright/test'
+
+/** Same origin as playwright.config.ts (E2E_PORT, default 3000). */
+export const BASE_URL = `http://localhost:${process.env.E2E_PORT ?? 3000}`
+
+export const ROLES = ['student', 'teacher', 'school_admin', 'committee', 'admin'] as const
+export type Role = (typeof ROLES)[number]
+
+/** A sample path per tab (docs/02 §6.3) and the tab key it lights. */
+export const SAMPLE: Record<Role, { path: string; active: string; tabs: string[]; extras: string[] }> = {
+  student: {
+    path: '/volunteer/1',
+    active: 'volunteer',
+    tabs: ['home', 'volunteer', 'projects', 'profile'],
+    extras: [],
+  },
+  teacher: { path: '/teacher/reviews', active: 'reviews', tabs: ['inbox', 'events', 'reviews', 'profile'], extras: [] },
+  school_admin: {
+    path: '/teacher/initiatives/new',
+    active: 'events',
+    tabs: ['inbox', 'events', 'reviews', 'profile'],
+    extras: ['school'],
+  },
+  committee: {
+    path: '/committee/students/1',
+    active: 'search',
+    tabs: ['search', 'shortlist', 'verify', 'profile'],
+    extras: [],
+  },
+  admin: {
+    path: '/admin/campaigns',
+    active: 'campaigns',
+    tabs: ['overview', 'schools', 'campaigns', 'profile'],
+    extras: ['partners', 'invites'],
+  },
+}
+
+/** Waits until React has hydrated the page (the root layout sets data-hydrated on <html>). */
+export async function hydrated(page: Page) {
+  await expect(page.locator('html[data-hydrated]')).toHaveCount(1)
+}
+
+/** Every visible interactive element is ≥ 44 × 44 itself or through a ≥ 44 px ::before (P1 §6.4 hit area). */
+export async function smallTargets(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const selector =
+      'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="radio"], [role="switch"], summary'
+    const out: string[] = []
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(selector))) {
+      const r = el.getBoundingClientRect()
+      const style = getComputedStyle(el)
+      if (
+        r.width === 0 ||
+        r.height === 0 ||
+        style.visibility === 'hidden' ||
+        el.closest('[aria-hidden="true"], [inert]')
+      )
+        continue
+      if (el.matches('input[type="radio"], input[type="checkbox"]') && el.closest('label')) continue // the label is the target
+      if (r.width < 2 && r.height < 2) continue // visually hidden until focused (SkipLink: 1 px, sub-pixel rects)
+      if (r.width >= 44 && r.height >= 44) continue
+      const before = getComputedStyle(el, '::before')
+      const bw = parseFloat(before.width) || 0
+      const bh = parseFloat(before.height) || 0
+      if (before.content !== 'none' && bw >= 44 && bh >= 44) continue
+      const label =
+        el.getAttribute('data-testid') ||
+        el.getAttribute('aria-label') ||
+        el.textContent?.trim().slice(0, 30) ||
+        el.tagName
+      out.push(`${label} (${Math.round(r.width)}×${Math.round(r.height)})`)
+    }
+    return out
+  })
+}
+
+/** Horizontal overflow of the page and of pill-like controls (P1 §9.3 overflow.spec). */
+export async function overflows(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = []
+    if (document.documentElement.scrollWidth > window.innerWidth + 1)
+      out.push(`page ${document.documentElement.scrollWidth} > ${window.innerWidth}`)
+    const controls = document.querySelectorAll<HTMLElement>(
+      'button, a[data-variant], [role="tab"], [role="radio"], [data-pill]',
+    )
+    for (const el of Array.from(controls)) {
+      const r = el.getBoundingClientRect()
+      if (r.width === 0 || el.closest('[aria-hidden="true"]')) continue
+      if (el.scrollWidth > el.clientWidth + 1)
+        out.push(
+          `${el.getAttribute('data-testid') || el.textContent?.trim().slice(0, 30)} ${el.scrollWidth} > ${el.clientWidth}`,
+        )
+    }
+    for (const label of Array.from(document.querySelectorAll<HTMLElement>('[data-testid="tab-label"]'))) {
+      const lh = parseFloat(getComputedStyle(label).lineHeight) || 14
+      if (label.getBoundingClientRect().height > lh * 1.5) out.push(`tab-label wraps: ${label.textContent}`)
+    }
+    return out
+  })
+}

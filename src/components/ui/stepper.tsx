@@ -1,0 +1,167 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import {
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ComponentProps,
+  type FocusEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
+import { cn } from '@/lib/cn'
+import { IconButton } from './icon-button'
+
+type Own = {
+  /** Names the number input (row label on the left). */
+  label: ReactNode
+  value?: number
+  defaultValue?: number
+  onChange?: (value: number) => void
+  min?: number
+  max?: number
+  step?: number
+  /** Shown after the value (e.g. hours or places) and linked to the input through aria-describedby. */
+  unit?: ReactNode
+  /** Layout only; applied to the root. */
+  className?: string
+}
+/** Native input props (name, required, data-testid, ref…) go to the number input. */
+export type StepperProps = Own & Omit<ComponentProps<'input'>, keyof Own | 'type' | 'size' | 'prefix' | 'children'>
+
+/** Places, hours and team size (docs/02 §5.5.7): [− IconButton] value + unit [+ IconButton] in a mist pill. */
+export function Stepper({
+  label,
+  value,
+  defaultValue,
+  onChange,
+  min,
+  max,
+  step = 1,
+  unit,
+  className,
+  id: idProp,
+  disabled,
+  onBlur,
+  ref,
+  'aria-describedby': describedByProp,
+  ...rest
+}: StepperProps) {
+  const t = useTranslations('ui')
+  const autoId = useId()
+  const id = idProp ?? `${autoId}-input`
+  const unitId = `${autoId}-unit`
+  const input = useRef<HTMLInputElement>(null)
+  useImperativeHandle(ref, () => input.current as HTMLInputElement, [])
+
+  const [own, setOwn] = useState(() => defaultValue ?? min ?? 0)
+  const [draft, setDraft] = useState<string | null>(null)
+  const [announced, setAnnounced] = useState('')
+  const current = value ?? own
+  const lo = min ?? Number.NEGATIVE_INFINITY
+  const hi = max ?? Number.POSITIVE_INFINITY
+  const atMin = current <= lo
+  const atMax = current >= hi
+
+  const clamp = (n: number) => Math.min(hi, Math.max(lo, n))
+  const snap = (n: number) => {
+    const base = min ?? 0
+    return base + Math.round((n - base) / step) * step
+  }
+
+  function commit(next: number) {
+    if (value === undefined) setOwn(next)
+    if (next !== current) onChange?.(next)
+  }
+
+  function bump(direction: 1 | -1, e: MouseEvent<HTMLButtonElement>) {
+    const next = clamp(snap(current) + direction * step)
+    setDraft(null)
+    commit(next)
+    setAnnounced(typeof unit === 'string' ? `${next} ${unit}` : String(next))
+    // A keyboard press that reaches a bound disables the focused button: keep focus on the field instead.
+    if (e.detail === 0 && (next === lo || next === hi)) input.current?.focus()
+  }
+
+  function handleChange(e: ChangeEvent<HTMLInputElement>) {
+    setDraft(e.target.value)
+    const n = e.target.valueAsNumber
+    if (Number.isFinite(n) && n >= lo && n <= hi) commit(n)
+  }
+
+  // Out-of-range or partial input is only corrected on blur, never while typing (docs/02 §9).
+  function handleBlur(e: FocusEvent<HTMLInputElement>) {
+    if (draft !== null) {
+      const n = Number(draft.replace(',', '.'))
+      if (draft.trim() !== '' && Number.isFinite(n)) commit(clamp(snap(n)))
+      setDraft(null)
+    }
+    onBlur?.(e)
+  }
+
+  return (
+    <div
+      className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-2', disabled && 'opacity-50', className)}
+    >
+      <label htmlFor={id} className="min-w-0 flex-1 text-body text-ink">
+        {label}
+      </label>
+      <div
+        className={cn(
+          'flex min-h-14 shrink-0 items-center gap-1 rounded-pill bg-mist px-1.5',
+          'transition-shadow duration-(--dur-fast) ease-standard',
+          'has-[input:focus]:inset-ring-2 has-[input:focus]:inset-ring-violet contrast-more:border contrast-more:border-gray',
+        )}
+      >
+        <IconButton
+          glyph="minus"
+          variant="white"
+          label={t('decrease')}
+          aria-controls={id}
+          disabled={disabled || atMin}
+          onClick={(e) => bump(-1, e)}
+        />
+        <span className="flex items-baseline justify-center gap-1">
+          <input
+            {...rest}
+            ref={input}
+            id={id}
+            type="number"
+            inputMode="numeric"
+            min={min}
+            max={max}
+            step={step}
+            disabled={disabled}
+            value={draft ?? String(current)}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            aria-describedby={[unit ? unitId : null, describedByProp].filter(Boolean).join(' ') || undefined}
+            className={cn(
+              'w-14 bg-transparent text-center text-heading text-ink tabular-nums focus:outline-hidden',
+              '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
+            )}
+          />
+          {unit && (
+            <span id={unitId} className="text-label text-muted">
+              {unit}
+            </span>
+          )}
+        </span>
+        <IconButton
+          glyph="plus"
+          variant="white"
+          label={t('increase')}
+          aria-controls={id}
+          disabled={disabled || atMax}
+          onClick={(e) => bump(1, e)}
+        />
+      </div>
+      <span aria-live="polite" className="sr-only">
+        {announced}
+      </span>
+    </div>
+  )
+}

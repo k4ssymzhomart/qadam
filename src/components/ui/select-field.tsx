@@ -1,0 +1,132 @@
+'use client'
+import { useTranslations } from 'next-intl'
+import { useId, useMemo, useState, type ReactNode } from 'react'
+import type { ArtName } from '@/config/art'
+import { cn } from '@/lib/cn'
+import { Glyph } from './glyph'
+import { OptionRow } from './option-row'
+import { SearchField } from './search-field'
+import { Sheet } from './sheet'
+
+export type SelectOption = { value: string; label: string; description?: string; art?: ArtName }
+
+type SelectFieldProps = {
+  label: string
+  options: SelectOption[]
+  value?: string
+  onChange: (value: string) => void
+  placeholder?: string
+  hint?: ReactNode
+  error?: ReactNode
+  optional?: boolean
+  /** submitted with a form through a hidden input */
+  name?: string
+  disabled?: boolean
+  className?: string
+  'data-testid'?: string
+}
+
+const SEARCH_FROM = 9 // docs/02 §5.5.5: a SearchField on top when there are more than 8 options
+
+/** Looks like a TextField with a chevron; opens a Sheet (a Dialog from 768 px) of radio OptionRows (docs/02 §5.5.5). */
+export function SelectField({
+  label,
+  options,
+  value,
+  onChange,
+  placeholder,
+  hint,
+  error,
+  optional,
+  name,
+  disabled,
+  className,
+  ...rest
+}: SelectFieldProps) {
+  const t = useTranslations('ui')
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const selected = options.find((o) => o.value === value)
+  const filtered = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase()
+    return q ? options.filter((o) => o.label.toLocaleLowerCase().includes(q)) : options
+  }, [options, query])
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
+
+  return (
+    <div className={cn('flex flex-col gap-2', className)}>
+      <span id={`${id}-label`} className="text-small text-muted">
+        {label}
+        {optional && ` ${t('optional')}`}
+      </span>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-labelledby={`${id}-label ${id}-value`}
+        aria-describedby={describedBy}
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+        className={cn(
+          'flex min-h-14 w-full items-center justify-between gap-3 rounded-field bg-mist px-4 text-left text-body',
+          'disabled:opacity-50 contrast-more:ring-1 contrast-more:ring-gray contrast-more:ring-inset',
+          error && 'ring-2 ring-danger ring-inset',
+        )}
+        {...rest}
+      >
+        <span id={`${id}-value`} className={cn('min-w-0 flex-1', !selected && 'text-gray')}>
+          {selected?.label ?? placeholder}
+        </span>
+        <Glyph name="chevron-down" size={20} className="shrink-0 text-gray" />
+      </button>
+      {name && <input type="hidden" name={name} value={value ?? ''} />}
+      {error ? (
+        <p id={`${id}-error`} className="flex items-center gap-1.5 text-small text-danger-ink">
+          <Glyph name="alert" size={16} />
+          {error}
+        </p>
+      ) : (
+        hint && (
+          <p id={`${id}-hint`} className="text-small text-muted">
+            {hint}
+          </p>
+        )
+      )}
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={label}
+        size={options.length >= SEARCH_FROM ? 'tall' : 'auto'}
+      >
+        {options.length >= SEARCH_FROM && (
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            resultCount={query ? filtered.length : undefined}
+            placeholder={t('search')}
+          />
+        )}
+        <fieldset className="flex flex-col gap-2">
+          <legend className="sr-only">{label}</legend>
+          {filtered.map((o) => (
+            <OptionRow
+              key={o.value}
+              type="radio"
+              name={`${id}-options`}
+              label={o.label}
+              description={o.description}
+              art={o.art}
+              inputValue={o.value}
+              checked={o.value === value}
+              onChange={() => {
+                onChange(o.value)
+                setOpen(false)
+                setQuery('')
+              }}
+            />
+          ))}
+        </fieldset>
+      </Sheet>
+    </div>
+  )
+}

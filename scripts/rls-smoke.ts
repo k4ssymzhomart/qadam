@@ -22,6 +22,7 @@ const rows = async (q: PromiseLike<{ data: unknown[] | null; error: { code?: str
 }
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
 
+async function main() {   // P1 platform fix: tsx compiles .ts to CJS here, which rejects top-level await
 // 1. Role matrix (expected = row count, or 'error:42501' for missing privileges)
 const dana = await as('dana@binom.test'), committee = await as('admissions@demo-university.test')
 const teacher = await as('g.serikovna@binom.test'), pending = await as('new.teacher@binom.test')
@@ -61,16 +62,18 @@ assert.equal(st.filter((s) => s === 'registered').length, 10, 'capacity is never
 assert.equal(st.filter((s) => s === 'waitlisted').length, 30, 'the rest is waitlisted')
 
 // 3. Double tap: 10 parallel joins by one student -> one signup row
-const taps = await Promise.all(range(10).map(() => racers[0].rpc('join_initiative', { p_initiative_id: ini.id })))
+const taps = await Promise.all(range(10).map(() => racers[0]!.rpc('join_initiative', { p_initiative_id: ini.id })))
 assert.equal(new Set(taps.map((t) => t.data?.[0]?.signup_id)).size, 1, 'join is idempotent under concurrency')
 
 // 4. Coupon issuance race (same account) and redemption race (5 volunteers, 20 scans of one QR)
-const issued = await Promise.all(range(10).map(() => racers[1].rpc('issue_launch_coupon', { p_campaign_slug: 'launch' })))
+const issued = await Promise.all(range(10).map(() => racers[1]!.rpc('issue_launch_coupon', { p_campaign_slug: 'launch' })))
 const tokens = new Set(issued.map((r) => r.data?.[0]?.token))
 assert.equal(tokens.size, 1, 'one coupon per account under concurrency')
 const vols = await Promise.all(['timur', 'vol2', 'vol3', 'vol4', 'vol5'].map((n) => as(`${n}@binom.test`)))
-const scans = await Promise.all(range(20).map((i) => vols[i % 5].rpc('redeem_coupon', { p_token: [...tokens][0] })))
+const scans = await Promise.all(range(20).map((i) => vols[i % 5]!.rpc('redeem_coupon', { p_token: [...tokens][0] })))
 const res = scans.map((s) => s.data?.[0]?.result)
 assert.equal(res.filter((r) => r === 'redeemed').length, 1, 'exactly one green screen (L4)')
 assert.equal(res.filter((r) => r === 'already_used').length, 19, 'all other scans red (L5)')
 console.log('rls-smoke: all checks passed')
+}
+main().catch((e) => { console.error(e); process.exit(1) })

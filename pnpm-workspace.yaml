@@ -1,0 +1,11 @@
+# Dependency build-script approvals (P1 §5.6 item 2, docs/03 §2.1). pnpm 10.x syntax:
+# allowed builds under onlyBuiltDependencies, explicitly refused ones under ignoredBuiltDependencies.
+# Never move these into package.json and never set strictDepBuilds: false.
+onlyBuiltDependencies:
+  - esbuild # postinstall verifies the platform binary used by tsx and vite
+  - sharp # scripts/convert-art.mjs (0.35 ships prebuilt @img binaries; listed so a future install hook runs)
+  - supabase # CLI (3.6.0 resolves its binary without a hook; listed so a future install hook runs)
+ignoredBuiltDependencies:
+  - '@parcel/watcher' # build-from-source fallback only; prebuilt binaries come as optional deps
+  - '@swc/core' # postinstall binary check; only next-intl's optional extractor uses it
+  - unrs-resolver # eslint import resolver; prebuilt napi binaries come as optional deps

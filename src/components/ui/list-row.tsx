@@ -1,0 +1,113 @@
+import Link from 'next/link'
+import type { HTMLAttributes, MouseEventHandler, ReactNode } from 'react'
+import { cn } from '@/lib/cn'
+import { Glyph } from './glyph'
+
+export type ListRowTrailing = 'chevron' | 'toggle' | 'tag' | 'button' | 'none'
+
+type Own = {
+  label: ReactNode
+  sublabel?: ReactNode
+  /** Right-hand value: `text-label text-muted` (default) or `text-body-strong` (summary) */
+  value?: ReactNode
+  /** Art 28, an `Avatar` 40 or a 24 `Glyph` */
+  leading?: ReactNode
+  /**
+   * chevron (default for links and buttons) · toggle: the row is a <label> for the `Toggle` in `trailingContent`,
+   * so the row label names the switch · tag: a `Tag` or `StatusPill` · button: a `Button`, the row's only target
+   */
+  trailing?: ListRowTrailing
+  trailingContent?: ReactNode
+  /** The whole row is one link; ignored for toggle and button rows (one target per row) */
+  href?: string
+  onClick?: MouseEventHandler<HTMLButtonElement>
+  /** summary: muted label on the left, `text-body-strong` value on the right (review steps, verify facts) */
+  variant?: 'default' | 'summary'
+  as?: 'div' | 'li'
+  className?: string
+}
+export type ListRowProps = Own & Omit<HTMLAttributes<HTMLElement>, keyof Own | 'children'>
+
+// The row bleeds 12 px past the column on both sides so the mist hover (radius 16) is inset around aligned text.
+const ROW = 'flex items-center gap-3.5 rounded-field px-3'
+const PRESSABLE = 'transition-colors duration-(--dur-fast) ease-standard hover:bg-mist active:bg-mist'
+
+/** Fammy settings / plan / session row (docs/02 §5.6.7). */
+export function ListRow({
+  label,
+  sublabel,
+  value,
+  leading,
+  trailing,
+  trailingContent,
+  href,
+  onClick,
+  variant = 'default',
+  as: Root = 'div',
+  className,
+  ...rest
+}: ListRowProps) {
+  const control = trailing === 'toggle' || trailing === 'button'
+  const pressable = !control && (href !== undefined || onClick !== undefined)
+  const end = trailing ?? (pressable ? 'chevron' : 'none')
+  const summary = variant === 'summary'
+
+  const body = (
+    <>
+      {leading != null && <span className="flex shrink-0 items-center">{leading}</span>}
+      {/* The divider runs from the label's left edge to the right edge; the last row of a group has none. */}
+      <span
+        className={cn(
+          // wraps: a value that cannot fit beside the label (a nowrap code at 320 px) moves under it
+          'flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1 self-stretch border-b border-line py-2.5 group-last/row:border-b-0',
+          sublabel != null ? 'min-h-16' : 'min-h-14',
+        )}
+      >
+        <span className="flex min-w-0 flex-[1_1_8rem] flex-col">
+          <span className={cn('text-body', summary && 'text-muted')}>{label}</span>
+          {sublabel != null && <span className="text-small text-muted">{sublabel}</span>}
+        </span>
+        {value != null && (
+          <span
+            className={cn(
+              'ml-auto max-w-full shrink-0 text-right',
+              summary ? 'text-body-strong' : 'text-label text-muted',
+            )}
+          >
+            {value}
+          </span>
+        )}
+        {end === 'chevron' && <Glyph name="chevron-right" size={20} className="shrink-0 text-gray" />}
+        {end !== 'chevron' && end !== 'none' && trailingContent != null && (
+          <span className="flex shrink-0 items-center">{trailingContent}</span>
+        )}
+      </span>
+    </>
+  )
+
+  let row: ReactNode
+  if (trailing === 'toggle') {
+    // A <label> labels its first button descendant: the row text names the switch and a tap anywhere flips it.
+    row = <label className={cn(ROW, PRESSABLE, 'cursor-pointer')}>{body}</label>
+  } else if (!control && href !== undefined) {
+    row = (
+      <Link href={href} className={cn(ROW, PRESSABLE)}>
+        {body}
+      </Link>
+    )
+  } else if (!control && onClick !== undefined) {
+    row = (
+      <button type="button" onClick={onClick} className={cn(ROW, PRESSABLE, 'w-full text-left')}>
+        {body}
+      </button>
+    )
+  } else {
+    row = <div className={ROW}>{body}</div>
+  }
+
+  return (
+    <Root className={cn('group/row -mx-3', className)} {...rest}>
+      {row}
+    </Root>
+  )
+}

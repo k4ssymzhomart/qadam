@@ -94,7 +94,12 @@ grant update (title, summary, description, format, visibility, starts_at, ends_a
   on public.initiatives to authenticated;
 
 create policy initiatives_select on public.initiatives for select to authenticated using (
-  id in (select private.coordinated_initiative_ids())                                 -- organiser, staff, grants, admin
+  -- Direct row predicates first: INSERT … RETURNING checks the new row before it exists, so the helper below
+  -- (which reads this table) cannot see a creator's new draft (P1 platform fix, test 006).
+  created_by = (select auth.uid())
+  or school_id = (select private.staff_school_id())
+  or (select private.is_admin())
+  or id in (select private.coordinated_initiative_ids())                              -- organiser, staff, grants, admin
   or (school_id = (select private.member_school_id())
       and status in ('published', 'completed', 'cancelled') and visibility in ('school', 'public'))
   or (visibility = 'public' and status in ('published', 'completed'))
@@ -147,7 +152,8 @@ grant select, delete on public.teams to authenticated;
 grant insert (name, description, is_recruiting, visibility) on public.teams to authenticated;
 grant update (name, description, is_recruiting, visibility) on public.teams to authenticated;
 create policy teams_select on public.teams for select to authenticated using (
-  id in (select private.my_team_ids())
+  owner_id = (select auth.uid())         -- the owner is always a member; direct for INSERT … RETURNING (P1 platform fix, test 006)
+  or id in (select private.my_team_ids())
   or (select private.is_admin())
   or school_id = (select private.staff_school_id())
   or (school_id = (select private.member_school_id()) and visibility in ('school', 'public')));
