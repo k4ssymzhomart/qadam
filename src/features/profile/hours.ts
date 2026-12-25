@@ -40,3 +40,19 @@ export function summarizeHours({
     pending: total(waiting.map((s) => s.hours ?? s.hoursAwarded)),
   }
 }
+
+/** One line of «Часы волонтёрства», from `getHoursHistory()` */
+export type HoursRow = {
+  signupId: string
+  /** null when the action can no longer be read, e.g. after a change of school, and no certificate names it */
+  title: string | null
+  /** «19 декабря» */
+  dateLabel: string
+  /** null for an action without hours */
+  hoursLabel: string | null
+  confirmed: boolean
+  curator: string | null
+  /** «Сообщить об ошибке»: once per confirmed row */
+  canReport: boolean
+  reported: boolean
+}

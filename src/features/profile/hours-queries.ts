@@ -5,7 +5,7 @@ import type { Locale } from '@/i18n/locales'
 import type { Viewer } from '@/lib/auth/viewer'
 import { formatDate, formatNumber, formatTime } from '@/lib/dates'
 import { createClient } from '@/lib/supabase/server'
-import { summarizeHours, type HoursSummary } from './hours'
+import { summarizeHours, type HoursRow, type HoursSummary } from './hours'
 
 const HOUR = 3_600_000
 const LIST = 1000
@@ -58,21 +58,6 @@ export async function getHoursSummary(viewer: Viewer, now = new Date()): Promise
     actions: signups.data!.filter((s) => s.confirmed_at).length,
     certificates: certificates.count ?? 0,
   }
-}
-
-export type HoursRow = {
-  signupId: string
-  /** null when the action can no longer be read, e.g. after a change of school, and no certificate names it */
-  title: string | null
-  /** «19 декабря» */
-  dateLabel: string
-  /** null for an action without hours */
-  hoursLabel: string | null
-  confirmed: boolean
-  curator: string | null
-  /** «Сообщить об ошибке»: once per confirmed row */
-  canReport: boolean
-  reported: boolean
 }
 
 /** Every action I was at, the latest first. */
