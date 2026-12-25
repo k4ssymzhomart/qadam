@@ -76,3 +76,17 @@ export type JoinEntry = 'feed' | 'detail' | 'home'
 /** A person offered in a picker. `name` is what this viewer may see. */
 export type PersonOption = { id: string; name: string; meta: string | null }
 export type PartnerOption = { id: string; name: string }
+
+/** What «Одобрить» decides about */
+export type ProposalTerms = {
+  id: string
+  /** `updated_at` of what is on the screen: another one means that somebody has changed it */
+  version: string
+  /** «Часов за участие» in the approve sheet starts here */
+  durationHours: number
+  /** Off campus and not online: «Взрослый будет на месте» has to be ticked */
+  needsAdult: boolean
+  adultOnSite: boolean
+  /** Its day has begun: it can only get a new one or go back */
+  passed: boolean
+}

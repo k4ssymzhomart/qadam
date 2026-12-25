@@ -158,6 +158,9 @@ describe('rules', () => {
     const away = { offCampus: true, adultOnSite: false }
     expect(problems(away, { published: true })).toEqual({ adultOnSite: 'errors.adult_on_site_required' })
     expect(problems({ ...away, adultOnSite: true }, { published: true })).toEqual({})
+    // Approving keeps no draft, so it asks before anything is written
+    expect(problems(away, { approving: true })).toEqual({ adultOnSite: 'errors.adult_on_site_required' })
+    expect(problems({ ...away, format: 'online', onlineUrl: 'https://meet.test/a' }, { approving: true })).toEqual({})
     // While publishing the database answers, so that the draft is kept.
     expect(problems(away)).toEqual({})
   })

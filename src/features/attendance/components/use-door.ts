@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { parseScanPayload } from '@/components/qr/parse-scan-payload'
 import { useToast } from '@/components/ui/toast'
 import { useMessage } from '@/i18n/use-message'
+import { createClient } from '@/lib/supabase/client'
 import { useRun } from '@/lib/use-run'
 import { useSheet } from '@/lib/use-sheet'
 import { raiseCapacity } from '../actions'
@@ -17,7 +18,21 @@ const LAST_RESULTS = 5
 const FULL: AttendanceFeedback = { tone: 'warning', key: 'attendance.full' }
 const FAILED: AttendanceFeedback = { tone: 'error', key: 'errors.generic' }
 
+/** The queue at the door does not wait long for this. */
+const PLACES_WITHIN_MS = 3000
+
 type Person = { userId: string; name: string }
+
+/** Whether a place is free now: the curator may have added one since this page was opened. No answer is no place. */
+async function hasFreePlace(initiativeId: string): Promise<boolean> {
+  const { data } = await createClient()
+    .from('initiatives')
+    .select('capacity, registered_count')
+    .eq('id', initiativeId)
+    .abortSignal(AbortSignal.timeout(PLACES_WITHIN_MS))
+    .maybeSingle()
+  return data !== null && (data.capacity === null || data.registered_count < data.capacity)
+}
 
 /**
  * What an organiser sees and answers while people come in: the results of scans, and students who are not on the list
@@ -148,7 +163,8 @@ export function useDoor(data: AttendanceBoardData, marks: MarksOfBoard, keepFocu
     }
     const answer = await marks.scan(code.token)
     if ('result' in answer && answer.result === 'not_registered' && answer.user_id) {
-      const full = !curator && capacity !== null && marks.rows.length >= capacity
+      const seemsFull = !curator && capacity !== null && marks.rows.length >= capacity
+      const full = seemsFull && !(await hasFreePlace(initiativeId))
       const person = { userId: answer.user_id, name: marks.personOf(answer).name }
       const onAdd = full ? undefined : () => void add(person)
       const feedback = full ? FULL : attendanceFeedback(answer)

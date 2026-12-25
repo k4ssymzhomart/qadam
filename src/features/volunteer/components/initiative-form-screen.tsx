@@ -45,6 +45,7 @@ export async function InitiativeFormScreen({ viewer, locale, purpose, id }: Init
       status={edit ? stored.status : null}
       registered={edit ? stored.registered : 0}
       start={stored?.values ?? NEW_ACTION}
+      version={edit ? stored.version : undefined}
       today={toAlmatyLocal(new Date()).slice(0, 10)}
       exit={exit}
       saved={student && !edit ? '/volunteer?seg=mine' : exit}

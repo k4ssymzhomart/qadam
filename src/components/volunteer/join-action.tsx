@@ -142,6 +142,11 @@ export function JoinAction({
     )
   }
   if (viewer === 'closed') return words(t('closed'))
+  const place = viewer === 'waitlisted' && waitlistPosition !== null && (
+    <span className="text-small text-muted" data-testid="volunteer-wait-position">
+      {t('waitPosition', { n: waitlistPosition })}
+    </span>
+  )
   return (
     <>
       {viewer === 'registered' && initiative.isToday && (
@@ -149,12 +154,10 @@ export function JoinAction({
           {t('myQr')}
         </TextLink>
       )}
-      {viewer === 'waitlisted' && waitlistPosition !== null && (
-        <span className="text-small text-muted" data-testid="volunteer-wait-position">
-          {t('waitPosition', { n: waitlistPosition })}
-        </span>
-      )}
+      {/* On a card the pills stand at the right edge, one under another; on the page the state opens the line */}
+      {card && place}
       <ViewerPill viewer={viewer} size={card ? 'sm' : 'md'} focusable />
+      {!card && place}
     </>
   )
 }

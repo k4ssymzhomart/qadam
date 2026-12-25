@@ -1,5 +1,6 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Chip } from '@/components/ui/chip'
@@ -12,7 +13,7 @@ import { Stepper } from '@/components/ui/stepper'
 import { TextArea } from '@/components/ui/text-area'
 import { TextField } from '@/components/ui/text-field'
 import { Toggle } from '@/components/ui/toggle'
-import { renderWithIntl } from '../render'
+import { inIntl, renderWithIntl } from '../render'
 
 const FORMATS = [
   { value: 'offline', label: 'Офлайн' },
@@ -245,6 +246,26 @@ describe('Stepper', () => {
     expect(onChange).toHaveBeenLastCalledWith(3)
     expect(plus.disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Уменьшить' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('keeps a number that was typed before the scripts were there, inside its bounds', () => {
+    for (const [typed, kept, told] of [
+      ['12', '12', 12],
+      ['99', '20', 20],
+      ['', '3', undefined],
+    ] as const) {
+      const onChange = vi.fn()
+      const ui = inIntl(<Stepper label="Мест" min={1} max={20} defaultValue={3} onChange={onChange} />)
+      const container = document.createElement('div')
+      document.body.append(container)
+      container.innerHTML = renderToString(ui)
+      container.querySelector('input')!.value = typed
+      const { unmount } = render(ui, { container, hydrate: true })
+      expect(container.querySelector('input')!.value).toBe(kept)
+      expect(onChange.mock.lastCall?.[0]).toBe(told)
+      unmount()
+      container.remove()
+    }
   })
 })
 

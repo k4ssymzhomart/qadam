@@ -83,9 +83,9 @@ export function AttendanceRow({
       {/* 14rem: with text at 200 % the words take the whole width, under the picture and the menu */}
       <div className="flex items-center @max-[14rem]:flex-wrap @max-[14rem]:gap-y-1">
         <Avatar name={name} preset={isArtName(avatarPreset) ? avatarPreset : undefined} size={40} decorative />
-        {/* the mark goes under a name it does not fit beside */}
+        {/* the mark goes under a name it does not fit beside: `w-min` is the longest word, which must not break for it */}
         <div className="ml-3.5 flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-2 @max-[14rem]:order-last @max-[14rem]:ml-0 @max-[14rem]:basis-full">
-          <div className="flex min-w-0 flex-[1_1_7rem] flex-col gap-0.5">
+          <div className="flex w-min min-w-28 grow flex-col gap-0.5">
             <p className="text-body wrap-break-word">{name}</p>
             <p className="text-small text-muted empty:hidden">{meta.filter(Boolean).join(' · ')}</p>
           </div>

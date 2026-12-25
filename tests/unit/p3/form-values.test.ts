@@ -4,7 +4,9 @@ import {
   formSteps,
   isAnnounced,
   NEW_ACTION,
+  changedFields,
   payloadOf,
+  rebase,
   sameValues,
   type FormValues,
 } from '@/features/volunteer/form-values'
@@ -62,6 +64,18 @@ describe('the form of an action', () => {
   it('has unsaved changes only when something that is sent has changed', () => {
     expect(sameValues(form(), form({ onlineUrl: 'https://x' }))).toBe(true)
     expect(sameValues(form(), form({ capacity: null }))).toBe(false)
+  })
+
+  it('names what was changed, a place that a format empties included', () => {
+    expect(changedFields(form(), form())).toEqual([])
+    expect(changedFields(form(), form({ title: 'Иначе', capacity: null }))).toEqual(['title', 'capacity'])
+    const online = form({ format: 'online', onlineUrl: 'https://x' })
+    expect(changedFields(form(), online)).toEqual(['format', 'location', 'onlineUrl'])
+  })
+
+  it('takes a newer version over without losing what was typed', () => {
+    const newer = form({ title: 'Иначе', location: 'Парк', gradeMin: 9 })
+    expect(rebase(form(), form({ title: 'Моё', gradeMin: null }), newer)).toEqual({ ...newer, title: 'Моё' })
   })
 
   it('announces a new time or place, and nothing else', () => {

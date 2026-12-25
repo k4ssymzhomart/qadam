@@ -101,7 +101,8 @@ function FeedCard({
       </div>
       {/* min-h: a row with a pill is as tall as one with a button, so the card does not jump after joining */}
       <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2.5 @max-[14rem]:hyphens-auto empty:hidden">
-        <OrganiserLine organiser={organiser} className="flex-[1_1_8rem]" />
+        {/* min-w-min: at least as wide as its longest word, or the pill goes under it */}
+        <OrganiserLine organiser={organiser} className="min-w-min flex-[1_1_8rem] @max-[14rem]:min-w-0" />
         {!preview && (
           <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-x-3 gap-y-1.5 empty:hidden">
             {action ?? (

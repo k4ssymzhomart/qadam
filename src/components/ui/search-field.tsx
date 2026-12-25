@@ -80,6 +80,13 @@ export function SearchField({
     onChange?.(next)
   }
 
+  // A slow phone shows the field long before React runs; what was typed, pasted or dictated by then is only in the DOM
+  const adopt = useEffectEvent(() => {
+    const early = input.current!.value
+    if (early !== query) update(early)
+  })
+  useEffect(() => adopt(), [])
+
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     send(query)

@@ -174,6 +174,7 @@ export function FeedControls({ filters, total, dates, children }: FeedControlsPr
             value={text}
             onChange={setText}
             onSubmit={search}
+            name="q" // Enter before React runs sends the form itself: the address of this page
             placeholder={t('feed.search')}
             aria-label={t('feed.search')}
             resultCount={!pending && isFiltered(filters) ? total : undefined}

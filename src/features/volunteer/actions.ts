@@ -15,6 +15,7 @@ import { dbError, type ActionResult } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/supabase/types'
 import { parseFeedFilters } from './feed-filters'
+import type { FormField } from './form-values'
 import { countFeed } from './queries'
 import * as S from './schemas'
 import type { InitiativeFormat, InitiativeStatus, InitiativeVisibility, JoinResult } from './types'
@@ -50,6 +51,13 @@ function changed({ notify }: { notify: boolean }) {
   refresh()
 }
 const DONE: ActionResult = { ok: true, data: undefined }
+/** The page was older than the database: it is read again under the message, so it stops offering what is over. */
+const outdated = (key: string) => {
+  refresh()
+  return refuse(key)
+}
+/** Somebody else was faster */
+const decided = () => outdated('teacher.initiatives.decided')
 
 async function open<T extends z.ZodType>(schema: T, input: unknown) {
   const parsed = schema.safeParse(input)
@@ -79,11 +87,25 @@ export async function countInitiatives(input: unknown): Promise<ActionResult<{ c
 
 // Joining ----------------------------------------------------------------------------------------------------
 
+/** Refusals that say that the page does not show the action as it is; not «Слишком часто» or a failure of the database */
+const OLD_PAGE: readonly string[] = [
+  'initiative_not_open',
+  'initiative_full',
+  'signup_closed',
+  'grade_out_of_range',
+  'only_verified_students',
+  'event_started',
+  'cannot_leave_after_attendance',
+]
+
 export async function joinInitiative(input: unknown): Promise<ActionResult<JoinResult>> {
   const { stop, v, viewer, supabase } = await open(S.JoinInput, input)
   if (stop) return stop
   const { data, error } = await supabase.rpc('join_initiative', { p_initiative_id: v.initiativeId }).single()
-  if (error) return failed('join', error)
+  if (error) {
+    if (OLD_PAGE.includes(error.message)) refresh()
+    return failed('join', error)
+  }
   await track('initiative_joined', { result: data.status, entry: v.entry }, person(viewer))
   changed({ notify: true })
   // A tap on a card that is out of date answers with the place this student already has.
@@ -97,7 +119,10 @@ export async function leaveInitiative(input: unknown): Promise<ActionResult<{ pr
     startsAt(supabase, v.initiativeId),
     supabase.rpc('leave_initiative', { p_initiative_id: v.initiativeId }).single(),
   ])
-  if (error) return failed('leave', error)
+  if (error) {
+    if (OLD_PAGE.includes(error.message)) refresh()
+    return failed('leave', error)
+  }
   if (start)
     await track('signup_cancelled', { by: 'student', hours_before_start_bucket: hoursBefore(start) }, person(viewer))
   changed({ notify: true })
@@ -161,8 +186,51 @@ const columnsOf = (v: S.ProposalInput | S.ActionInput) => ({
   grade_min: v.gradeMin,
   grade_max: v.gradeMax,
 })
-const duration = (row: { starts_at: string; ends_at: string }) => Date.parse(row.ends_at) - Date.parse(row.starts_at)
+type Times = { starts_at: string; ends_at: string }
+const HOUR = 3_600_000
+const duration = (row: Times) => Date.parse(row.ends_at) - Date.parse(row.starts_at)
 const EDITABLE = ['draft', 'pending_approval', 'published'] as const satisfies readonly InitiativeStatus[]
+
+/** The fields behind each column; `format` empties the places it does not use, and the two grades are valid together. */
+const FIELDS_OF: Partial<Record<keyof Columns, readonly FormField[]>> = {
+  title: ['title'],
+  summary: ['description'],
+  description: ['description'],
+  category: ['category'],
+  format: ['format'],
+  starts_at: ['date', 'startTime'],
+  ends_at: ['date', 'startTime', 'durationHours'],
+  hours_awarded: ['durationHours'],
+  location: ['location', 'format'],
+  online_url: ['onlineUrl', 'format'],
+  off_campus: ['offCampus', 'format'],
+  adult_on_site: ['adultOnSite', 'offCampus', 'format'],
+  capacity: ['capacity'],
+  waitlist_enabled: ['waitlistEnabled'],
+  grade_min: ['gradeMin', 'gradeMax'],
+  grade_max: ['gradeMin', 'gradeMax'],
+  visibility: ['visibility'],
+  partner_ids: ['partnerId'],
+  organized_by_school: ['organizedBySchool'],
+  preferred_curator_id: ['preferredCuratorId'],
+}
+/**
+ * What an edit writes: only the fields this person changed. The form may be older than the row, and the rest of it would
+ * put back what somebody else has corrected since. A new length counts from the start that the row has now.
+ */
+function onlyChanged(
+  all: Columns,
+  v: S.ProposalInput | S.ActionInput,
+  row: Times,
+  changed: readonly string[],
+): Columns {
+  const has = (field: FormField) => changed.includes(field)
+  const start = has('date') || has('startTime') ? v.startsAt : row.starts_at
+  const length = has('durationHours') ? v.durationHours * HOUR : duration(row)
+  const columns = { ...all, starts_at: start, ends_at: new Date(Date.parse(start) + length).toISOString() }
+  const kept = Object.entries(columns).filter(([column]) => FIELDS_OF[column as keyof Columns]?.some(has))
+  return Object.fromEntries(kept) as Columns
+}
 
 /**
  * Both forms. `publish` and `submit` mean the same step, and the role decides which one it is: the school publishes, a
@@ -178,7 +246,9 @@ export async function saveInitiative(input: unknown): Promise<S.SaveResult> {
   const { data: row, error: unread } = target.id
     ? await supabase
         .from('initiatives')
-        .select('status, registered_count, proposed_by_student, starts_at, ends_at, partner_ids')
+        .select(
+          `id, status, registered_count, proposed_by_student, approved_by, starts_at, ends_at, partner_ids, updated_at`,
+        )
         .eq('id', target.id)
         .maybeSingle()
     : { data: null, error: null }
@@ -187,7 +257,15 @@ export async function saveInitiative(input: unknown): Promise<S.SaveResult> {
   if (target.id && !EDITABLE.some((status) => status === row?.status)) return refuse('errors.forbidden')
 
   const published = row?.status === 'published'
-  const rules = { published, registered: row?.registered_count ?? 0, now: new Date() }
+  const publishing = staff(viewer) && target.intent !== 'draft'
+  // Published already: by me, when that answer was lost, or by somebody quicker
+  if (publishing && published && row.approved_by !== viewer.id) return decided()
+  // Withdrawn or returned while the form was open: the student writes it again, and nobody else publishes it
+  if (staff(viewer) && row?.status === 'draft' && row.proposed_by_student)
+    return outdated('teacher.initiatives.changed')
+  const approving = publishing && row?.status === 'pending_approval'
+  if (approving && target.version !== row.updated_at) return outdated('teacher.initiatives.changed')
+  const rules = { published, approving, registered: row?.registered_count ?? 0, now: new Date() }
   let values: S.ProposalInput | S.ActionInput
   let columns: Columns
   let coordinators: string[] = []
@@ -211,7 +289,7 @@ export async function saveInitiative(input: unknown): Promise<S.SaveResult> {
       visibility: v.visibility,
       partner_ids: v.partnerId ? [v.partnerId] : [],
       // Only a new length changes the hours of a published action: the approving teacher may have set others.
-      ...(!(row && published && duration(row) === v.durationHours * 3_600_000) && { hours_awarded: v.durationHours }),
+      ...(!(row && published && duration(row) === v.durationHours * HOUR) && { hours_awarded: v.durationHours }),
       ...((viewer.isSchoolAdmin || viewer.isAdmin) && { organized_by_school: v.organizedBySchool }),
     }
   } else {
@@ -221,31 +299,38 @@ export async function saveInitiative(input: unknown): Promise<S.SaveResult> {
     columns = { ...columnsOf(values), visibility: 'school', preferred_curator_id: form.data.preferredCuratorId }
   }
 
-  const saved = target.id
+  if (row && target.changed) columns = onlyChanged(columns, values, row, target.changed)
+  const saved = !row
     ? await supabase
-        .from('initiatives')
-        .update(columns)
-        .eq('id', target.id)
-        .in('status', [...EDITABLE])
-        .select('id, status')
-    : await supabase
         .from('initiatives')
         .insert({
           ...columns,
+          ...(target.newId && { id: target.newId }),
           school_id: viewer.schoolId!,
           title: values.title,
           starts_at: values.startsAt,
           ends_at: values.endsAt,
         })
         .select('id, status')
+    : Object.keys(columns).length === 0
+      ? { data: [row], error: null }
+      : await supabase
+          .from('initiatives')
+          .update(columns)
+          .match({ id: row.id, ...(approving && { updated_at: row.updated_at }) }) // the student may have saved since
+          .in('status', [...EDITABLE])
+          .select('id, status')
+  // An earlier attempt has written this action and its answer was lost: go on with that row
+  if (!row && target.newId && saved.error?.code === '23505')
+    return saveInitiative({ ...(input as object), id: target.newId, newId: undefined, changed: undefined })
   if (saved.error) return failed('save', saved.error)
   const draft = saved.data[0]
-  if (!draft) return refuse('errors.forbidden')
+  if (!draft) return approving ? outdated('teacher.initiatives.changed') : refuse('errors.forbidden')
 
   const wanted = staff(viewer) ? 'published' : 'pending_approval'
   if (target.intent === 'draft' || draft.status === wanted) {
     changed({ notify: published }) // participants hear about a new time or place
-    return { ok: true, data: { ...draft, coordinatorsFailed: 0 } }
+    return { ok: true, data: { id: draft.id, status: draft.status, coordinatorsFailed: 0 } }
   }
 
   const { data: status, error } = await supabase.rpc('set_initiative_status', {
@@ -255,6 +340,7 @@ export async function saveInitiative(input: unknown): Promise<S.SaveResult> {
     ...(staff(viewer) && row?.proposed_by_student && { p_hours: values.durationHours }),
   })
   if (error) {
+    if (approving) refresh() // the write above made a new version, and the next attempt has to name it
     const { error: reason } = failed('status', error)
     const field = error.message === 'adult_on_site_required' ? 'adultOnSite' : undefined
     return { ok: false, error: { ...reason, field }, draftId: draft.id }
@@ -273,38 +359,53 @@ export async function saveInitiative(input: unknown): Promise<S.SaveResult> {
   return { ok: true, data: { id: draft.id, status, coordinatorsFailed } }
 }
 
-/** Somebody else was faster: the list behind the sheet shows what they decided. */
-const decided = () => {
-  refresh()
-  return refuse('teacher.initiatives.decided')
-}
-
-/** `grantFailed`: approved, but the organiser could not become a coordinator. */
-export async function decideProposal(
-  input: unknown,
-): Promise<ActionResult<{ status: InitiativeStatus; grantFailed: boolean }>> {
+/**
+ * `grantFailed`: approved, but the organiser could not become a coordinator. `version` after a refusal: my own write made a
+ * new one, and the next attempt has to name it.
+ */
+export async function decideProposal(input: unknown): Promise<S.DecisionResult> {
   const { stop, v, viewer, supabase } = await open(S.ProposalDecision, input)
   if (stop) return stop
   if (!staff(viewer)) return refuse('errors.forbidden')
   const { data: row, error: unread } = await supabase
     .from('initiatives')
-    .select('status, created_by, ends_at, format, capacity, visibility')
+    .select(
+      `status, created_by, approved_by, updated_at, starts_at, ends_at, format, off_campus, adult_on_site, capacity,
+       visibility`,
+    )
     .eq('id', v.initiativeId)
     .maybeSingle()
   if (unread) return failed('read', unread)
   if (!row) return refuse('errors.forbidden')
+  // My own approval, whose answer was lost: the second tap gets the same answer. First, because approving changed the row.
+  if (v.decision === 'approve' && row.status === 'published' && row.approved_by === viewer.id) {
+    refresh()
+    return { ok: true, data: { status: row.status, grantFailed: false } }
+  }
   // The RPC accepts a status that is already there, so a second approval would look like the first one.
   if (row.status !== 'pending_approval') return decided()
+  let version: string | undefined
 
-  if (v.decision === 'approve' && v.adultOnSite !== undefined) {
-    const { data, error } = await supabase
-      .from('initiatives')
-      .update({ adult_on_site: v.adultOnSite })
-      .eq('id', v.initiativeId)
-      .eq('status', 'pending_approval')
-      .select('id')
-    if (error) return failed('adult', error)
-    if (data.length === 0) return decided()
+  if (v.decision === 'approve') {
+    if (row.updated_at !== v.version) return outdated('teacher.initiatives.changed')
+    // Nothing expires by itself (docs/01 §7.1), and the whole school would hear about a day that is over
+    if (Date.parse(row.starts_at) <= Date.now()) return outdated('teacher.initiatives.startPassed')
+    if (row.off_campus && row.format !== 'online') {
+      if (!(v.adultOnSite ?? row.adult_on_site)) return refuse('errors.adult_on_site_required', 'adultOnSite')
+      // Only when it changes: my own write would make the version on the screen an old one
+      if (!row.adult_on_site) {
+        const { data, error } = await supabase
+          .from('initiatives')
+          .update({ adult_on_site: true })
+          .eq('id', v.initiativeId)
+          .eq('status', 'pending_approval')
+          .eq('updated_at', v.version) // the student may have saved since the row was read
+          .select('updated_at')
+        if (error) return failed('adult', error)
+        if (!data[0]) return outdated('teacher.initiatives.changed')
+        version = data[0].updated_at
+      }
+    }
   }
   const { data: status, error } = await supabase.rpc('set_initiative_status', {
     p_initiative_id: v.initiativeId,
@@ -316,7 +417,7 @@ export async function decideProposal(
   if (error) {
     const answer = failed('decide', error)
     const field = error.message === 'adult_on_site_required' ? 'adultOnSite' : undefined
-    return { ...answer, error: { ...answer.error, field } }
+    return { ...answer, error: { ...answer.error, field }, version }
   }
 
   let grantFailed = false

@@ -53,6 +53,9 @@ export type AttendanceBoardData = {
   window: MarkWindow
   /** The action has ended: the confirm bar may show */
   ended: boolean
+  /** Nobody signs up any more */
+  signupClosed: boolean
+  signupClosesAt: string
   /** Some attended rows are not confirmed yet */
   unconfirmed: number
   certificatesIssued: number

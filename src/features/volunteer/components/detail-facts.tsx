@@ -18,9 +18,10 @@ const LINK_LATER: readonly JoinState[] = ['open', 'waitlist', 'full', 'unconfirm
 
 function Fact({ glyph, children }: { glyph: GlyphName; children: ReactNode }) {
   return (
-    <li className="flex items-start gap-3">
+    <li className="@container flex items-start gap-3">
       <Glyph name={glyph} size={20} className="mt-0.5 shrink-0 text-muted" />
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 text-body wrap-break-word hyphens-auto">
+      {/* As in EventCard: hyphens for large text only */}
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 text-body wrap-break-word @max-[14rem]:hyphens-auto">
         {children}
       </div>
     </li>
@@ -34,9 +35,9 @@ export function Places({ detail, size }: { detail: InitiativeDetail; size: 60 | 
   if (capacity === null) return null
   const left = Math.max(capacity - taken, 0)
   return (
-    <div className="flex flex-wrap items-start gap-x-4 gap-y-2" data-testid="initiative-places">
+    <div className="@container flex flex-wrap items-start gap-x-4 gap-y-2" data-testid="initiative-places">
       <Ring value={taken} max={capacity} size={size} label={t('detail.signedUp')} />
-      <div className={cn('flex min-w-0 flex-col gap-0.5 hyphens-auto', size === 60 ? 'pt-2' : 'pt-4')}>
+      <div className={cn('flex min-w-0 flex-col gap-0.5 @max-[14rem]:hyphens-auto', size === 60 ? 'pt-2' : 'pt-4')}>
         <p className="text-body-strong">{t('feed.placesTaken', { taken, capacity })}</p>
         {isAhead(detail) && (
           <p className="text-small text-muted">{left > 0 ? t('detail.freePlaces', { n: left }) : t('full')}</p>

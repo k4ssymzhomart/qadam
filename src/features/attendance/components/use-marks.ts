@@ -44,6 +44,18 @@ const fingerprint = (list: readonly Known[]) =>
     .sort()
     .join('\n')
 
+/** When the page stops being right: marking opens, sign-up or the action ends, marking by code, then by hand, is over. */
+function nextMoment(data: AttendanceBoardData): number | null {
+  const { window, startsAt, endsAt, signupClosesAt } = data
+  const end = Date.parse(endsAt)
+  if (!data.ended) {
+    const opens = window === 'early' ? Date.parse(startsAt) - HOUR : end
+    return Math.min(opens, data.signupClosed ? end : Date.parse(signupClosesAt))
+  }
+  if (window === 'closed') return null
+  return end + (window === 'open' ? 6 * HOUR : 14 * DAY)
+}
+
 /** The list of the server with the marks of this phone on top. */
 function merge(data: AttendanceBoardData, marks: Marks): AttendanceRowData[] {
   const listed = new Set(data.rows.map((row) => row.signupId))
@@ -65,7 +77,7 @@ function merge(data: AttendanceBoardData, marks: Marks): AttendanceRowData[] {
  * again every 10 s, so two people at the door see each other's marks.
  */
 export function useMarks(data: AttendanceBoardData, nameOf: (userId: string) => string | undefined) {
-  const { initiativeId, startsAt, endsAt } = data
+  const { initiativeId } = data
   const router = useRouter()
   const t = useTranslations('common')
   const [marks, setMarks] = useState<Marks>(new Map())
@@ -101,20 +113,28 @@ export function useMarks(data: AttendanceBoardData, nameOf: (userId: string) => 
         ...data.rows.map((row) => ({ id: row.signupId, status: row.status, confirmed_at: row.confirmed ? '' : null })),
         ...data.queue.map((row) => ({ id: row.signupId, status: 'waitlisted', confirmed_at: null })),
       ]
+      // A mark of this phone may lie on top of a list that is right: somebody has changed it since
+      const saved = new Map(signups.map((s) => [s.id, s.status]))
+      const overruled = [...marks].some(
+        ([id, { present, pending }]) => !pending && saved.get(id) !== (present ? 'attended' : 'no_show'),
+      )
       // After an answer, so the connection works: a refresh that finds no server reloads the whole page
-      if (reading.due || fingerprint(signups) !== fingerprint(shown)) readAgain()
+      if (reading.due || overruled || fingerprint(signups) !== fingerprint(shown)) readAgain()
     },
     marking || reading.due ? OTHERS_EVERY_MS : null,
   )
 
-  // Marking opens, the action ends, scanning closes: the page notices by itself
+  // The page notices the next moment by itself. What has begun already is for the server to say, not for this clock.
+  const moment = nextMoment(data)
   useEffect(() => {
-    const [start, end] = [Date.parse(startsAt), Date.parse(endsAt)]
-    const next = [start - HOUR, end, end + 6 * HOUR, end + 14 * DAY].find((at) => at > Date.now())
-    if (next === undefined || next - Date.now() > DAY) return
-    const timer = setTimeout(() => setReading((now) => ({ ...now, due: true })), next - Date.now() + 1000)
+    if (moment === null) return
+    const left = moment - Date.now()
+    if (left > DAY) return
+    // Begun here and not there: this clock is ahead. The further ahead it seems, the longer until the next question
+    const wait = left > 0 ? left + 1000 : Math.min(DAY, Math.max(OTHERS_EVERY_MS, -left / 10))
+    const timer = setTimeout(() => setReading((now) => ({ ...now, due: true })), wait)
     return () => clearTimeout(timer)
-  }, [startsAt, endsAt, data])
+  }, [moment, data])
 
   const change = (id: string, next: (mark: Mark | undefined) => Mark | undefined) =>
     setMarks((all) => {

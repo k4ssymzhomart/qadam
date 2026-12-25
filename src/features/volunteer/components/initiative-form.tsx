@@ -1,7 +1,16 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react'
 import { ActionBar } from '@/components/shell/action-bar'
 import { AppHeader } from '@/components/shell/app-header'
 import { FocusedPage } from '@/components/shell/focused-page'
@@ -23,10 +32,12 @@ import { useLeaveGuard } from '@/lib/use-leave-guard'
 import { saveInitiative } from '../actions'
 import type { CardWords } from '../card-date'
 import {
+  changedFields,
   FIELD_ORDER,
   formSteps,
   isAnnounced,
   payloadOf,
+  rebase,
   sameValues,
   shownFields,
   type FormField,
@@ -56,6 +67,8 @@ export type InitiativeFormProps = {
   /** How many have a place already */
   registered: number
   start: FormValues
+  /** `updated_at` of the stored action: a newer one brings somebody else's changes under what is typed here */
+  version?: string
   /** YYYY-MM-DD in Almaty: the calendar begins here */
   today: string
   /** Where the X leads */
@@ -83,6 +96,23 @@ const toField = (event: MouseEvent) => {
   event.preventDefault()
   document.getElementById(link.hash.slice(1))?.focus()
 }
+/** The text fields. A number is kept by its `Stepper`, a choice or a tick by `tickedEarly`. */
+const TYPED = ['title', 'description', 'date', 'startTime', 'location', 'onlineUrl'] as const satisfies FormField[]
+/**
+ * The choices and ticks a person has made before React runs. They are read during the render that takes the page over
+ * (after it the page shows what the state says), and tapped again when it is done.
+ */
+const tickedEarly = () =>
+  [...document.querySelectorAll<HTMLInputElement>(`[data-testid="${ID}"] :is([type="radio"], [type="checkbox"])`)]
+    .filter((box) => box.checked !== box.defaultChecked && (box.checked || box.type === 'checkbox'))
+    .map((box) => {
+      const { checked } = box
+      return () => {
+        box.checked = !checked // or the tap would change nothing, and React would not hear of it
+        box.click()
+      }
+    })
+const never = () => () => {}
 const FORMATS: readonly InitiativeFormat[] = ['offline', 'online', 'hybrid']
 /** Fields whose mistake is named at another one */
 const NAMED_AT: Partial<Record<FormField, FormField>> = { startTime: 'date', gradeMin: 'gradeMax' }
@@ -94,6 +124,7 @@ export function InitiativeForm({
   status,
   registered,
   start,
+  version,
   today,
   exit,
   saved,
@@ -117,6 +148,14 @@ export function InitiativeForm({
   const [values, setValues] = useState(start)
   /** What the database has. A refused publication leaves a draft, and the next attempt goes on with it. */
   const [stored, setStored] = useState({ id: savedId, values: start })
+  const [seen, setSeen] = useState(version)
+  if (seen !== version) {
+    setSeen(version)
+    setStored({ id: savedId, values: start })
+    setValues(rebase(stored.values, values, start))
+  }
+  /** The id of a new action, the same in every attempt; without it (http on a phone) the database chooses one */
+  const [newId] = useState(() => globalThis.crypto?.randomUUID?.())
   const [pressed, setPressed] = useState<Step>()
   const [done, setDone] = useState<'leaving' | 'sent'>()
   const [asking, setAsking] = useState(false)
@@ -134,6 +173,21 @@ export function InitiativeForm({
     setValues((all) => ({ ...all, [field]: value }))
     edited(NAMED_AT[field] ?? field)
   }
+  // On a slow line the form can be filled in long before React runs; what is typed is only in the DOM (as in SearchField)
+  const hydrating = useSyncExternalStore(
+    never,
+    () => false,
+    () => true,
+  )
+  const [early] = useState(() => (hydrating && typeof document !== 'undefined' ? tickedEarly() : []))
+  const adopt = useEffectEvent(() => {
+    for (const name of TYPED) {
+      const input = form.current?.elements.namedItem(`${ID}-${name}`) as HTMLInputElement | null | undefined
+      if (input && input.value !== values[name]) set(name, input.value)
+    }
+    for (const tapAgain of early) tapAgain()
+  })
+  useEffect(() => adopt(), [])
   const field = (name: FormField) => ({ id: `${ID}-${name}`, 'data-testid': `${ID}-${name}` })
   const shown = shownFields(values)
   const announced = status === 'published' && registered > 0 && isAnnounced(stored.values, values)
@@ -147,7 +201,9 @@ export function InitiativeForm({
   }
 
   const leave = (href: string) => void release().then(() => router.replace(href))
-  const finish = (step: Step, { coordinatorsFailed }: SavedInitiative, sent: FormValues) => {
+  const finish = (tapped: Step, { status: now, coordinatorsFailed }: SavedInitiative, sent: FormValues) => {
+    // An attempt whose answer was lost had published or sent it: «Черновик сохранён» would not be true
+    const step = tapped === 'draft' && now !== 'draft' ? primary : tapped
     setDone(step === 'send' ? 'sent' : 'leaving')
     if (step === 'send') return void release()
     if (step === 'publish' || step === 'approve') {
@@ -169,10 +225,14 @@ export function InitiativeForm({
     const sent = values
     void act(
       async () => {
-        const result = await saveInitiative({ ...payloadOf(sent), id: stored.id ?? undefined, intent: INTENT[step] })
+        const result = await saveInitiative({
+          ...payloadOf(sent),
+          intent: INTENT[step],
+          ...(stored.id === null ? { newId } : { id: stored.id, version, changed: changedFields(stored.values, sent) }),
+        })
         if (!result.ok && 'draftId' in result && result.draftId) {
           setStored({ id: result.draftId, values: sent })
-          draftToast.current = toast.show({ message: tForm('draftKept') })
+          if (status !== 'pending_approval') draftToast.current = toast.show({ message: tForm('draftKept') })
         }
         return result
       },

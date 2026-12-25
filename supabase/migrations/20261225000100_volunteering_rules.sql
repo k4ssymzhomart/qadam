@@ -95,7 +95,7 @@ create policy initiatives_delete on public.initiatives for delete to authenticat
 create or replace function private.initiatives_before_write()
 returns trigger language plpgsql set search_path = ''   -- INVOKER on purpose
 as $$
-declare v_role public.app_role;
+declare v_role public.app_role; v_line text;
 begin
   new.tags := private.normalize_tags(new.tags);
   if current_user = 'authenticated' then
@@ -115,6 +115,12 @@ begin
       -- P3 gap G8: nor who else sees the action, nor whose seal goes on its certificates
       new.visibility := case when tg_op = 'INSERT' then 'school' else old.visibility end;
       new.partner_ids := case when tg_op = 'INSERT' then '{}'::uuid[] else old.partner_ids end;
+      -- and what the form of a student does not have, the approving teacher would not see: the summary is the description
+      new.tags := case when tg_op = 'INSERT' then '{}'::text[] else old.tags end;
+      new.signup_deadline := case when tg_op = 'INSERT' then null else old.signup_deadline end;
+      v_line := btrim(regexp_replace(new.description, '\s+', ' ', 'g'));
+      new.summary := nullif(case when char_length(v_line) <= 280 then v_line
+                                 else left(regexp_replace(left(v_line, 281), '\s\S*$', ''), 280) end, '');
     elsif new.organized_by_school and (tg_op = 'INSERT' or not old.organized_by_school)
           and not (private.is_admin() or coalesce(new.school_id = private.school_admin_school_id(), false)) then
       raise exception 'forbidden' using errcode = '42501';      -- «Организатор: школа» = school_admin or admin
@@ -274,6 +280,9 @@ begin
     end if;
     perform private.check_rate_limit('submit_proposal', 10, 86400);     -- P3 gap G8: each one notifies a teacher
   elsif p_status = 'published' then
+    if v_i.status = 'draft' and v_i.proposed_by_student then              -- P3 gap G8: withdrawn, returned or never sent
+      raise exception 'invalid_transition' using errcode = 'P0001';
+    end if;
     if v_i.status <> 'pending_approval' and not v_curator then          -- approving a proposal: any verified staff
       raise exception 'forbidden' using errcode = '42501';             -- publishing a draft: a curator
     end if;

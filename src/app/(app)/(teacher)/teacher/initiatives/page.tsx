@@ -9,6 +9,7 @@ import { brand } from '@/config/brand'
 import { EventsSegments } from '@/features/volunteer/components/events-segments'
 import { RefreshOnReturn } from '@/features/volunteer/components/refresh-on-return'
 import { NEW_INITIATIVE, TeacherInitiativesLists } from '@/features/volunteer/components/teacher-initiatives'
+import { parsePast } from '@/features/volunteer/past-list'
 import { getTeacherInitiatives } from '@/features/volunteer/queries'
 import type { Locale } from '@/i18n/locales'
 import { requireOnboarded, staffGate } from '@/lib/auth/viewer'
@@ -24,9 +25,9 @@ export default async function TeacherInitiativesPage({ searchParams }: PageProps
   if (gate) return <NoAccess viewer={viewer} reason={gate} />
 
   const locale = (await getLocale()) as Locale
-  const [{ seg }, lists, t, tNav] = await Promise.all([
-    searchParams,
-    getTeacherInitiatives(viewer, locale),
+  const { seg, n } = await searchParams
+  const [lists, t, tNav] = await Promise.all([
+    getTeacherInitiatives(viewer, locale, parsePast(n)),
     getTranslations('teacher.initiatives'),
     getTranslations('nav'),
   ])

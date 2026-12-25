@@ -13,6 +13,17 @@ const check = (scope: string, error: { code: string } | null) => {
   if (error) throw new Error(`${scope}: ${error.code}`)
 }
 
+type Client = Awaited<ReturnType<typeof createClient>>
+/**
+ * The hours a curator set for me, by signup, where they differ from the action's. No column to select: the row is also
+ * read by coordinators, who may not see them (P3 gap G7).
+ */
+async function getMyOwnHours(supabase: Client): Promise<Map<string, number | null>> {
+  const { data, error } = await supabase.rpc('signup_details')
+  check('signup details', error)
+  return new Map(data!.map((s) => [s.signup_id, s.hours]))
+}
+
 export type MyHours = HoursSummary & {
   /** Confirmed actions and valid certificates, for the other numbers of the card */
   actions: number
@@ -21,7 +32,7 @@ export type MyHours = HoursSummary & {
 
 export async function getHoursSummary(viewer: Viewer, now = new Date()): Promise<MyHours> {
   const supabase = await createClient()
-  const [ledger, signups, certificates] = await Promise.all([
+  const [ledger, signups, certificates, ownHours] = await Promise.all([
     supabase
       .from('hours_ledger')
       .select('hours, created_at, initiatives(starts_at)')
@@ -29,7 +40,7 @@ export async function getHoursSummary(viewer: Viewer, now = new Date()): Promise
       .limit(LIST),
     supabase
       .from('initiative_signups')
-      .select('status, confirmed_at, hours, initiatives(hours_awarded)')
+      .select('id, status, confirmed_at, initiatives(hours_awarded)')
       .eq('user_id', viewer.id)
       .eq('status', 'attended')
       .limit(LIST),
@@ -38,6 +49,7 @@ export async function getHoursSummary(viewer: Viewer, now = new Date()): Promise
       .select('id', { count: 'exact', head: true })
       .eq('recipient_id', viewer.id)
       .eq('status', 'issued'),
+    getMyOwnHours(supabase),
   ])
   check('hours', ledger.error ?? signups.error ?? certificates.error)
   return {
@@ -50,7 +62,7 @@ export async function getHoursSummary(viewer: Viewer, now = new Date()): Promise
       signups: signups.data!.map((s) => ({
         status: s.status,
         confirmedAt: s.confirmed_at,
-        hours: s.hours,
+        hours: ownHours.get(s.id) ?? null,
         hoursAwarded: s.initiatives?.hours_awarded ?? 0,
       })),
       now,
@@ -63,11 +75,11 @@ export async function getHoursSummary(viewer: Viewer, now = new Date()): Promise
 /** Every action I was at, the latest first. */
 export async function getHoursHistory(viewer: Viewer, locale: Locale): Promise<HoursRow[]> {
   const supabase = await createClient()
-  const [signups, ledger, certificates] = await Promise.all([
+  const [signups, ledger, certificates, ownHours] = await Promise.all([
     supabase
       .from('initiative_signups')
       .select(
-        `id, initiative_id, hours, attended_at, confirmed_at, disputed_at,
+        `id, initiative_id, attended_at, confirmed_at, disputed_at,
          initiatives(title, starts_at, curator_label, organizer_label, proposed_by_student, hours_awarded)`,
       )
       .eq('user_id', viewer.id)
@@ -80,6 +92,7 @@ export async function getHoursHistory(viewer: Viewer, locale: Locale): Promise<H
       .eq('recipient_id', viewer.id)
       .not('signup_id', 'is', null)
       .limit(LIST),
+    getMyOwnHours(supabase),
   ])
   check('hours history', signups.error ?? ledger.error ?? certificates.error)
 
@@ -92,7 +105,7 @@ export async function getHoursHistory(viewer: Viewer, locale: Locale): Promise<H
     .data!.map((s) => {
       const action = s.initiatives
       const confirmed = s.confirmed_at !== null
-      const hours = confirmed ? (booked.get(s.initiative_id) ?? 0) : (s.hours ?? action?.hours_awarded ?? 0)
+      const hours = confirmed ? (booked.get(s.initiative_id) ?? 0) : (ownHours.get(s.id) ?? action?.hours_awarded ?? 0)
       const at = Date.parse(action?.starts_at ?? s.attended_at ?? '') || 0
       const row: HoursRow = {
         signupId: s.id,

@@ -800,7 +800,6 @@ fix pass:
 | `volunteer.sendToTeacher` | Отправить учителю | Мұғалімге жіберу |  |
 | `volunteer.awaitApproval` | Ждёт одобрения учителя | Мұғалімнің мақұлдауын күтуде |  |
 | `volunteer.fixResend` | Исправить и отправить снова | Түзетіп, қайта жіберу |  |
-| `volunteer.proposedBy` | Предложил ученик · куратор {name} | Оқушы ұсынған · куратор {name} |  |
 | `volunteer.segment.all` | Все | Барлығы |  |
 | `volunteer.segment.mine` | Мои | Менікі |  |
 | `volunteer.empty` | Пока нет акций. | Әзірге акция жоқ. |  |
@@ -1033,7 +1032,7 @@ fix pass:
 | `notifications.initiative_changed.body` | «{title}» перенесли: {change}. | «{title}» өзгерді: {change}. |  |
 | `notifications.initiative_cancelled.body` | «{title}» отменили: {reason}. | «{title}» болмайды: {reason}. | ⚑ |
 | `notifications.certificate_issued.body` | {kind, select, volunteer_hours {Учитель подтвердил участие: +{hours} ч за «{title}».} other {Новая грамота: «{title}».}} | {kind, select, volunteer_hours {Мұғалім қатысуыңды растады: «{title}» үшін +{hours} сағ.} other {Жаңа мадақтама: «{title}».}} | ⚑ |
-| `notifications.initiative_approved.body` | Твою акцию «{title}» одобрили. Куратор: {name}. | «{title}» акцияң мақұлданды. Куратор: {name}. |  |
+| `notifications.initiative_approved.body` | Твою акцию «{title}» одобрили. Куратор: {name}. | «{title}» акцияң мақұлданды. Жетекші: {name}. |  |
 | `notifications.initiative_returned.body` | Учитель вернул «{title}»: {reason}. | Мұғалім «{title}» қайтарды: {reason}. |  |
 | `notifications.coupon_issued.body` | Купон в буфет готов. Покажи QR волонтёру. | Буфетке купон дайын. QR-ды волонтерге көрсет. |  |
 | `notifications.coordinator_granted.body` | Ты координатор «{title}» до {time}. | Сен {time} дейін «{title}» үйлестірушісісің. |  |
@@ -1176,3 +1175,8 @@ fix pass:
 | `volunteer.form.gradeAny` | Любой | Кез келген |  |
 | `errors.cannot_mark_self` | Себя отметить нельзя — попроси другого организатора. | Өзіңді белгілей алмайсың — басқа ұйымдастырушыдан сұра. | ⚑ |
 | `attendance.board.chooseMissing` | Ученик не выбран. | Оқушы таңдалмаған. | ⚑ |
+| `teacher.initiatives.changed` | Акцию изменили — проверьте ещё раз. | Акция өзгертілді — қайта қарап шығыңыз. | ⚑ |
+| `teacher.initiatives.startPassed` | Дата акции уже прошла. Измените её или верните акцию ученику. | Акцияның күні өтіп кетті. Күнін өзгертіңіз немесе акцияны оқушыға қайтарыңыз. | ⚑ |
+| `teacher.initiatives.withStudent` | Это черновик ученика. Акция появится в «Ждут одобрения», когда ученик её отправит. | Бұл — оқушының нобайы. Оқушы акцияны жібергенде, ол «Мақұлдауды күтуде» бөлімінде пайда болады. | ⚑ |
+| `teacher.initiatives.toProposals` | К предложениям | Ұсыныстарға өту | ⚑ |
+| `volunteer.proposedBy` | Предложил ученик · куратор {name} | Оқушы ұсынған · жетекші {name} | ⚑ |

@@ -183,7 +183,7 @@ describe('JoinButton (F2.2)', () => {
     tap(joinButton())
     tap(await screen.findByRole('button', { name: t.undo }))
     await waitFor(() => expect(textOf(screen.getByRole('alert'))).toContain(ru.errors.cannot_leave_after_attendance))
-    expect(textOf(pill())).toContain(t.status.registered)
+    await waitFor(() => expect(textOf(pill())).toContain(t.status.registered)) // the message can be a moment earlier
   })
 
   it('the toast with the undo stays for 6 s', async () => {

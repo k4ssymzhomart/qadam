@@ -37,6 +37,8 @@ export const ProposalDecision = z.discriminatedUnion('decision', [
   z.object({
     initiativeId: id,
     decision: z.literal('approve'),
+    /** `updated_at` of the proposal on the screen: the school gets nothing that this teacher has not seen */
+    version: z.string().max(40),
     hours: halfHours(0, 24).optional(),
     adultOnSite: z.boolean().optional(),
     grantOrganizer: z.boolean(),
@@ -46,7 +48,16 @@ export const ProposalDecision = z.discriminatedUnion('decision', [
 
 // The builder and the proposal form ------------------------------------------------------------------------------
 
-export const SaveTarget = z.object({ id: id.optional(), intent: z.enum(['draft', 'publish', 'submit']) })
+export const SaveTarget = z.object({
+  id: id.optional(),
+  /** The id a new action is going to have, the same in every attempt: a lost answer must not leave a second action */
+  newId: id.optional(),
+  /** `updated_at` of the row the form was opened with; approving a proposal needs it */
+  version: z.string().max(40).optional(),
+  /** Fields that differ from what the form was opened with; without it all of them are written */
+  changed: z.array(z.string()).max(40).optional(),
+  intent: z.enum(['draft', 'publish', 'submit']),
+})
 
 const common = {
   title: text(3, 120),
@@ -81,7 +92,13 @@ export type ProposalFormValues = z.input<typeof Proposal>
 export type ActionFormValues = z.input<typeof StaffAction>
 
 /** What the row that is being edited adds to the rules; for a new one nothing. */
-export type InitiativeRules = { published: boolean; registered: number; now: Date }
+export type InitiativeRules = {
+  published: boolean
+  /** A teacher approves this proposal: there is no draft to keep, so the adult is asked for before anything is written */
+  approving?: boolean
+  registered: number
+  now: Date
+}
 
 type Checked = Partial<z.output<typeof Proposal> & z.output<typeof StaffAction>>
 type Rule = { path: keyof Checked; key: string; values?: Record<string, string> }
@@ -91,7 +108,7 @@ const startOf = (v: Checked) => (v.date && v.startTime ? parseAlmatyLocal(`${v.d
 const isLink = (url: string) => /^https:\/\//.test(url) && URL.canParse(url)
 
 /** The rules that need more than one field. Fields that are wrong by themselves may be missing here. */
-function broken(v: Checked, { published, registered, now }: InitiativeRules): Rule[] {
+function broken(v: Checked, { published, approving, registered, now }: InitiativeRules): Rule[] {
   const rules: Rule[] = []
   const start = startOf(v)
   if (!start) rules.push({ path: 'date', key: 'volunteer.form.errors.date' })
@@ -107,7 +124,7 @@ function broken(v: Checked, { published, registered, now }: InitiativeRules): Ru
   if (v.gradeMin && v.gradeMax && v.gradeMin > v.gradeMax)
     rules.push({ path: 'gradeMax', key: 'volunteer.form.errors.grades' })
   // The database checks this one while publishing, so a draft may wait for it; a published action may not lose it.
-  if (published && v.offCampus && v.format !== 'online' && v.adultOnSite === false)
+  if ((published || approving) && v.offCampus && v.format !== 'online' && v.adultOnSite === false)
     rules.push({ path: 'adultOnSite', key: 'errors.adult_on_site_required' })
   return rules
 }
@@ -176,4 +193,6 @@ export type SavedInitiative = {
   coordinatorsFailed: number
 }
 /** `draftId`: everything is saved, only publishing or sending failed. The next attempt passes it as `id`. */
+export type DecisionResult =
+  ActionResult<{ status: InitiativeStatus; grantFailed: boolean }> | { ok: false; error: FormError; version?: string }
 export type SaveResult = ActionResult<SavedInitiative> | { ok: false; error: FormError; draftId?: string }

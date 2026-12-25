@@ -1,6 +1,6 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MarkAnswer, MarkRequest } from '@/features/attendance/components/mark-call'
 import type { AttendanceBoardData, AttendanceRowData, MarkRow } from '@/features/attendance/types'
 import ru from '../../../messages/ru.json'
@@ -12,6 +12,8 @@ const confirmAttendance = vi.fn()
 const track = vi.fn(async () => {})
 const refresh = vi.fn()
 let signups: { id: string; status: string; confirmed_at: string | null }[] | null = null
+/** What the database says about the places; null = no answer */
+let places: { capacity: number | null; registered_count: number } | null = null
 
 vi.mock('@/features/attendance/components/mark-call', () => ({ callMark }))
 vi.mock('@/features/attendance/actions', () => ({
@@ -30,18 +32,22 @@ vi.mock('barcode-detector/ponyfill', () => ({
 }))
 vi.mock('@/lib/supabase/client', () => {
   const query: Record<string, unknown> = {}
-  for (const step of ['select', 'eq', 'neq', 'order']) query[step] = () => query
+  for (const step of ['select', 'eq', 'neq', 'order', 'abortSignal']) query[step] = () => query
+  query.maybeSingle = async () => (places ? { data: places, error: null } : { data: null, error: { code: 'x' } })
   query.limit = async () => (signups ? { data: signups, error: null } : { data: null, error: { code: 'x' } })
   return { createClient: () => ({ from: () => query }) }
 })
+let pathname = '/teacher/initiatives/i-1'
 const router = { refresh, push: vi.fn(), back: vi.fn() }
 vi.mock('next/navigation', async (original) => ({
   ...(await original<object>()),
   useRouter: () => router,
-  usePathname: () => '/teacher/initiatives/i-1',
+  usePathname: () => pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }))
 const { AttendanceBoard } = await import('@/features/attendance/components/attendance-board')
+const { AttendanceSkeleton } = await import('@/features/attendance/components/attendance-skeleton')
+const { NotCurator } = await import('@/features/attendance/components/not-curator')
 const { ToastProvider, Toaster } = await import('@/components/ui/toast')
 
 const t = ru.attendance
@@ -74,6 +80,8 @@ const board = (over: Partial<AttendanceBoardData> = {}): AttendanceBoardData => 
   queue: [],
   window: 'open',
   ended: false,
+  signupClosed: true,
+  signupClosesAt: new Date(Date.now() - 1_800_000).toISOString(),
   unconfirmed: 0,
   certificatesIssued: 0,
   mode: 'curator',
@@ -115,6 +123,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   callMark.mockReset()
   signups = null
+  places = null
   vi.stubEnv('NEXT_PUBLIC_E2E', '1')
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (query) =>
@@ -264,6 +273,114 @@ describe('AttendanceBoard · the marks of others', () => {
   })
 })
 
+describe('AttendanceBoard · a mark that somebody else has changed since', () => {
+  const taken = [person(1, { status: 'no_show' }), person(2), person(3)]
+  const inDatabase = taken.map((row) => ({ id: row.signupId, status: row.status, confirmed_at: null }))
+  const look = () => act(async () => document.dispatchEvent(new Event('visibilitychange')))
+
+  it('goes when the list that shows the change came before anybody looked for changes', async () => {
+    callMark.mockResolvedValue(answer(1))
+    const { update } = show()
+    fireEvent.click(toggle(1))
+    await settle()
+    // the hours of another row were saved: their answer brings the list, and it shows the mark taken back
+    update(board({ rows: taken }))
+    expect(counts()).toBe('Записались 3 · Отмечено 1')
+    signups = inDatabase
+    await look()
+    expect(refresh).toHaveBeenCalledTimes(1)
+    update(board({ rows: taken }))
+    expect(counts()).toBe('Записались 3 · Отмечено 0')
+    expect(toggle(1).textContent).toBe(t.board.mark)
+    await look()
+    expect(refresh).toHaveBeenCalledTimes(1) // a mark taken back is not a difference for ever
+  })
+
+  it('does not ask for the list because of a tick that is still on its way', async () => {
+    callMark.mockReturnValue(new Promise(() => {}))
+    signups = board().rows.map((row) => ({ id: row.signupId, status: row.status, confirmed_at: null }))
+    show()
+    await settle()
+    fireEvent.click(toggle(1))
+    await look()
+    expect(refresh).not.toHaveBeenCalled()
+  })
+})
+
+describe('AttendanceBoard · the next moment comes (P3-S12)', () => {
+  const MINUTE = 60_000
+  const HOUR = 60 * MINUTE
+  const at = (ms: number) => new Date(Date.now() + ms).toISOString()
+  /** Second by second: what a timer changes is on the page before the next one fires. */
+  const pass = async (ms: number) => {
+    for (let i = 0; i < ms; i += 1000) await act(async () => vi.advanceTimersByTimeAsync(1000))
+  }
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    signups = board().rows.map((row) => ({ id: row.signupId, status: row.status, confirmed_at: null }))
+  })
+  afterEach(() => {
+    refresh.mockReset()
+    vi.useRealTimers()
+  })
+  /** The page with this list, which every refresh brings again. */
+  const server = (data: AttendanceBoardData) => {
+    const { update } = show(data)
+    refresh.mockImplementation(() => update({ ...data }))
+  }
+
+  // «ahead»: how much later it is by this device. The page came with what the server thinks.
+  it.each([
+    ['marking opens', { window: 'early', signupClosed: false }, HOUR, 3 * HOUR],
+    ['the action begins and nobody signs up any more', { window: 'open', signupClosed: false }, 0, 3 * HOUR],
+    ['the action ends', { window: 'open' }, -HOUR, 0],
+    ['scanning closes', { window: 'open', ended: true }, -8 * HOUR, -6 * HOUR],
+    ['marking closes', { window: 'manualOnly', ended: true }, -14 * 24 * HOUR - HOUR, -14 * 24 * HOUR],
+  ] as const)('%s: the list is asked for, on a device ahead of time as well', async (_, state, start, end) => {
+    const starts = at(start + MINUTE)
+    const soon = board({ ...state, startsAt: starts, signupClosesAt: starts, endsAt: at(end + MINUTE) })
+    server(soon)
+    await pass(MINUTE - 1000)
+    expect(refresh).not.toHaveBeenCalled()
+    await pass(13_000) // and up to 10 s until the next look at the signups
+    expect(refresh).toHaveBeenCalled()
+    cleanup()
+    refresh.mockReset()
+
+    const began = at(start - 20_000)
+    const ahead = board({ ...state, startsAt: began, signupClosesAt: began, endsAt: at(end - 20_000) })
+    server(ahead) // does not think so yet
+    await pass(21_000)
+    const asked = refresh.mock.calls.length
+    expect(asked).toBeGreaterThan(0)
+    await pass(20_000)
+    expect(refresh.mock.calls.length).toBeGreaterThan(asked)
+    expect(refresh.mock.calls.length).toBeLessThanOrEqual(4) // never more than every 10 s
+  })
+
+  it('a deadline before marking opens counts as well', async () => {
+    const early = { window: 'early', signupClosed: false, startsAt: at(5 * HOUR), endsAt: at(6 * HOUR) } as const
+    server(board({ ...early, signupClosesAt: at(MINUTE) }))
+    await pass(MINUTE - 1000)
+    expect(refresh).not.toHaveBeenCalled()
+    await pass(13_000)
+    expect(refresh).toHaveBeenCalled()
+  })
+
+  it('asks less and less often when the clock of the device is hours ahead', async () => {
+    server(board({ window: 'early', startsAt: at(-2 * HOUR), endsAt: at(0) }))
+    await pass(HOUR)
+    expect(refresh.mock.calls.length).toBeGreaterThan(2)
+    expect(refresh.mock.calls.length).toBeLessThan(8)
+  })
+
+  it('nothing comes after marking has closed', async () => {
+    show(board({ window: 'closed', ended: true, startsAt: at(-400 * HOUR), endsAt: at(-399 * HOUR) }))
+    await pass(HOUR)
+    expect(refresh).not.toHaveBeenCalled()
+  })
+})
+
 describe('AttendanceBoard · the scanner (P3-S13, P3-S14)', () => {
   it('marks a participant and remembers the answer', async () => {
     callMark.mockResolvedValue(answer(2))
@@ -372,12 +489,80 @@ describe('AttendanceBoard · a coordinator (P3-S15)', () => {
     expect(screen.queryByTestId('attendance-scan-add')).toBeNull()
   })
 
+  it('a place added since the page was opened is offered at once', async () => {
+    callMark.mockResolvedValue(stranger())
+    places = { capacity: 4, registered_count: 3 }
+    show(mine({ capacity: 3 }), 'scan')
+    await scan(TOKEN)
+    expect(results()[0]!.textContent).toContain(t.notOnList)
+    callMark.mockResolvedValue(answer(9))
+    await act(async () => fireEvent.click(screen.getByTestId('attendance-scan-add')))
+    expect(callMark).toHaveBeenLastCalledWith('i-1', { userId: 'u-9', walkIn: true })
+    expect(screen.getByTestId('attendance-counter').textContent).toBe('Отмечено 1 из 4')
+  })
+
+  it.each([
+    ['the limit is gone', { capacity: null, registered_count: 3 }, true],
+    ['somebody took the new place', { capacity: 4, registered_count: 4 }, false],
+  ])('%s', async (_, now, offered) => {
+    callMark.mockResolvedValue(stranger())
+    places = now
+    show(mine({ capacity: 3 }), 'scan')
+    await scan(TOKEN)
+    expect(screen.queryAllByTestId('attendance-scan-add')).toHaveLength(offered ? 1 : 0)
+    expect(results()[0]!.textContent).toContain(offered ? t.notOnList : t.full)
+  })
+
   it('cannot mark themselves', async () => {
     callMark.mockResolvedValue({ error: 'errors.cannot_mark_self' })
     show(mine(), 'scan')
     await scan(TOKEN)
     expect(results()[0]!.textContent).toContain(ru.errors.cannot_mark_self)
     expect(track).not.toHaveBeenCalled()
+  })
+})
+
+describe('AttendanceSkeleton', () => {
+  afterEach(() => {
+    pathname = '/teacher/initiatives/i-1'
+    vi.useRealTimers()
+  })
+  /** The heights of its blocks, once it shows */
+  const blocks = () => {
+    vi.useFakeTimers()
+    const { container } = renderWithIntl(<AttendanceSkeleton />)
+    act(() => void vi.advanceTimersByTime(300))
+    return [...container.querySelectorAll<HTMLElement>('[data-variant="card"] > [style]')].map((el) => el.style.height)
+  }
+  it('keeps the place of the title and of the counts', () => {
+    expect(blocks()).toEqual(['36px', '52px', '84px', '44px', '48px'])
+  })
+  it('at the door there are no counts, and on a computer no title above the list', () => {
+    pathname = '/scan'
+    expect(blocks()).toEqual(['36px', '52px', '44px', '48px'])
+    expect(document.querySelector('[data-testid="skeleton"]')!.parentElement!.className).toContain('lg:hidden')
+  })
+})
+
+describe('the status in words', () => {
+  const pill = () => screen.getByTestId('attendance-board').querySelector('[data-tone]')?.textContent
+  it('nobody signs up for an action that is over, confirmed or not', () => {
+    const { update } = show(board({ signupClosed: false }))
+    expect(screen.getByText(ru.volunteer.initiativeStatus.published)).toBeTruthy()
+    update(board({ signupClosed: true })) // it has begun, or its deadline has passed
+    expect(pill()).toBe(ru.volunteer.closed)
+    update(board({ ended: true, signupClosed: true }))
+    expect(pill()).toBe(ru.volunteer.initiativeStatus.completed)
+    expect(screen.getByTestId('attendance-confirm')).toBeTruthy() // the action itself still waits for its curator
+    update(board({ ended: true, signupClosed: true, status: 'cancelled' }))
+    expect(pill()).toBe(ru.volunteer.initiativeStatus.cancelled)
+  })
+
+  it('says the same to another teacher', () => {
+    const { initiativeId, title, dateLabel, capacity, registered } = board()
+    const action = { initiativeId, title, dateLabel, capacity, registered, status: 'published' } as const
+    renderWithIntl(<NotCurator action={{ ...action, ended: true, signupClosed: true }} />)
+    expect(pill()).toBe(ru.volunteer.initiativeStatus.completed)
   })
 })
 

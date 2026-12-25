@@ -764,7 +764,11 @@
       "deleteTitle": "Delete the draft?",
       "coordinatorsFailed": "Coordinators not assigned: {n}. Assign them on the action's page.",
       "draftNoCoordinators": "Draft saved. Choose the coordinators when you publish.",
-      "grantFailed": "The coordinator status was not given. Assign the coordinator on the action's page."
+      "grantFailed": "The coordinator status was not given. Assign the coordinator on the action's page.",
+      "changed": "The action has been changed. Please check it again.",
+      "startPassed": "The date of this action has passed. Change it or send the action back to the student.",
+      "withStudent": "This is a student's draft. It appears under “Awaiting approval” when the student sends it.",
+      "toProposals": "Go to proposals"
     }
   },
   "committee": {

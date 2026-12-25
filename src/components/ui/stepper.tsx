@@ -2,11 +2,12 @@
 
 import { useTranslations } from 'next-intl'
 import {
+  useEffect,
+  useEffectEvent,
   useId,
   useImperativeHandle,
   useRef,
   useState,
-  type ChangeEvent,
   type ComponentProps,
   type FocusEvent,
   type MouseEvent,
@@ -86,21 +87,34 @@ export function Stepper({
     if (e.detail === 0 && (next === lo || next === hi)) input.current?.focus()
   }
 
-  function handleChange(e: ChangeEvent<HTMLInputElement>) {
-    setDraft(e.target.value)
-    const n = e.target.valueAsNumber
+  function type(field: HTMLInputElement) {
+    setDraft(field.value)
+    const n = field.valueAsNumber
     if (Number.isFinite(n) && n >= lo && n <= hi) commit(n)
   }
 
   // Out-of-range or partial input is only corrected on blur, never while typing (docs/02 §9).
+  function settle(text: string) {
+    const n = Number(text.replace(',', '.'))
+    const next = text.trim() !== '' && Number.isFinite(n) ? clamp(snap(n)) : current
+    commit(next)
+    setDraft(null)
+    return next
+  }
+
   function handleBlur(e: FocusEvent<HTMLInputElement>) {
-    if (draft !== null) {
-      const n = Number(draft.replace(',', '.'))
-      if (draft.trim() !== '' && Number.isFinite(n)) commit(clamp(snap(n)))
-      setDraft(null)
-    }
+    if (draft !== null) settle(draft)
     onBlur?.(e)
   }
+
+  // On a slow line a number can be typed long before React runs; it is only in the DOM (as in SearchField)
+  const adopt = useEffectEvent(() => {
+    const field = input.current
+    if (!field || field.value === String(current)) return
+    if (document.activeElement === field) type(field)
+    else field.value = String(settle(field.value))
+  })
+  useEffect(() => adopt(), [])
 
   return (
     <div
@@ -136,7 +150,7 @@ export function Stepper({
             step={step}
             disabled={disabled}
             value={draft ?? String(current)}
-            onChange={handleChange}
+            onChange={(e) => type(e.target)}
             onBlur={handleBlur}
             aria-describedby={[unit ? unitId : null, describedByProp].filter(Boolean).join(' ') || undefined}
             className={cn(

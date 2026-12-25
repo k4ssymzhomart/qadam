@@ -1,6 +1,7 @@
 'use client'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { ActionBar } from '@/components/shell/action-bar'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { ChipGroup } from '@/components/ui/chip-group'
@@ -12,51 +13,72 @@ import { useAct } from '@/lib/use-act'
 import { useSheet, type SheetState } from '@/lib/use-sheet'
 import { decideProposal } from '../actions'
 import { joinReasons, RETURN_REASONS, type ReturnReason } from '../return-reasons'
-
+import type { ProposalTerms } from '../types'
 import { RequiredCheck, ToggleRow } from './form-fields'
 
-/** The part of `PendingProposal` that is decided here */
-type Proposal = { id: string; durationHours: number; needsAdult: boolean; adultOnSite: boolean }
 type SheetProps = {
-  proposal: Proposal
+  proposal: ProposalTerms
   sheet: SheetState
   pending: boolean
   act: ReturnType<typeof useAct>[1]
 }
 
-/** Another teacher was quicker: the sheet has nothing left to decide, and the list behind it is fresh already. */
-const DECIDED = 'teacher.initiatives.decided'
+/** Nothing left to decide in this sheet: somebody was quicker, or the action behind it is another one by now. */
+const OVER: readonly string[] = [
+  'teacher.initiatives.decided',
+  'teacher.initiatives.changed',
+  'teacher.initiatives.startPassed',
+]
 const MAX = 300
 
+type ProposalActionsProps = {
+  proposal: ProposalTerms
+  describedBy?: string
+  /** On the page of the proposal «Одобрить» is the ink button of the bar; in a row of the list both are small */
+  page?: boolean
+}
+
 /** «Одобрить» and «Вернуть с комментарием» of one proposal (P3-S9). */
-export function ProposalActions({ proposal, describedBy }: { proposal: Proposal; describedBy?: string }) {
+export function ProposalActions({ proposal, describedBy, page = false }: ProposalActionsProps) {
   const t = useTranslations('teacher.initiatives')
-  const approve = useSheet<true>()
-  const back = useSheet<true>()
+  // What was on the screen when the sheet opened: a refresh behind it must not slip in another version
+  const approve = useSheet<ProposalTerms>()
+  const back = useSheet<ProposalTerms>()
   // Here and not in the sheets: the buttons leave with the decision, and `useAct` then looks after the focus
   const [pending, act] = useAct()
+  const look = { size: page ? 'lg' : 'sm', block: page, 'aria-describedby': describedBy } as const
+  const first = { ...look, variant: page ? 'ink' : 'soft' } as const
+  const yes = proposal.passed ? (
+    <Button {...first} href={`/teacher/initiatives/${proposal.id}?mode=edit`} data-testid="proposal-edit">
+      {t('edit')}
+    </Button>
+  ) : (
+    <Button {...first} onClick={() => approve.show(proposal)} data-testid="proposal-approve">
+      {t('approve')}
+    </Button>
+  )
+  const no = (
+    <Button {...look} variant="ghost" onClick={() => back.show(proposal)} data-testid="proposal-return">
+      {t('returnWithComment')}
+    </Button>
+  )
   return (
     <>
-      <Button
-        variant="soft"
-        size="sm"
-        aria-describedby={describedBy}
-        onClick={() => approve.show(true)}
-        data-testid="proposal-approve"
-      >
-        {t('approve')}
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-describedby={describedBy}
-        onClick={() => back.show(true)}
-        data-testid="proposal-return"
-      >
-        {t('returnWithComment')}
-      </Button>
-      {approve.value && <ApproveSheet proposal={proposal} sheet={approve.sheet} pending={pending} act={act} />}
-      {back.value && <ReturnSheet proposal={proposal} sheet={back.sheet} pending={pending} act={act} />}
+      {page ? (
+        // On a phone the bar reaches down behind the tab bar
+        <ActionBar
+          primary={yes}
+          secondary={no}
+          className="-mx-page -mb-(--tabbar-h) pb-[calc(1rem+var(--tabbar-h))] max-[359px]:-mx-page-sm md:mx-0 md:mb-0"
+        />
+      ) : (
+        <>
+          {yes}
+          {no}
+        </>
+      )}
+      {approve.value && <ApproveSheet proposal={approve.value} sheet={approve.sheet} pending={pending} act={act} />}
+      {back.value && <ReturnSheet proposal={back.value} sheet={back.sheet} pending={pending} act={act} />}
     </>
   )
 }
@@ -68,6 +90,7 @@ function ApproveSheet({ proposal, sheet, pending, act }: SheetProps) {
   const [adult, setAdult] = useState(proposal.adultOnSite)
   const [grant, setGrant] = useState(false)
   const [error, setError] = useState<string>()
+  const version = useRef(proposal.version)
   return (
     <FormSheet
       {...sheet}
@@ -79,14 +102,18 @@ function ApproveSheet({ proposal, sheet, pending, act }: SheetProps) {
       pending={pending}
       onSubmit={() =>
         act(
-          () =>
-            decideProposal({
+          async () => {
+            const result = await decideProposal({
               initiativeId: proposal.id,
               decision: 'approve',
+              version: version.current,
               hours,
               ...(proposal.needsAdult && { adultOnSite: adult }),
               grantOrganizer: grant,
-            }),
+            })
+            if ('version' in result && result.version) version.current = result.version
+            return result
+          },
           {
             onOk: ({ grantFailed }) => {
               sheet.onClose()
@@ -94,7 +121,7 @@ function ApproveSheet({ proposal, sheet, pending, act }: SheetProps) {
               if (grantFailed) toast.show({ message: t('grantFailed'), tone: 'error' })
             },
             onError: ({ key, field }, text) => {
-              if (key === DECIDED) sheet.onClose()
+              if (OVER.includes(key)) sheet.onClose()
               if (field !== 'adultOnSite') return false
               setError(text)
               return true
@@ -160,7 +187,7 @@ function ReturnSheet({ proposal, sheet, pending, act }: SheetProps) {
             done: t('returnedToast'),
             onOk: sheet.onClose,
             onError: ({ key, field }) => {
-              if (key === DECIDED) sheet.onClose()
+              if (OVER.includes(key)) sheet.onClose()
               if (field !== 'reason') return false
               setError(tSchool('reasonHint'))
               return true

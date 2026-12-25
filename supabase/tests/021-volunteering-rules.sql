@@ -1,6 +1,6 @@
 -- P3 §9.2 · Δ3 volunteering rules and gaps G1–G5 [F2.1, F2.2, F2.3, F1.2, ROLE5, N6, N9]
 begin;
-select plan(85);
+select plan(91);
 
 -- Pin I6 and I7 to "now" so the file passes at any time after `supabase db reset`.
 update public.initiatives set starts_at = now() - interval '30 minutes', ends_at = now() + interval '2 hours'
@@ -301,6 +301,34 @@ select results_eq($$ select status::text from public.initiative_signups where in
 select tests.authenticate_as('aru');
 select results_eq($$ select count(*)::int from public.notifications where user_id = auth.uid() and kind = 'initiative.cancelled'
                      and payload ->> 'initiative_id' = '20000000-0000-4000-a000-0000000000f2' $$, array[1], 'and is told why');
+
+-- G8. What a student writes past the form, and drafts nobody has sent
+select tests.authenticate_as('dana');
+with x as (insert into public.initiatives (title, summary, description, tags, starts_at, ends_at, signup_deadline, location, visibility, partner_ids)
+  values ('Сбор книг', 'Пишите мне в чат', 'Собираем  книги для детского дома.', array['чат'], now() + interval '20 days',
+          now() + interval '20 days 2 hours', now() - interval '1 day', 'Холл', 'public', array[gen_random_uuid()]) returning id)
+select set_config('t.p5', id::text, true) from x;
+select results_eq($$ select summary, cardinality(tags), signup_deadline is null from public.initiatives where id = current_setting('t.p5')::uuid $$,
+                  $$ values ('Собираем книги для детского дома.', 0, true) $$, 'only what the teacher will see is stored');
+select results_eq($$ select visibility::text, cardinality(partner_ids) from public.initiatives where id = current_setting('t.p5')::uuid $$,
+                  $$ values ('school', 0) $$, 'and neither the audience nor a partner is for the student to choose');
+update public.initiatives set visibility = 'public', partner_ids = array[gen_random_uuid()], tags = array['чат'], summary = 'Чат',
+  signup_deadline = now() - interval '1 day' where id = current_setting('t.p5')::uuid;
+select results_eq($$ select visibility::text, cardinality(partner_ids), cardinality(tags), summary, signup_deadline is null
+                       from public.initiatives where id = current_setting('t.p5')::uuid $$,
+                  $$ values ('school', 0, 0, 'Собираем книги для детского дома.', true) $$, 'not by a later change either');
+select tests.authenticate_as('zavuch');
+select throws_ok($$ select public.set_initiative_status(current_setting('t.p5')::uuid, 'published') $$, 'P0001', 'invalid_transition',
+                 'nobody publishes the draft of a student');
+select tests.authenticate_as('s4');
+with x as (insert into public.initiatives (title, starts_at, ends_at, location)
+  values ('Уборка класса', now() + interval '21 days', now() + interval '21 days 1 hour', 'Кабинет 12') returning id)
+select set_config('t.p6', id::text, true) from x;
+select lives_ok($$ do $x$ begin for n in 1..10 loop
+  perform public.set_initiative_status(current_setting('t.p6')::uuid, 'pending_approval');
+  perform public.set_initiative_status(current_setting('t.p6')::uuid, 'draft'); end loop; end $x$ $$, 'ten times a day a proposal can be sent');
+select throws_ok($$ select public.set_initiative_status(current_setting('t.p6')::uuid, 'pending_approval') $$, 'PT429', null,
+                 'and not an eleventh time: every one notifies a teacher');
 
 -- G9. A correction counts towards the 8 hours of its day
 select tests.clear_authentication();

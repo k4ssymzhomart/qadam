@@ -58,6 +58,8 @@ const FIELD = [
 const BASE = cn(
   // white even when it opens from a coloured surface, so its focus ring is violet again
   '[--focus:var(--color-violet)]',
+  // and read from the left, also when a centred page opens it
+  'text-left',
   // the browser may hand the focus back to the dialog itself; a ring around the whole sheet would say nothing
   'outline-none',
   'max-h-[90dvh] overflow-hidden bg-white text-ink backdrop:bg-scrim motion-safe:backdrop:animate-fade-in',

@@ -9,8 +9,8 @@ import { ConfirmSheet } from '@/components/ui/confirm-sheet'
 import { Notice } from '@/components/ui/notice'
 import { Ring } from '@/components/ui/ring'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { StatusPill } from '@/components/ui/status-pill'
 import { useToast } from '@/components/ui/toast'
+import { InitiativePill } from '@/components/volunteer/initiative-pill'
 import type { PersonOption } from '@/features/volunteer/types'
 import { useAct } from '@/lib/use-act'
 import { useSheet } from '@/lib/use-sheet'
@@ -57,7 +57,6 @@ export function AttendanceBoard({ data, grants, students, untilLabel = null }: A
   const { initiativeId, title, dateLabel, status, hoursAwarded, window: marking, ended, canAdjust } = data
   const t = useTranslations('attendance')
   const tTeacher = useTranslations('teacher.initiatives')
-  const tStatus = useTranslations('volunteer.initiativeStatus')
   const tVolunteer = useTranslations('volunteer')
   const tErrors = useTranslations('errors')
   const toast = useToast()
@@ -170,7 +169,7 @@ export function AttendanceBoard({ data, grants, students, untilLabel = null }: A
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="text-body text-muted">{dateLabel}</p>
-        <StatusPill kind="initiative_status" status={status} label={tStatus(status)} />
+        <InitiativePill {...data} />
       </div>
       {total > 0 && segment !== 'scan' && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

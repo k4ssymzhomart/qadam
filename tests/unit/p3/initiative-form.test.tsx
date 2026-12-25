@@ -1,11 +1,12 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider, Toaster } from '@/components/ui/toast'
 import type { InitiativeFormProps } from '@/features/volunteer/components/initiative-form'
 import { NEW_ACTION, type FormValues } from '@/features/volunteer/form-values'
 import type { SaveResult } from '@/features/volunteer/schemas'
 import ru from '../../../messages/ru.json'
-import { renderWithIntl } from '../render'
+import { inIntl, renderWithIntl } from '../render'
 
 const saveInitiative = vi.fn<(input: Record<string, unknown>) => Promise<SaveResult>>()
 vi.mock('@/features/volunteer/actions', () => ({ saveInitiative }))
@@ -32,30 +33,30 @@ const saved = (over = {}): SaveResult => ({
   ok: true,
   data: { id: 'i-1', status: 'published', coordinatorsFailed: 0, ...over },
 })
-const show = (over: Partial<InitiativeFormProps> = {}) =>
-  renderWithIntl(
-    <ToastProvider>
-      <InitiativeForm
-        audience="staff"
-        id={null}
-        status={null}
-        registered={0}
-        start={NEW_ACTION}
-        today="2026-12-25"
-        exit="/exit"
-        saved="/saved"
-        returnedReason={null}
-        curators={[]}
-        students={[{ id: 's-1', name: 'Дана Омарова', meta: '9 класс' }]}
-        partners={[{ id: 'p-1', name: 'Фонд' }]}
-        mayActAsSchool={false}
-        organiser={{ schoolName: 'BINOM', proposedByStudent: false, curatorLabel: null, organizerLabel: 'Гульнара' }}
-        words={{ weekdays: [...'0123456'], months: [...'abcdefghijkl'], pattern: '{w}, {d} {m}, {t}', decimal: ',' }}
-        {...over}
-      />
-      <Toaster />
-    </ToastProvider>,
-  )
+const formWith = (over: Partial<InitiativeFormProps> = {}) => (
+  <ToastProvider>
+    <InitiativeForm
+      audience="staff"
+      id={null}
+      status={null}
+      registered={0}
+      start={NEW_ACTION}
+      today="2026-12-25"
+      exit="/exit"
+      saved="/saved"
+      returnedReason={null}
+      curators={[]}
+      students={[{ id: 's-1', name: 'Дана Омарова', meta: '9 класс' }]}
+      partners={[{ id: 'p-1', name: 'Фонд' }]}
+      mayActAsSchool={false}
+      organiser={{ schoolName: 'BINOM', proposedByStudent: false, curatorLabel: null, organizerLabel: 'Гульнара' }}
+      words={{ weekdays: [...'0123456'], months: [...'abcdefghijkl'], pattern: '{w}, {d} {m}, {t}', decimal: ',' }}
+      {...over}
+    />
+    <Toaster />
+  </ToastProvider>
+)
+const show = (over: Partial<InitiativeFormProps> = {}) => renderWithIntl(formWith(over))
 const field = (name: string) => screen.getByTestId<HTMLInputElement>(`initiative-form-${name}`)
 const has = (name: string) => screen.queryByTestId(`initiative-form-${name}`) !== null
 const type = (name: string, value: string) => fireEvent.change(field(name), { target: { value } })
@@ -126,7 +127,89 @@ describe('a refused form', () => {
   })
 })
 
+describe('a lost answer', () => {
+  it('is followed by an attempt for the same action', async () => {
+    saveInitiative.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    show({ start: filled })
+    await press('submit')
+    const first = sent()
+    expect(first.newId).toMatch(/^[\da-f]{8}-/)
+    expect(screen.getByText(ru.errors.generic)).toBeTruthy()
+    await press('submit')
+    expect(sent()).toMatchObject({ newId: first.newId, intent: 'publish' })
+    expect(sent()).not.toHaveProperty('id')
+    expect(screen.getByText(staff.published)).toBeTruthy()
+  })
+
+  it('does not hide that the first attempt had published the action', async () => {
+    saveInitiative.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    show({ start: filled })
+    await press('submit')
+    await press('draft')
+    expect(screen.getByText(staff.published)).toBeTruthy()
+    expect(screen.queryByText(texts.draftSaved)).toBeNull()
+  })
+})
+
+describe('an action that somebody else changes meanwhile', () => {
+  const pending = { id: 'i-1', status: 'pending_approval', start: filled, version: 'v1' } as const
+
+  it('gets only the fields that were changed here', async () => {
+    show(pending)
+    type('title', 'Кормушки')
+    type('startTime', '12:00')
+    await press('draft')
+    expect(sent()).toMatchObject({ id: 'i-1', version: 'v1', changed: ['title', 'startTime'], intent: 'draft' })
+    expect(sent()).not.toHaveProperty('newId')
+  })
+
+  it('is shown as it is now, with what was typed here on top', async () => {
+    const { rerender } = show(pending)
+    type('title', 'Кормушки')
+    saveInitiative.mockResolvedValue({ ok: false, error: { key: 'teacher.initiatives.changed' } })
+    await press('submit')
+    rerender(inIntl(formWith({ ...pending, start: { ...filled, location: 'Парк', title: 'Чужое' }, version: 'v2' })))
+    expect(screen.getByText(staff.changed)).toBeTruthy()
+    expect([field('title').value, field('location').value]).toEqual(['Кормушки', 'Парк'])
+    saveInitiative.mockResolvedValue(saved())
+    await press('submit')
+    expect(sent()).toMatchObject({ version: 'v2', changed: ['title'], location: 'Парк' })
+    expect(screen.getByText(staff.approved)).toBeTruthy()
+  })
+})
+
 describe('the fields', () => {
+  it('keep what was filled in before the scripts were there', async () => {
+    const start = { ...filled, title: '', category: null, offCampus: true }
+    const container = document.createElement('div')
+    document.body.append(container)
+    container.innerHTML = renderToString(inIntl(formWith({ start })))
+    const early = (selector: string) => container.querySelector<HTMLInputElement>(selector)!
+    early('[data-testid="initiative-form-title"]').value = 'Ранний заголовок'
+    early('[data-testid="initiative-form-durationHours"]').value = '5'
+    early('#initiative-form-capacity').value = '12'
+    early('[name="initiative-form-category"][value="animals"]').checked = true
+    early('[data-testid="initiative-form-adultOnSite"]').checked = true
+    early('[data-testid="initiative-form-visibility-public"]').checked = true
+    const { unmount } = render(inIntl(formWith({ start })), { container, hydrate: true })
+    await act(async () => {})
+    type('description', 'Берём перчатки, воду и пакеты.')
+    expect(field('title').value).toBe('Ранний заголовок')
+    await press('submit')
+    expect(sent()).toMatchObject({
+      title: 'Ранний заголовок',
+      description: 'Берём перчатки, воду и пакеты.',
+      durationHours: 5,
+      capacity: 12,
+      category: 'animals',
+      offCampus: true,
+      adultOnSite: true,
+      visibility: 'public',
+    })
+    unmount()
+    container.remove()
+  })
+
   it('leave with the format and the limit that need them', () => {
     show()
     expect([has('location'), has('onlineUrl'), has('adultOnSite'), has('waitlistEnabled')]).toEqual([

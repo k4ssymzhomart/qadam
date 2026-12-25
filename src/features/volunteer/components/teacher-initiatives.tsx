@@ -10,16 +10,18 @@ import { StatusPill } from '@/components/ui/status-pill'
 import { Tag } from '@/components/ui/tag'
 import { VisuallyHidden } from '@/components/ui/visually-hidden'
 import { categories, type Category } from '@/config/categories'
+import { InitiativePill } from '@/components/volunteer/initiative-pill'
 import type { Locale } from '@/i18n/locales'
 import { formatNumber } from '@/lib/dates'
 import type { PendingProposal, TeacherInitiative, TeacherInitiatives } from '../queries'
+import { MorePast } from './more-past'
 import { ProposalActions } from './proposal-sheets'
 
 export const NEW_INITIATIVE = '/teacher/initiatives/new'
 const categoryArt = (category: Category) => categories.find((c) => c.key === category)!.art
 
 /** «События» of the school's staff (docs/02 §7.34): their actions, the proposals of the students, what is over. */
-export function TeacherInitiativesLists({ mine, pending, past }: TeacherInitiatives) {
+export function TeacherInitiativesLists({ mine, pending, past, pastTotal }: TeacherInitiatives) {
   const t = useTranslations('teacher.initiatives')
   return (
     <div className="lg:flex lg:flex-col lg:gap-6">
@@ -58,6 +60,7 @@ export function TeacherInitiativesLists({ mine, pending, past }: TeacherInitiati
               <PastRow key={item.id} {...item} />
             ))}
           </ul>
+          <MorePast shown={past.length} total={pastTotal} />
         </SettingsSection>
       )}
     </div>
@@ -87,12 +90,10 @@ function MineRow({
   registered,
   capacity,
   ended,
+  signupClosed,
   toConfirm,
 }: TeacherInitiative) {
   const t = useTranslations('teacher.initiatives')
-  const tStatus = useTranslations('volunteer.initiativeStatus')
-  // Nobody signs up any more once it has ended, whether or not the list is confirmed
-  const shown = status === 'published' && ended ? 'completed' : status
   return (
     <ListRow
       as="li"
@@ -105,7 +106,7 @@ function MineRow({
         <>
           <span className="block">{dateLabel}</span>
           <span className="flex flex-wrap gap-1.5 pt-1.5">
-            <StatusPill kind="initiative_status" status={shown} label={tStatus(shown)} />
+            <InitiativePill status={status} ended={ended} signupClosed={signupClosed} />
             {toConfirm > 0 && <Tag label={t('confirmList')} data-testid="teacher-initiative-to-confirm" />}
           </span>
         </>
@@ -150,6 +151,7 @@ function ActionRow({ item, meta, tags, actions, testId }: RowProps) {
 
 function ProposalRow(item: PendingProposal) {
   const t = useTranslations('volunteer')
+  const tTeacher = useTranslations('teacher.initiatives')
   const locale = useLocale() as Locale
   const { dateLabel, location, format, durationHours } = item
   return (
@@ -160,6 +162,7 @@ function ProposalRow(item: PendingProposal) {
         <>
           <p className="text-small text-muted">{dateLabel}</p>
           {location && <p className="text-small text-muted">{location}</p>}
+          {item.passed && <p className="text-small text-warning-ink">{tTeacher('startPassed')}</p>}
         </>
       }
       tags={

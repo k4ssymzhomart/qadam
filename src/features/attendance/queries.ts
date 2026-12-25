@@ -21,7 +21,7 @@ const check = (scope: string, error: { code: string } | null) => {
 /** What every member of the school's staff may see: counts, no people. */
 export type AttendanceHeader = Pick<
   AttendanceBoardData,
-  'initiativeId' | 'title' | 'dateLabel' | 'status' | 'capacity' | 'registered' | 'ended'
+  'initiativeId' | 'title' | 'dateLabel' | 'status' | 'capacity' | 'registered' | 'ended' | 'signupClosed'
 >
 export type AttendanceView =
   | (AttendanceHeader & { notCurator: true })
@@ -42,7 +42,7 @@ export async function getAttendanceBoard(
   const { data: action, error } = await supabase
     .from('initiatives')
     .select(
-      `id, school_id, title, status, starts_at, ends_at, capacity, registered_count, hours_awarded, created_by,
+      `id, school_id, title, status, starts_at, ends_at, signup_deadline, capacity, registered_count, hours_awarded, created_by,
        approved_by`,
     )
     .eq('id', id)
@@ -51,6 +51,7 @@ export async function getAttendanceBoard(
   if (!action) return null
 
   const ended = now.getTime() >= Date.parse(action.ends_at)
+  const signupClosesAt = action.signup_deadline ?? action.starts_at
   const header: AttendanceHeader = {
     initiativeId: action.id,
     title: action.title,
@@ -60,6 +61,7 @@ export async function getAttendanceBoard(
     capacity: action.capacity,
     registered: action.registered_count,
     ended,
+    signupClosed: now.getTime() >= Date.parse(signupClosesAt),
   }
 
   const ofSchool = viewer.isStaff && viewer.schoolId === action.school_id
@@ -70,11 +72,11 @@ export async function getAttendanceBoard(
   )
   if (!curates && !holdsGrant) return { ...header, notCurator: true }
 
-  const [signups, legal, grants] = await Promise.all([
+  const [signups, legal, details, grants] = await Promise.all([
     supabase
       .from('initiative_signups')
       .select(
-        `id, user_id, status, attended_at, confirmed_at, hours, dispute_message,
+        `id, user_id, status, attended_at, confirmed_at,
          profiles!initiative_signups_user_id_fkey(display_name, grade, avatar_preset)`,
       )
       .eq('initiative_id', id)
@@ -83,6 +85,7 @@ export async function getAttendanceBoard(
       .order('id')
       .limit(LIST),
     curates ? legalNames(supabase, id) : new Map<string, string>(),
+    curates ? signupDetails(supabase, id) : new Map<string, SignupDetails>(),
     curates ? getInitiativeGrants(supabase, id, locale, now) : [],
   ])
   check('attendance list', signups.error)
@@ -95,24 +98,28 @@ export async function getAttendanceBoard(
   }))
   const { compare } = new Intl.Collator(locale)
   const listed = people.filter((s) => s.status !== 'waitlisted').sort((a, b) => compare(a.name, b.name))
-  const rows = listed.map((s): AttendanceRowData => ({
-    signupId: s.id,
-    userId: s.user_id,
-    name: s.name,
-    gradeLabel: s.gradeLabel,
-    avatarPreset: s.avatarPreset,
-    status: s.status,
-    markedAtLabel: s.status === 'attended' && s.attended_at ? formatTime(s.attended_at, locale) : null,
+  const rows = listed.map((s): AttendanceRowData => {
     // Coordinators mark people; hours and reports stay with the curator.
-    hours: (curates ? s.hours : null) ?? action.hours_awarded,
-    hoursChanged: curates && s.hours !== null && s.hours !== action.hours_awarded,
-    confirmed: s.confirmed_at !== null,
-    dispute: curates ? s.dispute_message : null,
-  }))
+    const { hours = null, dispute_message: dispute = null } = details.get(s.id) ?? {}
+    return {
+      signupId: s.id,
+      userId: s.user_id,
+      name: s.name,
+      gradeLabel: s.gradeLabel,
+      avatarPreset: s.avatarPreset,
+      status: s.status,
+      markedAtLabel: s.status === 'attended' && s.attended_at ? formatTime(s.attended_at, locale) : null,
+      hours: hours ?? action.hours_awarded,
+      hoursChanged: hours !== null && hours !== action.hours_awarded,
+      confirmed: s.confirmed_at !== null,
+      dispute,
+    }
+  })
   return {
     ...header,
     notCurator: false,
     startsAt: action.starts_at,
+    signupClosesAt,
     endsAt: action.ends_at,
     hoursAwarded: action.hours_awarded,
     rows,
@@ -134,6 +141,16 @@ export async function getAttendanceBoard(
       principal && people.some((s) => s.confirmed_at && now.getTime() - Date.parse(s.confirmed_at) < CORRECTIONS),
     grants,
   }
+}
+
+// The generator of the types does not know that both may be empty
+type SignupDetails = { hours: number | null; dispute_message: string | null }
+
+/** Hours and reports by signup id. The table does not give these columns out (N8); curators get them from here. */
+async function signupDetails(supabase: Client, initiativeId: string): Promise<Map<string, SignupDetails>> {
+  const { data, error } = await supabase.rpc('signup_details', { p_initiative_id: initiativeId }).limit(LIST)
+  check('signup details', error)
+  return new Map(data!.map(({ signup_id, ...details }) => [signup_id, details]))
 }
 
 const fullName = (p: { first_name: string | null; last_name: string | null } | null | undefined) =>

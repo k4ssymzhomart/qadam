@@ -43,7 +43,7 @@ export function MomentLayout({
       {header}
       <div className="mx-auto flex w-full max-w-column flex-1 flex-col items-center justify-center gap-6 px-page py-8 text-center">
         {picture ?? (art && <Art name={art} size={artSize} priority />)}
-        <h1 className="max-w-full text-title-l wrap-break-word">{title}</h1>
+        <h1 className="max-w-full text-title-l wrap-break-word max-[359px]:text-title">{title}</h1>
         {body && <p className="text-body">{body}</p>}
         {(primary || secondary) && (
           <div className="flex w-full flex-col gap-3">

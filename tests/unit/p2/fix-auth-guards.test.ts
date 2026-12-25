@@ -102,7 +102,7 @@ const INPUT: Record<string, unknown> = {
   leaveInitiative: { initiativeId: id },
   disputeHours: { signupId: id, message: 'Was there longer' },
   saveInitiative: { intent: 'draft' },
-  decideProposal: { initiativeId: id, decision: 'approve', grantOrganizer: false },
+  decideProposal: { initiativeId: id, decision: 'approve', version: 'v1', grantOrganizer: false },
   cancelInitiative: { initiativeId: id, reason: 'Rain' },
   deleteDraft: { initiativeId: id },
   grantInitiativeCoordinator: { initiativeId: id, userId: id },

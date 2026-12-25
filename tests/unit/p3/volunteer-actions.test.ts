@@ -47,6 +47,7 @@ const from = (table: string) => {
     update: start('update'),
     delete: start('delete'),
     eq: filter,
+    match: (columns: Record<string, unknown>) => (Object.assign(query.filters, columns), chain),
     in: filter,
     maybeSingle: run,
     then: (done: (v: Answer) => unknown, fail: (e: unknown) => unknown) => run().then(done, fail),
@@ -108,6 +109,30 @@ describe('joining', () => {
       error: { key: 'errors.initiative_full' },
     })
     expect(track).not.toHaveBeenCalled()
+    expect(flushTelegram).not.toHaveBeenCalled()
+  })
+
+  it('brings the page up to date when the refusal shows that it was old', async () => {
+    const join = () => a.joinInitiative({ initiativeId: id, entry: 'detail' })
+    const leave = () => a.leaveInitiative({ initiativeId: id })
+    const old = ['initiative_not_open', 'initiative_full', 'signup_closed', 'grade_out_of_range']
+    for (const reason of [...old, 'only_verified_students']) {
+      rpc.mockReturnValue(refused(reason))
+      await join()
+      expect(refresh, reason).toHaveBeenCalledOnce()
+      refresh.mockClear()
+    }
+    for (const reason of ['event_started', 'cannot_leave_after_attendance']) {
+      rpc.mockReturnValue(refused(reason))
+      await leave()
+      expect(refresh, reason).toHaveBeenCalledOnce()
+      refresh.mockClear()
+    }
+    for (const reason of ['rate_limited', 'something else']) {
+      rpc.mockReturnValue(refused(reason))
+      await join()
+      await leave()
+    }
     expect(refresh).not.toHaveBeenCalled()
   })
 
@@ -151,9 +176,11 @@ const form = {
   preferredCuratorId: null,
 }
 const stored = {
+  id,
   status: 'published',
   registered_count: 5,
   proposed_by_student: false,
+  approved_by: me,
   starts_at: '2026-12-19T05:00:00Z',
   ends_at: '2026-12-19T08:00:00Z',
   partner_ids: [],
@@ -283,6 +310,126 @@ describe('saveInitiative', () => {
     expect(wrote()).toMatchObject({ hours_awarded: 2 })
   })
 
+  it('goes on with the row of the first attempt when its answer was lost', async () => {
+    viewer = teacher
+    answer = (q) =>
+      q.op === 'insert'
+        ? { data: null, error: { code: '23505', message: 'duplicate key' } }
+        : { data: q.op === 'select' ? stored : [{ id, status: 'published' }], error: null }
+    expect(await a.saveInitiative({ ...form, intent: 'publish', newId: id })).toEqual({
+      ok: true,
+      data: { id, status: 'published', coordinatorsFailed: 0 },
+    })
+    expect(writes()).toMatchObject([
+      { op: 'insert', values: { id } },
+      { op: 'update', filters: { id }, values: { title: form.title } },
+    ])
+    expect(rpc).not.toHaveBeenCalled() // the school has heard about it already
+
+    // somebody else's row, which this person cannot even read
+    answer = (q) => (q.op === 'insert' ? { data: null, error: { code: '23505', message: '' } } : undefined)
+    expect(await a.saveInitiative({ ...form, intent: 'publish', newId: id })).toMatchObject({
+      error: { key: 'errors.forbidden' },
+    })
+  })
+
+  it('writes only what this person changed over a newer row', async () => {
+    viewer = teacher
+    const moved = { ...stored, starts_at: '2026-12-20T05:00:00Z', ends_at: '2026-12-20T08:00:00Z' }
+    const save = async (changed: string[], over: object = {}) => {
+      queries.length = 0
+      database(moved, [{ id, status: 'published' }])
+      expect(await a.saveInitiative({ ...form, ...over, intent: 'draft', id, changed })).toMatchObject({ ok: true })
+      return writes().map((q) => q.values)
+    }
+    expect(await save(['title', 'description'])).toEqual([
+      { title: form.title, description: form.description, summary: form.description },
+    ])
+    // Another length from the new start, not from the one the form still shows
+    expect(await save(['durationHours'], { durationHours: 2 })).toEqual([
+      { ends_at: '2026-12-20T07:00:00.000Z', hours_awarded: 2 },
+    ])
+    expect(await save(['startTime'], { startTime: '12:00' })).toEqual([
+      { starts_at: '2026-12-19T07:00:00.000Z', ends_at: '2026-12-19T10:00:00.000Z' },
+    ])
+    // The format decides which of the places count
+    expect(
+      await save(['format', 'location', 'onlineUrl'], { format: 'online', onlineUrl: 'https://meet.test/a' }),
+    ).toEqual([
+      { format: 'online', location: null, online_url: 'https://meet.test/a', off_campus: false, adult_on_site: false },
+    ])
+    expect(await save([])).toEqual([])
+  })
+
+  it('approves only the version of a proposal that the form has shown', async () => {
+    viewer = teacher
+    const proposal = { ...stored, status: 'pending_approval', proposed_by_student: true, updated_at: 'v2' }
+    const approve = (version: string, over: object = {}) =>
+      a.saveInitiative({ ...form, ...over, intent: 'publish', id, version, changed: [] })
+    database(proposal, [{ id, status: 'pending_approval' }])
+    rpc.mockReturnValue({ data: 'published', error: null })
+    expect(await approve('v1')).toMatchObject({ error: { key: 'teacher.initiatives.changed' } })
+    expect(refresh).toHaveBeenCalledOnce()
+    expect([writes(), rpc.mock.calls]).toEqual([[], []])
+
+    // Without the adult nothing is written either: a write of my own would make the shown version old
+    expect(await approve('v2', { offCampus: true })).toEqual({
+      ok: false,
+      error: { key: 'errors.adult_on_site_required', field: 'adultOnSite' },
+    })
+    expect(writes()).toEqual([])
+
+    expect(await approve('v2')).toMatchObject({ ok: true, data: { status: 'published' } })
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('set_initiative_status', {
+      p_initiative_id: id,
+      p_status: 'published',
+      p_hours: 3,
+    })
+    database({ ...proposal, status: 'published', approved_by: author })
+    expect(await approve('v2')).toMatchObject({ error: { key: 'teacher.initiatives.decided' } })
+    database({ ...proposal, status: 'published', approved_by: me }) // the answer to my first tap was lost
+    expect(await approve('v2')).toMatchObject({ ok: true, data: { status: 'published' } })
+    expect(rpc).toHaveBeenCalledOnce()
+
+    // «Сохранить изменения» writes the own changes only, so it may meet a newer version
+    database(proposal, [{ id, status: 'pending_approval' }])
+    expect(await a.saveInitiative({ ...form, intent: 'draft', id, version: 'v1', changed: ['title'] })).toMatchObject({
+      ok: true,
+    })
+  })
+
+  it.each(['publish', 'draft'])('leaves the draft of a student to the student (%s)', async (intent) => {
+    viewer = zavuch // curates every action of the school, so the database would let an old form write
+    database({ ...stored, status: 'draft', proposed_by_student: true, updated_at: 'v2' })
+    expect(await a.saveInitiative({ ...form, intent, id, version: 'v1', changed: ['title'] })).toMatchObject({
+      ok: false,
+      error: { key: 'teacher.initiatives.changed' },
+    })
+    expect([writes(), rpc.mock.calls]).toEqual([[], []])
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('approves nothing that the student has saved after it was read', async () => {
+    viewer = teacher
+    const proposal = { ...stored, status: 'pending_approval', proposed_by_student: true, updated_at: 'v1' }
+    database(proposal, []) // the write names the version, and the row has another one by now
+    const answered = await a.saveInitiative({ ...form, intent: 'publish', id, version: 'v1', changed: ['title'] })
+    expect(answered).toMatchObject({ ok: false, error: { key: 'teacher.initiatives.changed' } })
+    expect(writes()).toMatchObject([{ filters: { id, updated_at: 'v1' } }])
+    expect([rpc.mock.calls, refresh.mock.calls]).toEqual([[], [[]]])
+  })
+
+  it('gives the form its own version when the write went through and the approval did not', async () => {
+    viewer = teacher
+    const proposal = { ...stored, status: 'pending_approval', proposed_by_student: true, updated_at: 'v1' }
+    database(proposal, [{ id, status: 'pending_approval' }])
+    rpc.mockReturnValue(refused('unexpected'))
+    const failed = await a.saveInitiative({ ...form, intent: 'publish', id, version: 'v1', changed: ['title'] })
+    expect(failed).toMatchObject({ ok: false, draftId: id })
+    expect(writes()).toHaveLength(1)
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
   it('names every wrong field, the topmost first', async () => {
     viewer = teacher
     expect(await a.saveInitiative({ ...form, intent: 'draft', title: '', location: '' })).toEqual({
@@ -299,13 +446,25 @@ describe('saveInitiative', () => {
 const pending = {
   status: 'pending_approval',
   created_by: author,
+  approved_by: null as string | null,
+  updated_at: '2026-12-09T05:00:00.123456+00:00',
+  starts_at: '2026-12-19T05:00:00Z',
   ends_at: '2026-12-19T08:00:00Z',
+  off_campus: true,
+  adult_on_site: false,
   format: 'offline',
   capacity: null,
   visibility: 'school',
 }
 describe('decideProposal', () => {
-  const approve = { initiativeId: id, decision: 'approve', hours: 2, adultOnSite: true, grantOrganizer: true }
+  const approve = {
+    initiativeId: id,
+    decision: 'approve',
+    version: pending.updated_at,
+    hours: 2,
+    adultOnSite: true,
+    grantOrganizer: true,
+  }
 
   beforeEach(() => {
     viewer = teacher
@@ -353,14 +512,75 @@ describe('decideProposal', () => {
     expect(await a.decideProposal(approve)).toEqual(taken)
     expect(rpc).not.toHaveBeenCalled()
 
-    database(pending, []) // decided between reading and writing
-    expect(await a.decideProposal(approve)).toEqual(taken)
-
     database(pending)
     rpc.mockReturnValue(refused('invalid_transition'))
     expect(await a.decideProposal(approve)).toEqual(taken)
-    expect(refresh).toHaveBeenCalledTimes(3)
+    expect(refresh).toHaveBeenCalledTimes(2)
     expect(track).not.toHaveBeenCalled()
+  })
+
+  it('publishes only what the teacher has seen', async () => {
+    database({ ...pending, updated_at: '2026-12-09T05:00:01+00:00' })
+    expect(await a.decideProposal(approve)).toMatchObject({ error: { key: 'teacher.initiatives.changed' } })
+    expect(refresh).toHaveBeenCalledOnce()
+    expect([writes(), rpc.mock.calls]).toEqual([[], []])
+    // Returning needs no second look: nothing goes out
+    rpc.mockReturnValue({ data: 'draft', error: null })
+    expect(await a.decideProposal({ initiativeId: id, decision: 'return', reason: 'Add a date' })).toMatchObject({
+      ok: true,
+    })
+  })
+
+  it('does not publish an action whose day has passed, but returns it', async () => {
+    database({ ...pending, starts_at: '2026-12-10T04:59:00Z' })
+    expect(await a.decideProposal(approve)).toMatchObject({ error: { key: 'teacher.initiatives.startPassed' } })
+    expect([writes(), rpc.mock.calls]).toEqual([[], []])
+    expect(refresh).toHaveBeenCalledOnce() // the page then offers «Изменить» in the place of «Одобрить»
+    rpc.mockReturnValue({ data: 'draft', error: null })
+    expect(await a.decideProposal({ initiativeId: id, decision: 'return', reason: 'Add a date' })).toMatchObject({
+      ok: true,
+    })
+  })
+
+  it('answers the second attempt after a lost answer like the first', async () => {
+    // Approving changed the row and its day may be here by now: neither is asked once it is mine
+    database({
+      ...pending,
+      status: 'published',
+      approved_by: me,
+      updated_at: 'later',
+      starts_at: '2026-12-10T04:00:00Z',
+    })
+    expect(await a.decideProposal(approve)).toEqual({ ok: true, data: { status: 'published', grantFailed: false } })
+    expect(refresh).toHaveBeenCalledOnce()
+    expect([writes(), rpc.mock.calls, track.mock.calls]).toEqual([[], [], []])
+    const other = { ...pending, status: 'published', approved_by: author }
+    database(other)
+    expect(await a.decideProposal(approve)).toMatchObject({ error: { key: 'teacher.initiatives.decided' } })
+  })
+
+  it('approves nothing that was saved or decided a moment ago', async () => {
+    database(pending, [])
+    expect(await a.decideProposal(approve)).toMatchObject({ error: { key: 'teacher.initiatives.changed' } })
+    expect(writes()).toMatchObject([{ filters: { updated_at: approve.version } }])
+    expect([rpc.mock.calls, refresh.mock.calls]).toEqual([[], [[]]])
+  })
+
+  it('hands over the version its own write has made when the approval then fails', async () => {
+    database(pending, [{ updated_at: 'mine' }])
+    rpc.mockReturnValue(refused('unexpected'))
+    expect(await a.decideProposal(approve)).toMatchObject({ ok: false, version: 'mine' })
+  })
+
+  it('asks for the adult before it writes anything', async () => {
+    expect(await a.decideProposal({ ...approve, adultOnSite: false })).toMatchObject({
+      error: { key: 'errors.adult_on_site_required', field: 'adultOnSite' },
+    })
+    expect([writes(), rpc.mock.calls]).toEqual([[], []])
+    database({ ...pending, adult_on_site: true }) // ticked by a teacher in the form
+    rpc.mockReturnValue({ data: 'published', error: null })
+    expect(await a.decideProposal(approve)).toMatchObject({ ok: true })
+    expect(writes()).toEqual([])
   })
 
   it('is for the school only', async () => {

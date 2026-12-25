@@ -1,6 +1,7 @@
 // Reads for the volunteering screens (P3 §5.7). RLS decides which rows come back; dates and numbers leave here as text
 // in the reader's language. Nothing here names a student organiser, and `created_by` never leaves the server (N9).
 import 'server-only'
+import { cache } from 'react'
 import type { ActivityDay } from '@/components/ui/activity-strip'
 import type { Category } from '@/config/categories'
 import type { Locale } from '@/i18n/locales'
@@ -31,10 +32,12 @@ import type {
   EventCardItem,
   InitiativeFormat,
   InitiativeStatus,
+  InitiativeVisibility,
   JoinState,
   OrganiserLine,
   PartnerOption,
   PersonOption,
+  ProposalTerms,
 } from './types'
 
 type Client = Awaited<ReturnType<typeof createClient>>
@@ -48,6 +51,19 @@ const LIST = 1000
 
 const check = (scope: string, error: { code: string } | null) => {
   if (error) throw new Error(`${scope}: ${error.code}`)
+}
+/** Everything, page after page until one is short; the query needs an order without ties, or people get lost between two. */
+async function everyRow<T>(
+  scope: string,
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { code: string } | null }>,
+): Promise<T[]> {
+  const rows: T[] = []
+  for (;;) {
+    const { data, error } = await page(rows.length, rows.length + LIST - 1)
+    check(scope, error)
+    rows.push(...data!)
+    if (data!.length < LIST) return rows
+  }
 }
 const named = (row: SchoolName, locale: Locale) => row[`name_${locale}`] ?? row.name_ru
 const isoDay = (d: Date) => toAlmatyLocal(d).slice(0, 10)
@@ -347,6 +363,18 @@ export async function getReturnReason(id: string): Promise<string | null> {
 
 // One action ------------------------------------------------------------------------------------------------
 
+async function partnerNames(supabase: Client, ids: string[], locale: Locale): Promise<string[]> {
+  if (ids.length === 0) return []
+  const { data, error } = await supabase
+    .from('partners')
+    .select('name_ru, name_kk, name_en')
+    .in('id', ids)
+    .eq('is_active', true)
+    .order('sort_order')
+  check('partner names', error)
+  return data!.map((p) => named(p, locale))
+}
+
 export type InitiativeDetail = {
   id: string
   title: string
@@ -405,7 +433,7 @@ export async function getInitiativeDetail(
     supabase.from('initiative_feed').select('my_waitlist_position').eq('id', id).maybeSingle(),
     supabase
       .from('initiative_signups')
-      .select('id, status, confirmed_at, hours')
+      .select('id, status, confirmed_at')
       .eq('initiative_id', id)
       .eq('user_id', viewer.id)
       .maybeSingle(),
@@ -419,7 +447,7 @@ export async function getInitiativeDetail(
   const mine = signup.data && { status: signup.data.status, confirmedAt: signup.data.confirmed_at }
   const own = row.proposed_by_student && row.created_by === viewer.id
   const state = stateOf(row, mine, viewer, now, own)
-  const [certificate, partners, taken, told] = await Promise.all([
+  const [certificate, details, partners, taken, told] = await Promise.all([
     state === 'confirmed'
       ? supabase
           .from('certificates')
@@ -429,20 +457,18 @@ export async function getInitiativeDetail(
           .eq('status', 'issued')
           .maybeSingle()
       : { data: null, error: null },
-    row.partner_ids.length > 0
-      ? supabase
-          .from('partners')
-          .select('name_ru, name_kk, name_en')
-          .in('id', row.partner_ids)
-          .eq('is_active', true)
-          .order('sort_order')
-      : { data: [], error: null },
+    // The hours of a person are in no select: the list of the coordinators must not show them (N8)
+    state === 'confirmed'
+      ? supabase.rpc('signup_details', { p_initiative_id: id })
+      : { data: [] as { signup_id: string; hours: number | null }[], error: null },
+    partnerNames(supabase, row.partner_ids, locale),
     state === 'open' || state === 'waitlist' ? mySignups(supabase) : [],
     state === 'cancelled' || state === 'ownDraft'
       ? reasons(supabase, state === 'cancelled' ? 'initiative.cancelled' : 'initiative.returned', [id])
       : null,
   ])
-  check('initiative extras', certificate.error ?? partners.error)
+  check('initiative extras', certificate.error ?? details.error)
+  const myHours = details.data!.find((s) => s.signup_id === signup.data?.id)?.hours ?? null
 
   return {
     id: row.id,
@@ -464,13 +490,13 @@ export async function getInitiativeDetail(
     waitlistEnabled: row.waitlist_enabled,
     organiser: organiserOf(row, locale),
     curator: row.curator_label ?? (row.proposed_by_student ? null : row.organizer_label),
-    partners: partners.data!.map((p) => named(p, locale)),
+    partners,
     gradeMin: row.grade_min,
     gradeMax: row.grade_max,
     queue: state === 'waitlist' ? row.waitlist_count + 1 : (feed.data?.my_waitlist_position ?? null),
     canLeave: (state === 'registered' || state === 'waitlisted') && Date.parse(row.starts_at) > now.getTime(),
     overlap: findOverlap(slot(row), bookedOf(taken, viewer, now))?.title ?? null,
-    myHoursLabel: state === 'confirmed' ? hoursLabel(signup.data!.hours, locale) : null,
+    myHoursLabel: state === 'confirmed' ? hoursLabel(myHours, locale) : null,
     certificateCode: certificate.data?.code ?? null,
     reason: told?.get(id) ?? null,
   }
@@ -567,41 +593,41 @@ export type TeacherInitiative = {
   capacity: number | null
   waiting: number
   ended: boolean
+  signupClosed: boolean
   /** Marked participants who wait for «Подтвердить список» */
   toConfirm: number
 }
-export type PendingProposal = TeacherInitiative & {
-  location: string | null
-  format: InitiativeFormat
-  /** «Часов за участие» in the approve sheet starts here */
-  durationHours: number
-  /** Off campus and not online: «Взрослый будет на месте» has to be ticked */
-  needsAdult: boolean
-  adultOnSite: boolean
-}
+export type PendingProposal = TeacherInitiative &
+  ProposalTerms & {
+    location: string | null
+    format: InitiativeFormat
+  }
 export type TeacherInitiatives = {
   mine: TeacherInitiative[]
   pending: PendingProposal[]
+  /** The latest first, as many as were asked for */
   past: TeacherInitiative[]
+  pastTotal: number
 }
 
 /** Marking and confirming end 14 days after the action (Δ3 item 7). */
 const LATE = 14 * DAY
-const PAST = 50
 
 /** What this teacher curates; for the school_admin and the admin everything. Proposals are for every verified teacher. */
 export async function getTeacherInitiatives(
   viewer: Viewer,
   locale: Locale,
+  /** How many of the past ones, see `parsePast` */
+  shownPast: number,
   now = new Date(),
 ): Promise<TeacherInitiatives> {
-  if (!viewer.isStaff && !viewer.isAdmin) return { mine: [], pending: [], past: [] }
+  if (!viewer.isStaff && !viewer.isAdmin) return { mine: [], pending: [], past: [], pastTotal: 0 }
   const supabase = await createClient()
   let query = supabase
     .from('initiatives')
     .select(
-      `id, title, category, status, format, starts_at, ends_at, location, registered_count, waitlist_count, capacity,
-       off_campus, adult_on_site, proposed_by_student`,
+      `id, title, category, status, format, starts_at, ends_at, signup_deadline, location, registered_count, waitlist_count, capacity,
+       off_campus, adult_on_site, updated_at`,
     )
     // A student's own draft is nobody else's business until it is sent.
     .or('proposed_by_student.is.false,status.neq.draft')
@@ -636,12 +662,14 @@ export async function getTeacherInitiatives(
     capacity: row.capacity,
     waiting: row.waitlist_count,
     ended: ended(row),
+    signupClosed: now.getTime() >= Date.parse(row.signup_deadline ?? row.starts_at),
     toConfirm: ended(row) ? (waiting.get(row.id) ?? 0) : 0,
   })
   const isPast = (row: { status: InitiativeStatus; id: string; ends_at: string }) =>
     row.status === 'completed' ||
     row.status === 'cancelled' ||
     (row.status === 'published' && now.getTime() > Date.parse(row.ends_at) + LATE && !waiting.has(row.id))
+  const past = data!.filter(isPast)
   return {
     mine: data!
       .filter((row) => row.status !== 'pending_approval' && !isPast(row))
@@ -652,19 +680,98 @@ export async function getTeacherInitiatives(
       .sort(byStart)
       .map((row) => ({
         ...toRow(row),
+        ...termsOf(row, now),
         location: row.location,
         format: row.format,
-        durationHours: hoursBetween(row),
-        needsAdult: row.off_campus && row.format !== 'online',
-        adultOnSite: row.adult_on_site,
       })),
-    past: data!.filter(isPast).slice(0, PAST).map(toRow),
+    past: past.slice(0, shownPast).map(toRow),
+    pastTotal: past.length,
   }
 }
+
+type TermsRow = Pick<
+  Database['public']['Tables']['initiatives']['Row'],
+  'id' | 'updated_at' | 'starts_at' | 'ends_at' | 'off_campus' | 'format' | 'adult_on_site'
+>
+const termsOf = (row: TermsRow, now: Date): ProposalTerms => ({
+  id: row.id,
+  version: row.updated_at,
+  durationHours: hoursBetween(row),
+  needsAdult: row.off_campus && row.format !== 'online',
+  adultOnSite: row.adult_on_site,
+  passed: Date.parse(row.starts_at) <= now.getTime(),
+})
 
 /** In steps of half an hour, as the forms count */
 const hoursBetween = (row: { starts_at: string; ends_at: string }) =>
   Math.round(((Date.parse(row.ends_at) - Date.parse(row.starts_at)) / HOUR) * 2) / 2
+
+/** All that a teacher answers for with «Одобрить». Who proposed it stays «ученик», for the school as well (N9). */
+export type ProposalReview = ProposalTerms & {
+  title: string
+  status: 'pending_approval' | 'draft'
+  /** «Суббота, 19 декабря» */
+  dateLabel: string
+  /** «10:00–13:00» */
+  timeLabel: string
+  proposedByStudent: boolean
+  description: string | null
+  format: InitiativeFormat
+  location: string | null
+  offCampus: boolean
+  onlineUrl: string | null
+  capacity: number | null
+  gradeMin: number | null
+  gradeMax: number | null
+  visibility: InitiativeVisibility
+  category: Category
+  waitlistEnabled: boolean
+  partners: string[]
+}
+
+/** For the staff of the school: an action that waits for a decision, or a draft a student is working on; else null. */
+export async function getProposal(
+  id: string,
+  viewer: Viewer,
+  locale: Locale,
+  now = new Date(),
+): Promise<ProposalReview | null> {
+  if (!viewer.isStaff && !viewer.isAdmin) return null
+  const supabase = await createClient()
+  const [{ data: row, error }, link] = await Promise.all([
+    supabase
+      .from('initiatives')
+      .select(
+        `id, title, status, starts_at, ends_at, updated_at, proposed_by_student, description, format, location, off_campus,
+         adult_on_site, capacity, waitlist_enabled, grade_min, grade_max, visibility, category, partner_ids`,
+      )
+      .eq('id', id)
+      .maybeSingle(),
+    supabase.rpc('initiative_link', { p_initiative_id: id }),
+  ])
+  check('proposal', error ?? link.error)
+  if (!row || !(row.status === 'pending_approval' || (row.status === 'draft' && row.proposed_by_student))) return null
+  return {
+    ...termsOf(row, now),
+    title: row.title,
+    status: row.status,
+    dateLabel: formatOverline(row.starts_at, locale),
+    timeLabel: timeRange(row, locale),
+    proposedByStudent: row.proposed_by_student,
+    description: row.description,
+    format: row.format,
+    location: row.location,
+    offCampus: row.off_campus,
+    onlineUrl: link.data,
+    capacity: row.capacity,
+    gradeMin: row.grade_min,
+    gradeMax: row.grade_max,
+    visibility: row.visibility,
+    category: row.category as Category,
+    waitlistEnabled: row.waitlist_enabled,
+    partners: await partnerNames(supabase, row.partner_ids, locale),
+  }
+}
 
 // Pickers ----------------------------------------------------------------------------------------------------
 
@@ -683,33 +790,37 @@ export async function getSchoolStudents(
   const supabase = await createClient()
   if (!viewer.isStaff && !viewer.isAdmin) {
     if (!viewer.liveGrants.some((g) => g.scope !== 'campaign')) return []
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, display_name, grade')
-      .eq('school_id', school)
-      .eq('role', 'student')
-      .not('school_verified_at', 'is', null)
-      .neq('id', viewer.id) // nobody marks themselves
-      .order('display_name')
-      .limit(LIST)
-    check('school students', error)
-    return data!.map((p) => ({
+    const classmates = await everyRow('school students', (from, to) =>
+      supabase
+        .from('profiles')
+        .select('id, display_name, grade')
+        .eq('school_id', school)
+        .eq('role', 'student')
+        .not('school_verified_at', 'is', null)
+        .neq('id', viewer.id) // nobody marks themselves
+        .order('display_name')
+        .order('id')
+        .range(from, to),
+    )
+    return classmates.map((p) => ({
       id: p.id,
       name: p.display_name,
       meta: p.grade ? formatGrade(p.grade, locale) : null,
     }))
   }
-  const { data, error } = await supabase
-    .from('profile_private')
-    .select('user_id, first_name, last_name, profiles!profile_private_user_id_fkey!inner(display_name, grade)')
-    .eq('profiles.school_id', school)
-    .eq('profiles.role', 'student')
-    .not('profiles.school_verified_at', 'is', null)
-    .order('last_name')
-    .order('first_name')
-    .limit(LIST)
-  check('school students', error)
-  return data!.map(({ user_id, first_name, last_name, profiles: p }) => ({
+  const students = await everyRow('school students', (from, to) =>
+    supabase
+      .from('profile_private')
+      .select('user_id, first_name, last_name, profiles!profile_private_user_id_fkey!inner(display_name, grade)')
+      .eq('profiles.school_id', school)
+      .eq('profiles.role', 'student')
+      .not('profiles.school_verified_at', 'is', null)
+      .order('last_name')
+      .order('first_name')
+      .order('user_id')
+      .range(from, to),
+  )
+  return students.map(({ user_id, first_name, last_name, profiles: p }) => ({
     id: user_id,
     name: [first_name, last_name].filter(Boolean).join(' ') || p.display_name,
     meta: p.grade ? formatGrade(p.grade, locale) : null,
@@ -749,6 +860,8 @@ export async function getPartners(locale: Locale): Promise<PartnerOption[]> {
 export type InitiativeFormStart = {
   id: string
   status: InitiativeStatus
+  /** `updated_at`, see `ProposalTerms` */
+  version: string
   /** Capacity may not go below it, and a change of time or place reaches these people */
   registered: number
   values: ActionFormValues & ProposalFormValues
@@ -758,69 +871,69 @@ export type InitiativeFormStart = {
  * The values of an action for `?edit=`, `?mode=edit` and `?from=`. null when this viewer may not use it: a student has
  * only their own proposals, a teacher the actions of the school (a public one of another school keeps its link).
  */
-export async function getInitiativeForm(
-  id: string,
-  viewer: Viewer,
-  purpose: 'edit' | 'repeat',
-): Promise<InitiativeFormStart | null> {
-  const supabase = await createClient()
-  const [{ data: row, error }, link] = await Promise.all([
-    supabase
-      .from('initiatives')
-      .select(
-        `id, school_id, status, title, description, category, format, starts_at, ends_at, location, off_campus,
+export const getInitiativeForm = cache(
+  async (id: string, viewer: Viewer, purpose: 'edit' | 'repeat'): Promise<InitiativeFormStart | null> => {
+    const supabase = await createClient()
+    const [{ data: row, error }, link] = await Promise.all([
+      supabase
+        .from('initiatives')
+        .select(
+          `id, school_id, status, title, description, category, format, starts_at, ends_at, location, off_campus,
        adult_on_site, capacity, registered_count, waitlist_enabled, grade_min, grade_max, visibility, partner_ids,
-       preferred_curator_id, organized_by_school, proposed_by_student, created_by, approved_by`,
-      )
-      .eq('id', id)
-      .maybeSingle(),
-    supabase.rpc('initiative_link', { p_initiative_id: id }),
-  ])
-  check('initiative form', error ?? link.error)
-  if (!row) return null
+       preferred_curator_id, organized_by_school, proposed_by_student, created_by, approved_by, updated_at`,
+        )
+        .eq('id', id)
+        .maybeSingle(),
+      supabase.rpc('initiative_link', { p_initiative_id: id }),
+    ])
+    check('initiative form', error ?? link.error)
+    if (!row) return null
 
-  const owner = row.created_by === viewer.id
-  const ofSchool = viewer.isAdmin || (viewer.isStaff && row.school_id === viewer.schoolId)
-  const curates = ofSchool && (owner || row.approved_by === viewer.id || viewer.isSchoolAdmin || viewer.isAdmin)
-  const allowed = {
-    repeat: ofSchool,
-    edit:
-      viewer.role === 'student'
-        ? owner && (row.status === 'draft' || row.status === 'pending_approval')
-        : row.status === 'pending_approval'
-          ? ofSchool
-          : curates && (row.status === 'draft' || row.status === 'published'),
-  }[purpose]
-  if (!allowed) return null
+    const owner = row.created_by === viewer.id
+    const ofSchool = viewer.isAdmin || (viewer.isStaff && row.school_id === viewer.schoolId)
+    const curates = ofSchool && (owner || row.approved_by === viewer.id || viewer.isSchoolAdmin || viewer.isAdmin)
+    const unsent = row.status === 'draft' && row.proposed_by_student // still the student's own: nobody else opens it
+    const allowed = {
+      repeat: ofSchool && !unsent,
+      edit:
+        viewer.role === 'student'
+          ? owner && (row.status === 'draft' || row.status === 'pending_approval')
+          : row.status === 'pending_approval'
+            ? ofSchool
+            : curates && (row.status === 'published' || (row.status === 'draft' && !unsent)),
+    }[purpose]
+    if (!allowed) return null
 
-  const repeat = purpose === 'repeat'
-  const [date = '', startTime = ''] = toAlmatyLocal(row.starts_at).split('T')
-  return {
-    id: row.id,
-    status: row.status,
-    registered: repeat ? 0 : row.registered_count,
-    values: {
-      title: row.title,
-      description: row.description ?? '',
-      category: row.category as Category,
-      format: row.format,
-      // The same action again needs a new day.
-      date: repeat ? '' : date,
-      startTime,
-      durationHours: Math.min(Math.max(hoursBetween(row), 0.5), 12),
-      location: row.location ?? '',
-      onlineUrl: link.data ?? '',
-      offCampus: row.off_campus,
-      adultOnSite: repeat ? false : row.adult_on_site,
-      capacity: row.capacity,
-      waitlistEnabled: row.waitlist_enabled,
-      gradeMin: row.grade_min,
-      gradeMax: row.grade_max,
-      visibility: row.visibility === 'public' ? 'public' : 'school',
-      partnerId: row.partner_ids[0] ?? null,
-      preferredCuratorId: row.preferred_curator_id,
-      coordinatorIds: [],
-      organizedBySchool: row.organized_by_school,
-    },
-  }
-}
+    const repeat = purpose === 'repeat'
+    const [date = '', startTime = ''] = toAlmatyLocal(row.starts_at).split('T')
+    return {
+      id: row.id,
+      status: row.status,
+      version: row.updated_at,
+      registered: repeat ? 0 : row.registered_count,
+      values: {
+        title: row.title,
+        description: row.description ?? '',
+        category: row.category as Category,
+        format: row.format,
+        // The same action again needs a new day.
+        date: repeat ? '' : date,
+        startTime,
+        durationHours: Math.min(Math.max(hoursBetween(row), 0.5), 12),
+        location: row.location ?? '',
+        onlineUrl: link.data ?? '',
+        offCampus: row.off_campus,
+        adultOnSite: repeat ? false : row.adult_on_site,
+        capacity: row.capacity,
+        waitlistEnabled: row.waitlist_enabled,
+        gradeMin: row.grade_min,
+        gradeMax: row.grade_max,
+        visibility: row.visibility === 'public' ? 'public' : 'school',
+        partnerId: row.partner_ids[0] ?? null,
+        preferredCuratorId: row.preferred_curator_id,
+        coordinatorIds: [],
+        organizedBySchool: row.organized_by_school,
+      },
+    }
+  },
+)

@@ -91,6 +91,19 @@ export function payloadOf(v: FormValues): FormValues {
 export const sameValues = (a: FormValues, b: FormValues) =>
   JSON.stringify(payloadOf(a)) === JSON.stringify(payloadOf(b))
 
+const FIELDS = Object.keys(NEW_ACTION) as FormField[]
+const differ = (a: FormValues, b: FormValues) => (field: FormField) =>
+  JSON.stringify(a[field]) !== JSON.stringify(b[field])
+/** The fields this person has changed: only these are written (R2) */
+export const changedFields = (before: FormValues, after: FormValues): FormField[] =>
+  FIELDS.filter(differ(payloadOf(before), payloadOf(after)))
+
+/** Somebody else has saved the action meanwhile: their version, with what this person typed on top of it. */
+export function rebase(before: FormValues, mine: FormValues, theirs: FormValues): FormValues {
+  const typed = FIELDS.filter(differ(before, mine)).map((field) => [field, mine[field]])
+  return { ...theirs, ...(Object.fromEntries(typed) as Partial<FormValues>) }
+}
+
 const ANNOUNCED = ['date', 'startTime', 'durationHours', 'location', 'onlineUrl'] as const
 /** Everybody who signed up hears about such a change: the trigger `initiatives_after_change` watches the same columns. */
 export function isAnnounced(before: FormValues, after: FormValues): boolean {

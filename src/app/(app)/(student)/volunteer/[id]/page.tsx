@@ -77,9 +77,10 @@ export default async function InitiativePage({ params }: PageProps<'/volunteer/[
         }
         aside={
           <>
-            <div className="flex flex-col gap-2 lg:hidden">
+            {/* 16rem: only large text on a phone is that narrow; at its normal size words go to the next line whole */}
+            <div className="@container flex flex-col gap-2 lg:hidden">
               <p className="text-small text-muted">{when}</p>
-              <h1 className="text-title wrap-break-word hyphens-auto">{title}</h1>
+              <h1 className="text-title wrap-break-word @max-[16rem]:hyphens-auto">{title}</h1>
             </div>
             <JoinPanel
               initiative={{
