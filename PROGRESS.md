@@ -377,3 +377,52 @@ P3 (and P6, if run next) can rely on:
 - For P6: `src/features/launch/inapp.ts` (`inAppStatus`, `chromeIntentUrl`), `encodeLaunchCookie` + `completePendingLaunchProfile()` already wired into `/auth/callback`, the `/go` error branch (`other_browser` for the four PKCE codes of C13, else `google`), `startGoogle`'s request-origin `redirectTo`, which `startLaunchGoogle` copies (C13), `qadam:go:*` kept by `/login`'s cleanup, and campaign-scope grants from the hub.
 - Seed note for P3: `aru`'s `profiles.interests` holds Russian words, not the category keys of `src/config/categories.ts`; update the seed when Δ3's `matches_interests` starts relying on keys.
 - Added while building: `FocusedStep`'s `onSubmit` receives the form's data; `useAct`/`useRun` say «offline» and keep the page when a connection drops; messages inside an open sheet go through `SheetMessages`; a new Server Action without a session check fails `fix-auth-guards.test.ts` until it is listed there; letters are requested with `createLetterClient()`.
+
+## P3 · Volunteering: initiatives, one-click join, attendance, hours
+
+Branch `p3-volunteering`, cut from `p2-auth-roles` on 2026-12-25 (pull requests 1 and 2 are still open; P3's pull request goes on top of P2's).
+
+### Definition of done (P3 §10)
+- [ ] **F2.1** feed with date, format and places filters, search, «Для тебя» order; publishing by teachers and the school; student proposals with approval and return (P3-S1–S3, S7–S10).
+- [ ] **F2.2** one-tap atomic join with waitlist, idempotency, optimistic UI and the N-01/N-02/N-03 notifications; cancel and leave the queue (P3-S4–S6); the rls-smoke race passes.
+- [ ] **F2.3** manual and QR attendance, walk-ins, coordinator scanning, confirmation (P3-S11–S17); `/vendor/zxing/3.1.9/zxing_reader.wasm` is served (Playwright Z1) and a real QR scans in iPhone Safari (manual QA step 4).
+- [ ] **FLOW2 (volunteer half)** proven end to end by Playwright V1 + A1–A3 (P3-S25).
+- [ ] **D3 (volunteering half):** publish (P3-S7), the filtered feed (P3-S1) and one-click join (P3-S4) pass on a phone at 390 × 844 (Playwright V1 and V4; manual QA steps 1 and 5).
+- [ ] **F1.2** hours history on `/me` and the hours card on Home, pending separate, disputes and corrections (P3-S18, S19, S21).
+- [ ] Touched: **ROLE5** (P3-S15, S16), **F5.2** in-app bell and `/notifications` (P3-S22), **F6.3** `/me/qr` (P3-S11), **F4.1** certificate rows + `/me/certificates` (P3-S17, S20).
+- [ ] `20261217000100_volunteering_rules.sql` implements every Δ3 item 1–13 and gaps G1–G5 only; no Δ4–Δ7 work.
+- [ ] `pnpm db:test` green incl. `020-volunteering.sql` (15) and `021-volunteering-rules.sql` (63); advisors show only expected lints; `pnpm db:types` regenerated; seed runs on a fresh database.
+- [ ] Every acceptance criterion in §4 passes; Vitest, Playwright (§9.4) and the manual QA (§9.5) are green.
+- [ ] `pnpm i18n:check` green; new KK strings listed in `messages/kk.review.md`.
+- [ ] Lighthouse mobile accessibility ≥ 95 on `/volunteer`, `/volunteer/[id]` and `/me/qr` (scores recorded in `PROGRESS.md`); DevTools › Application › Manifest still shows the app installable; if `@axe-core/playwright` is installed, zero critical or serious violations on those routes, otherwise a note for P7's audit in `PROGRESS.md`.
+- [ ] Screenshots saved to `docs/screens/P3/`: feed, detail (registered), proposal sent, builder (desktop), teacher list with a pending proposal, attendance list, attendance scanner, confirm sheet, `/me/qr`, `/me/qr` offline, `/notifications`, `/me` hours, `/me/certificates` (mobile unless noted).
+- [ ] **Release** (AGENTS.md, §5.1): `20261217000100_volunteering_rules.sql` pushed to staging on the owner's go (`--dry-run` shown, then `--yes`; `migration list` shows it), the pull request's preview checked at 390 × 844, then pushed to production on the owner's second go before the owner merges (`--include-all` only if P6's Δ6 was already on that project).
+- [ ] `PROGRESS.md` updated: what was built, the decisions of §0 and gaps G1–G5, the `created_by` limitation, the measured `/volunteer` bundle, known gaps (reminders, nudges and dispute escalation wait for P7; inbox cards for P5; guest pages for P4), how to demo (§2), and the §11 hand-off copied.
+
+### Handed over by P1 and P2
+- [ ] `zxing-wasm` resolvable from the root, so that `scripts/copy-zxing-wasm.mjs` copies the decoder (P1).
+- [ ] `src/lib/polling.ts` · `usePolling` (P1).
+- [ ] `/volunteer` and `/scan` answer 404 until P3: the links on `/home` and the manifest shortcuts must work (P2).
+- [ ] `pickHomePill`: add rule 3, refine rule 1; keep `ConfirmSchoolCard` and `FinishProfileCard` (P2).
+- [ ] «Назначить координатора» for the curator (initiative scope) and `/scan` (P2).
+- [ ] The bell, `/notifications` and the copy of every kind P2 writes (P2).
+- [ ] `/me/qr` saves `qadam:qr:v1`; sign-out already removes it (P2).
+- [x] Seed: `aru`'s interests are category keys (P2).
+
+### Work order (P3 §0)
+- [x] (1) Δ3 migration, seed, pgTAP
+- [ ] (2) pure modules + Vitest
+- [ ] (3) QR + scanner engine
+- [ ] (4) feed, detail, join
+- [ ] (5) builder, proposals, approval
+- [ ] (6) attendance + confirmation
+- [ ] (7) notifications
+- [ ] (8) home, profile, certificates
+- [ ] (9) Playwright, QA, screenshots, this log
+
+### Decisions
+- **Taken by the prompt (§0), recorded, not re-opened:** (1) the scanner is `ScannerView` + `useQrScanner` + `parseScanPayload`; (2) the participant QR holds the opaque token `qadam:p:<22 characters>`, no signing; (3) feed filter values follow docs/02 §7.6; (4) no personal hours goal; (5) the join toast says «Напомним за день.»; (6) `/me/certificates` ships now as a minimal list; (7) the order of `/scan` without parameters; (8) the school year runs from 1 September, Asia/Almaty; (9) edit and repeat use query parameters; (10) the scan hook exists only with `NEXT_PUBLIC_E2E=1`; (11) P3 registers the copy of every kind P2 writes, and `coupon.issued`; (12) `zxing-wasm@3.1.9` is a direct dependency.
+- **Gap fills (P3 §5.5):** G1 cancelling an action cancels its registered and waiting signups; G2 notification payloads carry `position` (N-02), `name` (N-09), `hours` (N-08), `title` and `expires_at` (N-23); G3 `initiative_feed` adds `waitlist_enabled`, `grade_min`, `grade_max`, `off_campus`, `my_confirmed_at`, `my_waitlist_position`; G4 `initiative_signups.disputed_at` and `dispute_message`; G5 `mark_attendance` answers `invalid_token` without an identity for anyone who is not a verified student of the school.
+- **The Δ3 file is `20261225000100_volunteering_rules.sql`,** not `20261217000100_…` as docs/03 §6.7, docs/05 and the prompts name it. P2 added `20261224000100` and `20261224000200` after the canonical dates were fixed, and `20261224000100` redefines `grant_coordinator`: with the earlier name every fresh database would end up with P2's version instead of Δ3's, and the hosted database, which already has the 24 December files, would need an out-of-order push. The same holds for Δ4–Δ7: date each file after the newest migration, and start redefined functions from their latest definition.
+- `grant_coordinator` keeps P2's rule (a new or an expired grant notifies, a changed end date does not) inside the Δ3 body.
+
