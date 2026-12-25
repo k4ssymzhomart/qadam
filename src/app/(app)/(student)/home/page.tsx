@@ -19,8 +19,16 @@ const TITLE = {
   scanner: 'title.scanner',
   confirmSchool: 'title.confirmSchool',
   findAction: 'title.findAction',
+  eventQr: 'pill.soonTitle',
+  nextAction: 'pill.nextTitle',
 } as const
-const CTA = { scanner: 'cta.scanner', confirmSchool: 'cta.verifySchool', findAction: 'cta.find' } as const
+const CTA = {
+  scanner: 'cta.scanner',
+  confirmSchool: 'cta.verifySchool',
+  findAction: 'cta.find',
+  eventQr: 'cta.qr',
+  nextAction: 'cta.find',
+} as const
 
 /** Student home (docs/02 §7.5). P2 owns the one ink action and the school card; P3 adds hours and events. */
 export default async function HomePage() {
@@ -45,7 +53,7 @@ export default async function HomePage() {
           {t('greeting', { name: own.data?.first_name || viewer.displayName })}
         </p>
         <h1 className="text-title" data-testid="home-title">
-          {t(TITLE[pill.kind])}
+          {t(TITLE[pill.kind], { title: 'title' in pill ? pill.title : '' })}
         </h1>
         {inHero && !viewer.membershipDeclined && <p className="text-body text-muted">{t('verifyBody')}</p>}
       </div>
