@@ -16,4 +16,9 @@ export const clientNamespaces = [
   'settings',
   'profile',
   'admin',
+  'volunteer',
+  'attendance',
+  'scan',
+  'notifications',
+  'certificates',
 ] as const

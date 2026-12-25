@@ -83,7 +83,8 @@
     "done": "Done.",
     "copyCode": "Copy the code",
     "codeCopied": "Code copied",
-    "nothingFound": "Nothing found."
+    "nothingFound": "Nothing found.",
+    "actionsFor": "Actions: {name}"
   },
   "nav": {
     "home": "Home",
@@ -259,7 +260,11 @@
     "cta": {
       "scanner": "Open scanner",
       "verifySchool": "Confirm my school",
-      "find": "Find an action"
+      "find": "Find an action",
+      "coupon": "Open coupon",
+      "qr": "My event QR",
+      "revise": "Revise my work",
+      "draft": "Continue the draft"
     },
     "title": {
       "scanner": "You're on the scanner today",
@@ -280,15 +285,315 @@
       "title": "Volunteer hours",
       "empty": "Your first action — and hours appear here.",
       "unit": "h",
-      "label": "of volunteering"
+      "label": "of volunteering",
+      "pending": "Awaiting confirmation: {hours} h",
+      "reportError": "Report an error",
+      "schoolYear": "This school year",
+      "lifetime": "All time: {hours} h",
+      "disputeTitle": "What's wrong with the hours?",
+      "disputeBody": "Your curator gets a message.",
+      "send": "Send",
+      "sent": "Message sent",
+      "disputeLabel": "Message",
+      "disputeHint": "3–300 characters."
     },
     "myWorks": "My work",
     "worksEmpty": "Your projects and research will show up here.",
     "certificates": "Certificates",
-    "scanner": "Scanner"
+    "scanner": "Scanner",
+    "soon": "Coming up",
+    "pill": {
+      "soonTitle": "Coming up: {title}",
+      "nextTitle": "What's next?"
+    },
+    "week": "This week: {n}",
+    "certificatesCount": "Certificates · {n}",
+    "forYou": "For you"
   },
-  "volunteer": {},
-  "attendance": {},
+  "volunteer": {
+    "feed": {
+      "search": "Search actions",
+      "myProposals": "My proposals",
+      "today": "Today",
+      "later": "Later",
+      "soon": "Coming up",
+      "awaiting": "Awaiting confirmation",
+      "past": "Past",
+      "date": "Date",
+      "thisMonth": "This month",
+      "pickDates": "Pick dates",
+      "spots": "Spots",
+      "spotsAny": "Any",
+      "spotsFree": "Spots left",
+      "spots10": "10 or more",
+      "organiser": "Organised by",
+      "teachers": "Teachers",
+      "school": "School",
+      "students": "Students",
+      "category": "Category",
+      "reset": "Reset",
+      "show": "Show {n}",
+      "placesTaken": "{taken} of {capacity, plural, one {# spot} other {# spots}} taken",
+      "format": "Format",
+      "from": "From",
+      "to": "To",
+      "sinceDate": "From {date}",
+      "untilDate": "Until {date}",
+      "spots10Chip": "10+ spots",
+      "quickFilters": "Quick filters"
+    },
+    "thisWeek": "This week",
+    "format": {
+      "offline": "In person",
+      "online": "Online",
+      "hybrid": "Hybrid"
+    },
+    "hasPlaces": "Places left",
+    "filters": "Filters",
+    "resetFilters": "Reset filters",
+    "join": "Join",
+    "joined": "You're in",
+    "joinedToast": "You're in. We'll remind you a day before.",
+    "waitlist": "Join the waitlist",
+    "waitPosition": "Place in line: {n}",
+    "leaveWaitlist": "Leave the waitlist",
+    "cancel": "Cancel my spot",
+    "cancelConfirm": "Cancel for sure? We'll give your spot to the next person in line.",
+    "stay": "Keep my spot",
+    "placesLeft": "{n, plural, one {# place left} other {# places left}}",
+    "full": "Full",
+    "placesBar": "{taken} of {capacity}",
+    "hours": "+{n} h",
+    "awaitConfirm": "Awaiting confirmation",
+    "confirmed": "Confirmed",
+    "past": "This action is over",
+    "cancelled": "This action is cancelled",
+    "gradeLimit": "For grades {from}–{to}",
+    "verifyToJoin": "Confirm your school to join",
+    "overlap": "You already have “{title}” at this time.",
+    "joinAnyway": "Join anyway",
+    "feedEnd": "That's all for today",
+    "propose": "Propose an action",
+    "sendToTeacher": "Send to a teacher",
+    "awaitApproval": "Waiting for a teacher's approval",
+    "fixResend": "Fix and send again",
+    "proposedBy": "Proposed by a student · curator {name}",
+    "qr": {
+      "show": "Show it to the organiser",
+      "refresh": "Refresh code",
+      "saved": "Showing the saved code",
+      "openTelegram": "Open in Telegram",
+      "telegramHint": "In the bot chat, send /qr.",
+      "title": "My participant QR",
+      "showOrganizer": "Show this QR to the organiser at the entrance.",
+      "brightness": "Turn up the brightness — the QR scans faster.",
+      "savedOnPhone": "Saved on this phone",
+      "renew": "Renew code",
+      "renewConfirmTitle": "Renew the QR code?",
+      "renewConfirmBody": "The old code will stop working.",
+      "openOnPhone": "Open this page on your phone",
+      "todayEvent": "{title} · today, {time}",
+      "alt": "Participant QR code",
+      "renewed": "Code renewed."
+    },
+    "segment": {
+      "all": "All",
+      "mine": "Mine"
+    },
+    "empty": "No actions yet.",
+    "emptyMine": "You haven't joined anything yet.",
+    "emptyBody": "Teachers will add new ones soon. You can propose your own.",
+    "emptyMineBody": "One tap and you're in.",
+    "emptyMineAction": "See actions",
+    "emptyFiltered": "Nothing found.",
+    "emptyFilteredBody": "Remove some filters.",
+    "closed": "Sign-up closed",
+    "raceWaitlisted": "No spots left — you're on the waitlist.",
+    "organiserSchool": "Organiser: {school}",
+    "undo": "Undo",
+    "myQr": "My QR",
+    "joinNamed": "Join: {title}",
+    "waitlistNamed": "Join the waitlist: {title}",
+    "waitlistedToast": "You're on the waitlist. Place in line: {n}.",
+    "leftToast": "Your spot is cancelled.",
+    "leftWaitlistToast": "You've left the waitlist.",
+    "proposedByStudent": "Proposed by a student",
+    "noLimit": "No limit on spots",
+    "gradeLimitOne": "For grade {grade}",
+    "overlapTitle": "These actions overlap",
+    "status": {
+      "registered": "Signed up",
+      "waitlisted": "Waitlist",
+      "cancelled": "Cancelled",
+      "attended": "Awaiting confirmation",
+      "confirmed": "Participation confirmed",
+      "no_show": "Not marked"
+    },
+    "initiativeStatus": {
+      "draft": "Draft",
+      "pending_approval": "Waiting for a teacher's approval",
+      "published": "Open",
+      "cancelled": "Cancelled",
+      "completed": "This action is over"
+    },
+    "detail": {
+      "title": "Action",
+      "awaitConfirmBody": "Your hours and certificate arrive once the curator confirms.",
+      "freePlaces": "Spots left: {n}",
+      "about": "About",
+      "curator": "Curator: {name}",
+      "addToCalendar": "Add to calendar",
+      "shareLink": "Share link",
+      "cancelTitle": "Cancel your spot?",
+      "cancelBody": "We'll give it to the next person in line.",
+      "linkAfterJoin": "The link appears once you join.",
+      "returned": "A teacher returned it: {reason}",
+      "waitPositionNext": "Your place in line will be: {n}",
+      "confirmedHours": "Participation confirmed · +{n} h",
+      "openCertificate": "Open the certificate",
+      "approvalBody": "A teacher checks it and becomes the curator.",
+      "cancelReason": "Reason: {reason}",
+      "cancelRule": "You can cancel your spot until the action starts.",
+      "when": "When",
+      "signedUp": "Signed up",
+      "copyAddress": "Copy the address",
+      "addressCopied": "Address copied",
+      "openLink": "Open the link",
+      "deleteDraft": "Delete draft",
+      "deleteDraftConfirmTitle": "Delete the draft?",
+      "deleteDraftConfirmBody": "This can't be undone.",
+      "draftDeleted": "Draft deleted."
+    },
+    "form": {
+      "newTitle": "New action",
+      "title": "Title",
+      "description": "Description: what we do, what to bring",
+      "category": "Category",
+      "format": "Format",
+      "date": "Date",
+      "start": "Start",
+      "capacity": "Spots",
+      "noLimit": "No limit",
+      "waitlist": "Waitlist",
+      "grades": "Who can join",
+      "preview": "Students will see this",
+      "saveDraft": "Save draft",
+      "proposalNote": "A teacher at your school checks the action and becomes its curator.",
+      "sent": "Your action is waiting for a teacher's approval.",
+      "place": "Where",
+      "placeSchool": "At school",
+      "placeOff": "Off campus",
+      "onlineUrl": "Meeting link",
+      "duration": "Duration, h",
+      "errors": {
+        "location": "A place is required",
+        "url": "The link must start with https://",
+        "capacity": "At least {n, plural, one {# spot} other {# spots}}: that many have joined",
+        "future": "Pick a future date and time",
+        "title": "Title: 3–120 characters",
+        "description": "Description: 10–5000 characters",
+        "category": "A category is required",
+        "date": "A date and time are required",
+        "duration": "Duration: 0.5–12 hours",
+        "capacityRange": "Spots: 1–5000",
+        "grades": "The last grade can't be lower than the first",
+        "coordinators": "Coordinators: 3 at most"
+      },
+      "changeNotice": "Participants will be notified of the change.",
+      "editTitle": "Edit the action",
+      "location": "Place",
+      "locationHint": "A room or an address, e.g. the gym.",
+      "onlineUrlHint": "Only participants and the school see the link.",
+      "gradeFrom": "From grade",
+      "gradeTo": "To grade",
+      "gradeAny": "Any grade",
+      "curator": "Curator",
+      "curatorAny": "The school decides",
+      "sentBody": "You'll get a notification with the answer.",
+      "sentAction": "My actions",
+      "draftSaved": "Draft saved.",
+      "draftKept": "The action is saved as a draft.",
+      "save": "Save changes",
+      "discardTitle": "Close without saving?",
+      "discardBody": "What you've filled in won't be saved.",
+      "discardConfirm": "Close",
+      "discardStay": "Keep editing"
+    },
+    "celebrate": {
+      "firstJoinTitle": "Your first action — you're in!",
+      "firstJoinBody": "Show your QR to the organiser on the day.",
+      "firstJoinAction": "Got it"
+    }
+  },
+  "attendance": {
+    "mark": "Mark attendance",
+    "counter": "Marked {n} of {total}",
+    "present": "Present",
+    "notOnList": "Not on the list. Add them?",
+    "codeWrong": "This code doesn't work here",
+    "already": "Already marked at {time}",
+    "confirmList": "Confirm the list ({n})",
+    "summary": "Attended: {a} · No-show: {b} · Hours: {h} · Certificates: {c}",
+    "confirm": "Confirm",
+    "addCapacity": "Add a place and mark",
+    "issued": "Certificates issued: {n}",
+    "addWalkIn": "Add a participant",
+    "downloadList": "Download the list (XLSX)",
+    "notCurator": "You're not this action's curator. Only the curator and the deputy principal see the participants.",
+    "markedToast": "{name} — present",
+    "alreadyConfirmed": "Participation already confirmed",
+    "full": "No spots left — ask the curator to add one.",
+    "scanHint": "Point the camera at the participant's QR",
+    "cameraBody": "The camera only reads participants' QR codes. Nothing is recorded or sent.",
+    "noCamera": "No camera found. Mark people from the list.",
+    "capped": "{n, plural, one {# participant was} other {# participants were}} capped at 8 h a day.",
+    "hoursChanged": "Hours changed: {n}",
+    "markAllConfirm": "Mark everyone who signed up?",
+    "hoursSheet": {
+      "hours": "Hours",
+      "reason": "Reason",
+      "save": "Save",
+      "reasonHint": "3–300 characters.",
+      "adjustNote": "The certificate stays as it is, with the previous hours."
+    },
+    "empty": "Nobody has signed up yet.",
+    "emptyBody": "Share the link with the class.",
+    "copyLink": "Copy link",
+    "add": "Add",
+    "addCapacityBody": "There will be one more spot, and the student is marked.",
+    "markAllBody": "You can unmark anyone until the list is confirmed.",
+    "markAllDone": "Marked: {n}",
+    "markAllFailed": "Couldn't mark: {n}",
+    "lastResults": "Latest marks",
+    "board": {
+      "signedUp": "Signed up {n} · Marked {m}",
+      "list": "List",
+      "queue": "Waitlist",
+      "scanner": "Scanner",
+      "done": "Done",
+      "search": "Find a student",
+      "addWalkIn": "Add without signup",
+      "markAll": "Mark everyone",
+      "mark": "Mark",
+      "marked": "Present",
+      "unmark": "Unmark",
+      "changeHours": "Change hours",
+      "confirmBody": "{n, plural, =0 {} one {# participant gets {h} h and a certificate.} other {# participants get {h} h each and a certificate.}}{m, plural, =0 {} one { # isn't marked and gets nothing.} other { # aren't marked and get nothing.}}",
+      "confirmBodyNoHours": "{n, plural, =0 {} one {# participant gets a certificate.} other {# participants get a certificate each.}}{m, plural, =0 {} one { # isn't marked and gets nothing.} other { # aren't marked and get nothing.}}",
+      "confirmSubmit": "Confirm and issue certificates",
+      "confirmed": "List confirmed · certificates issued: {n}",
+      "scanOnPhone": "Scan from a phone.",
+      "confirmTitle": "Confirm the list?",
+      "queueNote": "If a spot opens up more than 2 hours before the start, the first person in line gets it. After that the waitlist stays as it is.",
+      "queueEmpty": "The waitlist is empty.",
+      "addBody": "For people who came without signing up. They're marked right away.",
+      "student": "Student",
+      "chooseStudent": "Choose a student",
+      "dispute": "Reported mistake: {message}"
+    },
+    "alreadyMarked": "{name} — already marked",
+    "unmarked": "Mark removed"
+  },
   "projects": {},
   "teams": {},
   "hackathons": {},
@@ -410,7 +715,64 @@
       "noGrant": "No active status.",
       "timeMissing": "Choose a time."
     },
-    "reapplyLimit": "You can't send another request today. Try again tomorrow."
+    "reapplyLimit": "You can't send another request today. Try again tomorrow.",
+    "initiatives": {
+      "create": "Create an action",
+      "publish": "Publish",
+      "repeat": "Repeat",
+      "adultOnSite": "An adult will be there",
+      "organiserSchool": "Organiser: the school",
+      "approve": "Approve",
+      "returnWithComment": "Return with a comment",
+      "grantCoordinator": "Assign a coordinator",
+      "sections": {
+        "mine": "My actions",
+        "pending": "Awaiting approval",
+        "past": "Past"
+      },
+      "approveTitle": "Approve this action?",
+      "approveBody": "You become the curator and confirm participants afterwards.",
+      "grantToggle": "Make the organiser a coordinator",
+      "reasons": {
+        "adult": "An adult must be on site",
+        "place": "Unsafe place",
+        "details": "Not enough details",
+        "lessons": "Clashes with lessons"
+      },
+      "ownComment": "Your comment",
+      "decided": "Another teacher has already decided.",
+      "cancelTitle": "Cancel this action?",
+      "cancelBody": "Signups are cancelled and participants get a notice with the reason.",
+      "reason": "Reason",
+      "cancelConfirm": "Cancel the action",
+      "edit": "Edit",
+      "coordinatorBody": "The coordinator marks attendance for this action until {date}.",
+      "revoke": "Revoke",
+      "empty": "You haven't created any actions yet.",
+      "emptyBody": "An action appears in students' feeds as soon as you publish it.",
+      "hackathons": "Hackathons",
+      "confirmList": "Confirm the list",
+      "signedUp": "Signed up: {n}",
+      "pendingEmpty": "No new proposals.",
+      "published": "The action is published.",
+      "approved": "The action is published. You're the curator.",
+      "returnTitle": "Return the proposal?",
+      "returnBody": "The student sees your comment and can send the action again.",
+      "returnedToast": "The proposal went back to the student.",
+      "form": {
+        "hours": "Hours credited",
+        "visibility": "Visible to",
+        "visibilitySchool": "School",
+        "visibilityPublic": "School and showcase",
+        "coordinators": "Coordinators",
+        "partner": "Partner",
+        "coordinatorsHint": "Up to 3 students. They mark participants until the end of the next day.",
+        "addCoordinator": "Add a coordinator",
+        "removeCoordinator": "Remove: {name}",
+        "noPartner": "No partner"
+      },
+      "deleteTitle": "Delete the draft?"
+    }
   },
   "committee": {
     "seatRevokedTitle": "Committee access is closed.",
@@ -502,12 +864,151 @@
     "alreadyDecided": "Already decided. The list is updated."
   },
   "launch": {},
-  "scan": {},
+  "scan": {
+    "paused": "No network — scanner paused",
+    "coordOnly": "The scanner is for coordinators only",
+    "manual": "Enter code manually",
+    "done": "Done",
+    "nothingToday": "No actions to mark today.",
+    "pausedBody": "Turn on the internet — the scanner resumes by itself.",
+    "title": "Scanner",
+    "pick": "Choose an action",
+    "coordOnlyBody": "Ask the organiser to make you a coordinator, then reload this page.",
+    "camera": {
+      "title": "Allow camera access",
+      "allow": "Allow",
+      "denied": "No camera access",
+      "retry": "Try again",
+      "iphone": "iPhone: aA in the address bar → Website Settings → Camera → Allow. Then tap “Try again”.",
+      "android": "Android: icon left of the address → Permissions → Camera → Allow.",
+      "busy": "Another app is using the camera. Close it and try again.",
+      "checking": "Checking…",
+      "slow": "The server is slow…",
+      "torch": "Torch",
+      "safariTip": "On iPhone, scan in Safari: the camera won't ask for permission every time.",
+      "starting": "Starting the camera…",
+      "view": "Camera view",
+      "unsupported": "This browser can't use the camera. Open the page in Safari or Chrome.",
+      "failed": "The scanner didn't load. Check your internet and try again."
+    }
+  },
   "certificates": {
-    "empty": "Your certificates will show up here."
+    "empty": "Your certificates will show up here.",
+    "title": "Certificates",
+    "kind": {
+      "participation": "Participation",
+      "volunteer_hours": "Volunteer hours",
+      "project_defense": "Project defence",
+      "hackathon": "Hackathon",
+      "award": "Award"
+    },
+    "first": "Your first certificate!",
+    "open": "Open",
+    "emptyBody": "They're issued automatically when a teacher confirms your participation or project defence.",
+    "status": {
+      "issued": "Valid",
+      "revoked": "Revoked"
+    }
   },
   "verify": {},
-  "notifications": {},
+  "notifications": {
+    "signup_registered": {
+      "body": "You're in: “{title}”, {date}.",
+      "title": "You're in"
+    },
+    "signup_waitlisted": {
+      "body": "You're on the waitlist for “{title}”. Place in line: {n}.",
+      "title": "Waitlist"
+    },
+    "signup_promoted": {
+      "body": "A spot opened up — you're in “{title}”.",
+      "title": "A spot opened up"
+    },
+    "initiative_changed": {
+      "body": "“{title}” changed: {change}.",
+      "title": "An action changed",
+      "start": "new time — {date}",
+      "end": "ends at {time}",
+      "place": "new place — {place}",
+      "link": "a new meeting link",
+      "details": "see the action's page"
+    },
+    "initiative_cancelled": {
+      "body": "“{title}” is cancelled: {reason}.",
+      "title": "Action cancelled"
+    },
+    "certificate_issued": {
+      "body": "{kind, select, volunteer_hours {Your teacher confirmed it: +{hours} h for “{title}”.} other {New certificate: “{title}”.}}",
+      "title": "New certificate"
+    },
+    "initiative_approved": {
+      "body": "Your action “{title}” was approved. Curator: {name}.",
+      "title": "Action approved"
+    },
+    "initiative_returned": {
+      "body": "A teacher returned “{title}”: {reason}.",
+      "title": "Action returned"
+    },
+    "coupon_issued": {
+      "body": "Your buffet coupon is ready. Show the QR to a volunteer.",
+      "title": "Buffet coupon"
+    },
+    "coordinator_granted": {
+      "body": "You're a coordinator of “{title}” until {time}.",
+      "title": "You're a coordinator"
+    },
+    "membership_verified": {
+      "body": "Your school confirmed you study at {school}.",
+      "title": "School confirmed"
+    },
+    "consent_recorded": {
+      "body": "Parental consent is recorded. Turn on visibility for committees?",
+      "title": "Parental consent"
+    },
+    "teacher_verification_requested": {
+      "body": "A new teacher is waiting for approval: {name}.",
+      "title": "New teacher"
+    },
+    "teacher_verified": {
+      "body": "Your account is confirmed. You can create actions and review work.",
+      "title": "Account confirmed"
+    },
+    "teacher_status_changed": {
+      "body": "{status, select, rejected {Your school didn't confirm the account: {reason}} revoked {Access revoked: {reason}} other {Your account status changed.}}",
+      "title": "Account status"
+    },
+    "role_changed": {
+      "body": "{role, select, school_admin {You now have deputy principal rights.} other {Your deputy principal rights were removed.}}",
+      "title": "Rights changed"
+    },
+    "initiative_new": {
+      "body": "New action: “{title}”, {date}.",
+      "title": "New action"
+    },
+    "initiative_proposed": {
+      "title": "New proposal",
+      "body": "A student proposed “{title}”. Review and decide."
+    },
+    "hours_dispute": {
+      "title": "Hours question",
+      "body": "A student reported an hours mistake for “{title}”."
+    },
+    "fallback": {
+      "title": "New notification"
+    },
+    "page": {
+      "title": "Notifications",
+      "all": "All",
+      "unread": "Unread",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlier": "Earlier",
+      "markAll": "Mark all as read"
+    },
+    "empty": "All quiet.",
+    "emptyBody": "Signups, reviews and applications show up here.",
+    "emptyUnread": "All read."
+  },
   "telegram": {},
   "settings": {
     "deletePendingTitle": "Your account will be deleted on {date}.",
