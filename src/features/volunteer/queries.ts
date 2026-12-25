@@ -24,7 +24,7 @@ import type { FeedFilters } from './feed-filters'
 import { applyFeedFilters } from './feed-query'
 import { deriveJoinState, toEventCardViewer, type JoinMine } from './join-state'
 import { organiserLine } from './organiser-line'
-import { findOverlap } from './overlap'
+import { findOverlap, type TimeSlot } from './overlap'
 import type { ActionFormValues, ProposalFormValues } from './schemas'
 import type {
   EventCardInitiative,
@@ -156,11 +156,24 @@ const mineOf = (row: FeedRow): JoinMine =>
   row.my_signup_status && { status: row.my_signup_status, confirmedAt: row.my_confirmed_at }
 
 type Context = { viewer: Viewer; locale: Locale; now: Date }
-const toItem = (row: FeedRow, { viewer, locale, now }: Context): EventCardItem => ({
+const toItem = (row: FeedRow, { viewer, locale, now }: Context, booked: Slot[] = []): EventCardItem => ({
   initiative: toCard(row, locale, now),
   viewer: toEventCardViewer(stateOf(row, mineOf(row), viewer, now)),
   waitlistPosition: row.my_waitlist_position,
+  overlapTitle: findOverlap(slot(row), booked)?.title ?? null,
 })
+
+/** What an action takes of the student's time */
+type Slot = TimeSlot & { title: string }
+const slot = (row: Pick<FeedRow, 'id' | 'title' | 'starts_at' | 'ends_at'>): Slot => ({
+  id: row.id,
+  title: row.title,
+  startsAt: row.starts_at,
+  endsAt: row.ends_at,
+})
+/** The student's registrations, for the question before joining another action at the same time */
+const bookedOf = (mine: FeedRow[], viewer: Viewer, now: Date) =>
+  mine.filter((row) => stateOf(row, mineOf(row), viewer, now) === 'registered').map(slot)
 
 // The feed ---------------------------------------------------------------------------------------------------
 
@@ -186,8 +199,9 @@ export async function getFeed(filters: FeedFilters, viewer: Viewer, locale: Loca
     { key: 'week', from: tomorrow, to: monday },
     { key: 'later', from: monday, to: null },
   ] as const
-  const parts = await Promise.all(
-    spans.map(async ({ key, from, to }) => {
+  const [mine, ...parts] = await Promise.all([
+    viewer.isStudentMember ? mySignups(supabase) : [],
+    ...spans.map(async ({ key, from, to }) => {
       let query = applyFeedFilters(
         supabase.from('initiative_feed').select(FEED, { count: 'exact' }).eq('school_id', ownSchool(viewer)),
         filters,
@@ -203,11 +217,12 @@ export async function getFeed(filters: FeedFilters, viewer: Viewer, locale: Loca
       check('feed', error)
       return { key, rows: data!, count: count ?? 0 }
     }),
-  )
+  ])
+  const booked = bookedOf(mine, viewer, now)
   const groups: FeedGroup[] = []
   let shown = 0
   for (const { key, rows } of parts) {
-    const items = rows.slice(0, filters.n - shown).map((row) => toItem(row, { viewer, locale, now }))
+    const items = rows.slice(0, filters.n - shown).map((row) => toItem(row, { viewer, locale, now }, booked))
     if (items.length > 0) groups.push({ key, items })
     shown += items.length
   }
@@ -429,13 +444,6 @@ export async function getInitiativeDetail(
   ])
   check('initiative extras', certificate.error ?? partners.error)
 
-  const slot = (r: { id: string; title: string; starts_at: string; ends_at: string }) => ({
-    id: r.id,
-    title: r.title,
-    startsAt: r.starts_at,
-    endsAt: r.ends_at,
-  })
-  const booked = taken.filter((r) => stateOf(r, mineOf(r), viewer, now) === 'registered').map(slot)
   return {
     id: row.id,
     title: row.title,
@@ -461,7 +469,7 @@ export async function getInitiativeDetail(
     gradeMax: row.grade_max,
     queue: state === 'waitlist' ? row.waitlist_count + 1 : (feed.data?.my_waitlist_position ?? null),
     canLeave: (state === 'registered' || state === 'waitlisted') && Date.parse(row.starts_at) > now.getTime(),
-    overlap: findOverlap(slot(row), booked)?.title ?? null,
+    overlap: findOverlap(slot(row), bookedOf(taken, viewer, now))?.title ?? null,
     myHoursLabel: state === 'confirmed' ? hoursLabel(signup.data!.hours, locale) : null,
     certificateCode: certificate.data?.code ?? null,
     reason: told?.get(id) ?? null,
@@ -513,7 +521,7 @@ export async function getHomeLists(viewer: Viewer, locale: Locale, now = new Dat
   const days = weekDays(mine, state, locale, now)
   return {
     soon: upcoming.slice(0, 3).map((row) => toItem(row, context)),
-    forYou: suggested.slice(0, 3).map((row) => toItem(row, context)),
+    forYou: suggested.slice(0, 3).map((row) => toItem(row, context, bookedOf(mine, viewer, now))),
     week: { days, today: isoDay(now), count: days.filter((day) => day.state !== 'none').length },
     registered: upcoming
       .filter((row) => state(row) === 'registered')

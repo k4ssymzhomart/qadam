@@ -2,12 +2,13 @@
 import { useTranslations } from 'next-intl'
 import { useCallback, useId, useSyncExternalStore } from 'react'
 import { CelebrationScreen, hasCelebrated, markCelebrated } from '@/components/ui/celebration-screen'
+import { restoreFocus, whatWasPressed, type Pressed } from '@/lib/restore-focus'
 
 export const FIRST_JOIN_KEY = 'qadam:celebrated:first_join'
 
 // The answer to a join also refreshes the page, and the button that asked may leave with its state. So the moment lives
 // here: the first `FirstJoinCelebration` on the page shows it, and the next one takes over when that one goes.
-let waiting: { after: () => void } | null = null
+let waiting: { after: () => void; pressed: Pressed | null } | null = null
 const hosts: string[] = []
 const listeners = new Set<() => void>()
 const emit = () => [...listeners].forEach((listener) => listener())
@@ -16,7 +17,10 @@ function finish() {
   const done = waiting
   waiting = null
   emit()
-  done?.after()
+  if (!done) return
+  done.after()
+  // On /home the joined action has left «Для тебя» with its button. The closed screen keeps the focus for one frame.
+  requestAnimationFrame(() => restoreFocus(done.pressed))
 }
 
 /**
@@ -26,7 +30,7 @@ function finish() {
 export function celebrateFirstJoin(after: () => void): boolean {
   if (hosts.length === 0 || waiting || hasCelebrated(FIRST_JOIN_KEY)) return false
   markCelebrated(FIRST_JOIN_KEY)
-  waiting = { after }
+  waiting = { after, pressed: whatWasPressed() }
   emit()
   return true
 }

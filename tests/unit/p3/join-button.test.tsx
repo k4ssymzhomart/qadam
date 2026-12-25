@@ -98,6 +98,33 @@ describe('JoinButton (F2.2)', () => {
     expect(actions.joinInitiative).toHaveBeenCalledTimes(1)
   })
 
+  it('the second tap of a double tap does not open the card, a later one does', async () => {
+    vi.useFakeTimers()
+    actions.joinInitiative.mockResolvedValue(answer('registered'))
+    renderWithIntl(
+      <article>
+        <a href="#card">Субботник</a>
+        {page()}
+      </article>,
+    )
+    tap(joinButton())
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    expect(fireEvent.click(screen.getByRole('link'))).toBe(false)
+    await act(() => vi.advanceTimersByTimeAsync(500))
+    expect(fireEvent.click(screen.getByRole('link'))).toBe(true)
+  })
+
+  it('«Ты в списке» goes when the registration was cancelled elsewhere on the page', async () => {
+    actions.joinInitiative.mockResolvedValue(answer('registered'))
+    const { rerender } = show()
+    tap(joinButton())
+    expect(await screen.findByText(t.joinedToast)).not.toBeNull()
+    rerender(inIntl(page({ viewer: 'registered' })))
+    expect(screen.getByText(t.joinedToast)).not.toBeNull()
+    rerender(inIntl(page({ viewer: 'none' })))
+    expect(screen.queryByText(t.joinedToast)).toBeNull()
+  })
+
   it('goes back to the button with the error in words when the server refuses', async () => {
     const server = later<ActionResult<JoinResult>>()
     actions.joinInitiative.mockReturnValue(server.promise)

@@ -1,6 +1,6 @@
 'use client'
 import { useTranslations } from 'next-intl'
-import { startTransition, useLayoutEffect, useOptimistic, useRef, useState } from 'react'
+import { startTransition, useEffect, useLayoutEffect, useOptimistic, useRef, useState } from 'react'
 import { ConfirmSheet } from '@/components/ui/confirm-sheet'
 import { useToast } from '@/components/ui/toast'
 import { isFull, JOIN_STATUS, JoinAction, type JoinTarget } from '@/components/volunteer/join-action'
@@ -31,6 +31,14 @@ type Shown = { viewer: EventCardViewer; position: number | null }
 
 const viewerOf = (status: SignupStatus): EventCardViewer =>
   status === 'registered' || status === 'waitlisted' ? status : status === 'attended' ? 'pending' : 'none'
+
+/** On a card the answer may be there before the second tap of a double tap, which then finds the card's link there. */
+function ignoreSecondTap(button: HTMLElement | null) {
+  const card = button?.closest('article')
+  const ignore = (event: Event) => event.preventDefault()
+  card?.addEventListener('click', ignore, true)
+  window.setTimeout(() => card?.removeEventListener('click', ignore, true), 500)
+}
 
 /**
  * One tap and the student is in (F2.2): the pill shows before the server has answered and goes back when it says no.
@@ -71,6 +79,13 @@ export function JoinButton({
     root.current?.querySelector<HTMLElement>(`button, [${JOIN_STATUS}]`)?.focus({ preventScroll: true })
   }, [shown.viewer, pending])
 
+  // «Ты в списке» does not outlive a registration that was cancelled elsewhere on the page
+  const said = useRef(0)
+  const dismiss = toast.dismiss
+  useEffect(() => {
+    if (viewer === 'none') dismiss(said.current)
+  }, [viewer, dismiss])
+
   const leave = (was: SignupStatus) => {
     acted.current = true
     void act(
@@ -89,7 +104,12 @@ export function JoinButton({
   const settle = ({ status, position }: JoinResult) => {
     setAnswer({ viewer: viewerOf(status), position })
     const say = (message: string, tone?: 'success') =>
-      toast.show({ message, tone, action: { label: t('undo'), onClick: () => leave(status) }, duration: 6000 })
+      (said.current = toast.show({
+        message,
+        tone,
+        action: { label: t('undo'), onClick: () => leave(status) },
+        duration: 6000,
+      }))
     if (status === 'waitlisted') {
       if (!full) return void say(t('raceWaitlisted'))
       return void say(position === null ? t('status.waitlisted') : t('waitlistedToast', { n: position }))
@@ -101,6 +121,7 @@ export function JoinButton({
 
   const join = () => {
     acted.current = true
+    ignoreSecondTap(root.current)
     void act(
       async () => {
         const timer = window.setTimeout(

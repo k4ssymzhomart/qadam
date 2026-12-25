@@ -66,6 +66,8 @@ export type EventCardItem = {
   viewer: EventCardViewer
   /** «Место в очереди: {n}» */
   waitlistPosition: number | null
+  /** An action of mine at the same time: joining this one asks first (docs/01 §7.2) */
+  overlapTitle?: string | null
 }
 
 export type JoinResult = { status: SignupStatus; position: number | null }
