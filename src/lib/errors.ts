@@ -2,7 +2,8 @@
 import type { AuthError, PostgrestError } from '@supabase/supabase-js'
 import { DB_ERROR_KEYS } from './error-keys'
 
-export type AppError = { key: string; field?: string }
+/** `values` fill the copy: «Мест не меньше, чем уже записалось: {n}» */
+export type AppError = { key: string; field?: string; values?: Record<string, string> }
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: AppError }
 
 export function dbError(e: Pick<PostgrestError, 'code' | 'message'>): AppError {

@@ -2,6 +2,7 @@
 // are registered here; later phases add theirs, until then such rows show the general title.
 import type { useTranslations } from 'next-intl'
 import type { ArtName } from '@/config/art'
+import { safeNext } from '@/lib/auth/routes'
 
 type Values = Record<string, string | number>
 /** What `getTranslations('notifications')` and `useTranslations('notifications')` return */
@@ -245,4 +246,10 @@ export function renderNotification(
   const entry: Entry = KINDS[kind]
   const values = entry.values({ p: readPayload(payload), t, f: format })
   return { art: entry.art, title: t(entry.title), body: values && t(entry.body, values) }
+}
+
+/** The place a row opens, or null when its link would leave the app: the row then stays text. */
+export function notificationHref(link: string | null): string | null {
+  const href = safeNext(link)
+  return href === '/' ? null : href
 }

@@ -4,19 +4,20 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Art } from '@/components/ui/art'
 import { Avatar } from '@/components/ui/avatar'
-import { IconButton } from '@/components/ui/icon-button'
 import { Mark } from '@/components/ui/logo'
 import { brand } from '@/config/brand'
 import type { ArtName } from '@/config/art'
 import { activeNavKey, NAV, railItems, type NavItem, type NavRole } from '@/config/nav'
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from './language-switcher'
+import { NotificationBell } from './notification-bell'
 
 type RailProps = {
   role: NavRole
   profile: { name: string; preset?: ArtName }
   pathname?: string
   badges?: string[]
+  /** Gallery only: fixes the unread dot */
   bellBadge?: boolean
 }
 
@@ -74,12 +75,7 @@ export function Rail({ role, profile, pathname, badges = [], bellBadge }: RailPr
       <div className="mt-auto flex flex-col items-center gap-2 self-stretch">
         {/* full rail width, so the menu opens beside the rail rather than over its edge */}
         <LanguageSwitcher variant="compact" side="right" align="end" className="self-stretch justify-center" />
-        <IconButton
-          glyph="bell"
-          label={bellBadge ? tUi('notificationsNew') : tUi('notifications')}
-          badge={bellBadge}
-          href="/notifications"
-        />
+        <NotificationBell unread={bellBadge} />
         <Link
           href={profileItem.href}
           aria-current={active === 'profile' ? 'page' : undefined}

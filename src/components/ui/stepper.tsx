@@ -140,7 +140,7 @@ export function Stepper({
             onBlur={handleBlur}
             aria-describedby={[unit ? unitId : null, describedByProp].filter(Boolean).join(' ') || undefined}
             className={cn(
-              'w-14 bg-transparent text-center text-heading text-ink tabular-nums focus:outline-hidden',
+              'h-11 w-14 bg-transparent text-center text-heading text-ink tabular-nums focus:outline-hidden',
               '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
             )}
           />

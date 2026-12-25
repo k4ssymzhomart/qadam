@@ -37,7 +37,8 @@ const FINISHED: readonly EventCardViewer[] = ['pending', 'confirmed', 'cancelled
 
 /**
  * One volunteer action (docs/02 §5.7.1). The title is the card's link, stretched over it; the action on the right is
- * its sibling and lies above it. On the mist desktop pages the card turns white like every card there.
+ * its sibling and lies above it. On the mist desktop pages the card turns white like every card there; on a white one
+ * (`data-surface="white"` around it, /home) it stays mist.
  */
 export function EventCard({ variant = 'feed', ...props }: EventCardProps) {
   if (variant === 'compact') return <CompactCard {...props} />
@@ -71,7 +72,8 @@ function FeedCard({
       interactive
       data-testid="initiative-card"
       data-id={id}
-      className="@container gap-3 lg:bg-white lg:hover:bg-white lg:hover:ring-1 lg:hover:ring-line lg:hover:ring-inset"
+      // isolate: its buttons lie above the link, not above the sticky bars of the page
+      className="@container isolate gap-3 lg:not-in-data-[surface=white]:bg-white lg:not-in-data-[surface=white]:hover:bg-white lg:not-in-data-[surface=white]:hover:ring-1 lg:not-in-data-[surface=white]:hover:ring-line lg:not-in-data-[surface=white]:hover:ring-inset"
     >
       {/* 17rem: a phone of 320 px; two lines would cut plain titles there. 14rem: text at 200 %, the words no longer fit
           beside the picture and nothing is cut. */}
@@ -89,7 +91,11 @@ function FeedCard({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Tag tone="swap" label={t(`format.${format}`)} className="lg:bg-mist lg:text-muted" />
+        <Tag
+          tone="swap"
+          label={t(`format.${format}`)}
+          className="lg:not-in-data-[surface=white]:bg-mist lg:not-in-data-[surface=white]:text-muted"
+        />
         {hoursLabel !== null && <Tag tone="skill" label={t('hours', { n: hoursLabel })} />}
         <PlacesText capacity={capacity} taken={taken} finished={FINISHED.includes(viewer)} />
       </div>

@@ -21,7 +21,7 @@ export function SectionHeader({ title, overline, action, className, ...rest }: S
   return (
     <div className={cn('mt-8 mb-3 flex flex-col gap-1', className)} {...rest}>
       {overline != null && <p className="text-small-strong text-muted">{overline}</p>}
-      <div className="flex items-baseline justify-between gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 id={titleId} className="min-w-0 text-heading">
           {title}
         </h2>

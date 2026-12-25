@@ -384,6 +384,24 @@ describe('the decoder', () => {
     expect(onDecode).toHaveBeenCalledExactlyOnceWith(ARU)
   })
 
+  it('goes on with zxing when the browser’s detector never answers', async () => {
+    native(['qr_code']).mockReturnValue(new Promise(() => {}))
+    inView = [ARU]
+    const { onDecode } = await openRunning()
+    expect(zxing.prepare).not.toHaveBeenCalled()
+    await pass(3200)
+    expect(status()).toBe('scanning')
+    expect(onDecode).toHaveBeenCalledExactlyOnceWith(ARU)
+  })
+
+  it('loads nothing more when the scanner closes before that', async () => {
+    native(['qr_code']).mockReturnValue(new Promise(() => {}))
+    const { unmount } = await openRunning()
+    unmount()
+    await pass(5000)
+    expect(zxing.prepare).not.toHaveBeenCalled()
+  })
+
   it('gives up when zxing cannot work either', async () => {
     zxing.detect.mockRejectedValue(refusal('NotSupportedError'))
     await openRunning()

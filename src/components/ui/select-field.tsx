@@ -25,6 +25,8 @@ type SelectFieldProps = {
   name?: string
   disabled?: boolean
   className?: string
+  /** Of the button, e.g. for a link in `ErrorSummary` */
+  id?: string
   'data-testid'?: string
 }
 
@@ -137,6 +139,7 @@ export function SelectField({
                   onChange={setQuery}
                   resultCount={query ? filtered.length : undefined}
                   placeholder={t('search')}
+                  className="mb-3"
                 />
               )}
               {filtered.length === 0 && <p className="py-2 text-body text-muted">{t('nothingFound')}</p>}

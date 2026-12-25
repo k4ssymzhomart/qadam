@@ -52,6 +52,8 @@ const CHECKING_AFTER_MS = 300
 const SLOW_AFTER_MS = 4000
 /** A request that never answers must not stop the queue at the door. */
 const HOLD_AT_MOST_MS = 8000
+/** The browser's own detector may take a picture and never answer: seen in Chromium on a Mac. */
+const DETECT_AT_MOST_MS = 3000
 
 type Detector = { detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]> }
 type DetectorClass = {
@@ -86,6 +88,19 @@ async function zxingDetector(): Promise<Detector> {
     throw error
   }
   return new zxing.BarcodeDetector({ formats: ['qr_code'] })
+}
+
+/** Silence counts as «no service behind it». */
+async function answered<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const silence = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new DOMException('No answer', 'NotSupportedError')), DETECT_AT_MOST_MS)
+  })
+  try {
+    return await Promise.race([work, silence])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 let detector: Promise<Detector> | null = null
@@ -231,10 +246,11 @@ export function useQrScanner({ onDecode, paused = false, dedupeMs = DEDUPE_MS }:
           }
           if (held.current === 0) {
             try {
-              const codes = await current.detect(target)
+              const codes = await answered(current.detect(target))
               if (stopped) return
               for (const { rawValue } of codes) if (accept(rawValue)) break
             } catch (reason) {
+              if (stopped) return
               // The browser's own detector has no service behind it: go on with zxing. Anything else is one bad frame.
               if (nameOf(reason) === 'NotSupportedError') {
                 if (usingZxing) return fail('failed')

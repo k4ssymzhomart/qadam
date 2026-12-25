@@ -35,6 +35,7 @@ export function IconButton(props: AsButton | AsLink) {
     'disabled:pointer-events-none disabled:opacity-40',
     className,
   )
+  const testId = (rest as { 'data-testid'?: string })['data-testid']
   const body = (
     <>
       <span
@@ -49,6 +50,7 @@ export function IconButton(props: AsButton | AsLink) {
       {badge && (
         <span
           aria-hidden="true"
+          data-testid={testId && `${testId}-dot`}
           className={cn(
             'absolute right-2 top-2 size-2 rounded-full ring-2',
             variant === 'onViolet' ? 'bg-white ring-violet' : 'bg-ink ring-white',

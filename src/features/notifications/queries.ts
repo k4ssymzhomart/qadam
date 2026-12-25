@@ -6,7 +6,7 @@ import { almatyDayStart } from '@/lib/almaty'
 import type { Viewer } from '@/lib/auth/viewer'
 import { formatCardDateTime, formatDate, formatNumber, formatShortDate, formatTime } from '@/lib/dates'
 import { createClient } from '@/lib/supabase/server'
-import { renderNotification, type NotificationFormat } from './kinds'
+import { notificationHref, renderNotification, type NotificationFormat } from './kinds'
 import type { NotificationGroup, NotificationRow } from './types'
 
 const DAY = 86_400_000
@@ -55,7 +55,7 @@ export async function getNotifications(
       ...renderNotification(n.kind, payload, t, format),
       timeLabel: age === 2 ? formatShortDate(at, locale) : formatTime(at, locale),
       unread: n.read_at === null,
-      href: n.link,
+      href: notificationHref(n.link),
     }
     groups[age]!.rows.push(row)
   }

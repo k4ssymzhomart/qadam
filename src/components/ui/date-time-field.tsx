@@ -20,11 +20,12 @@ type RangeProps = {
 }
 export type DateTimeFieldProps = SingleProps | RangeProps
 
-const PAIR = 'grid grid-cols-2 items-start gap-3 max-[359px]:grid-cols-1'
+// In `rem`: with text at 200 % a half of the column shows only the icon of the picker, so the fields stack there too
+const PAIR = 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] items-start gap-3'
 
 /**
  * Native `type="date"` / `type="time"` fields (docs/02 §5.5.6). Values are ISO strings; callers format defaults on the
- * server in Asia/Almaty. A range is two fields side by side (gap 12), stacked below 360 px.
+ * server in Asia/Almaty. A range is two fields side by side (gap 12), stacked where they are too narrow (below 360 px).
  */
 export function DateTimeField(props: DateTimeFieldProps) {
   if (props.start === undefined) return <TextField {...props} size="md" />

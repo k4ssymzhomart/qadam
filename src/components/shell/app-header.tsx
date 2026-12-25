@@ -7,6 +7,7 @@ import { Logo } from '@/components/ui/logo'
 import { StepProgress } from '@/components/ui/step-progress'
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from './language-switcher'
+import { NotificationBell } from './notification-bell'
 
 type AppHeaderProps = {
   variant: 'root' | 'pushed' | 'focused'
@@ -15,15 +16,15 @@ type AppHeaderProps = {
   tone?: 'white' | 'violet'
   /** The page turns mist from 1200 px (§6.6): so does the bar */
   onMist?: boolean
-  /** pushed / focused: an href, `true` for history back, a handler inside a flow, or `false` for no button */
+  /** pushed / focused: an href, `true` for history back (`homeHref` when the visit began here), a handler inside a flow, or `false` for no button */
   back?: string | boolean | (() => void)
-  /** focused: close instead of back */
-  close?: string
+  /** focused: close instead of back; a handler when something typed would be lost */
+  close?: string | (() => void)
   /** pushed: ≤ 2 IconButtons */
   actions?: ReactNode
   /** root: a search IconButton → /search (docs/02 §5.3.1, optional) */
   showSearch?: boolean
-  /** root: the bell shows the unread dot */
+  /** root, gallery only: fixes the unread dot, which otherwise follows the reader's own notifications */
   bellBadge?: boolean
   /** root: a settings IconButton in place of the language pill (Profile, docs/02 §7.14) */
   settings?: { href: string; label: string }
@@ -86,7 +87,11 @@ export function AppHeader({
         glyph={glyph}
         label={label}
         variant={glyphVariant}
-        onClick={() => (href === true ? router.back() : href())}
+        onClick={() => {
+          if (typeof href === 'function') href()
+          else if (window.history.length > 1) router.back()
+          else router.push(homeHref)
+        }}
       />
     ) : href ? (
       <IconButton glyph={glyph} label={label} variant={glyphVariant} href={href} />
@@ -111,13 +116,7 @@ export function AppHeader({
             <Logo size="sm" tone={onViolet ? 'light' : 'dark'} href={homeHref} className="px-1" />
             <div className="ml-auto flex items-center gap-1">
               {showSearch && <IconButton glyph="search" label={t('search')} variant={glyphVariant} href="/search" />}
-              <IconButton
-                glyph="bell"
-                label={bellBadge ? t('notificationsNew') : t('notifications')}
-                badge={bellBadge}
-                variant={glyphVariant}
-                href="/notifications"
-              />
+              <NotificationBell variant={glyphVariant} unread={bellBadge} />
               {settings ? (
                 <IconButton glyph="settings" label={settings.label} variant={glyphVariant} href={settings.href} />
               ) : (

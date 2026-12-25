@@ -25,7 +25,8 @@ export type SegmentedControlProps = Own & Omit<ComponentPropsWithoutRef<'div'>, 
 
 const TRACK = { md: 'min-h-11', sm: 'min-h-9' } as const
 const SEGMENT = {
-  md: 'min-h-9 px-3 py-1 text-label',
+  // the target reaches over the track's padding: 44 px like the track
+  md: "min-h-9 px-3 py-1 text-label before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']",
   sm: cn('min-h-7 px-2.5 py-0.5 text-small-strong', HIT_AREA),
 } as const
 // `rem` grows with the reader's text size: at 200 % the words no longer fit side by side, so the segments stack

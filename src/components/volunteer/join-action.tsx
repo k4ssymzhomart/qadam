@@ -75,7 +75,9 @@ export function JoinAction({
   const card = size === 'sm'
   const { title, gradeMin, gradeMax } = initiative
   // A white button on a mist card would vanish on the white card of the desktop pages
-  const quiet = card ? 'z-10 lg:bg-mist lg:hover:bg-line lg:active:bg-line' : ''
+  const quiet = card
+    ? 'z-10 lg:not-in-data-[surface=white]:bg-mist lg:not-in-data-[surface=white]:hover:bg-line lg:not-in-data-[surface=white]:active:bg-line'
+    : ''
   const words = (text: string, testId?: string) => (
     <span className="rounded-badge text-small text-muted" data-testid={testId} {...statusFocus}>
       {text}
