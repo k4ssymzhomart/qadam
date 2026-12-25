@@ -1,13 +1,12 @@
 'use client'
-import { useTranslations } from 'next-intl'
-import { StatusScreen } from '@/components/ui/status-screen'
+import type { ComponentProps } from 'react'
+import { RouteError } from '@/components/shell/route-error'
 
-// Render errors below the root layout (P1 §6.6): «Что-то пошло не так.» with a retry.
-export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  const t = useTranslations('common')
+// Render errors below the root layout that no error.tsx inside a shell caught (P1 §6.6).
+export default function ErrorPage(props: ComponentProps<typeof RouteError>) {
   return (
     <main id="main">
-      <StatusScreen kind="error" action={{ onClick: reset, children: t('retry') }} />
+      <RouteError {...props} />
     </main>
   )
 }

@@ -28,7 +28,7 @@ export function useAct() {
         if (done) toast.show({ message: done })
         return
       }
-      const text = message(result.error.key)
+      const text = message(result.error.key, result.error.values)
       if (!onError?.(result.error, text)) toast.show({ message: text, tone: 'error' })
     })
   return [pending, act] as const

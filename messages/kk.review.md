@@ -216,7 +216,6 @@ Kazakh: «Жану·ар·лар». Keep them when you correct a word.
 | `errors.join_code_invalid` | Код не подходит. Проверьте буквы и цифры. | Код сәйкес келмейді. Әріптер мен сандарды тексеріңіз. | ⚑ |
 | `errors.grade_out_of_range` | Эта акция для других классов. | Бұл акция басқа сыныптарға арналған. | ⚑ |
 | `errors.too_many_proposals` | У вас уже 2 акции ждут одобрения. Дождитесь решения учителя. | Сізде мақұлдауды күтіп тұрған 2 акция бар. Мұғалімнің шешімін күтіңіз. | ⚑ |
-| `errors.cannot_mark_self` | Себя отметить нельзя — попросите другого организатора. | Өзіңізді белгілей алмайсыз — басқа ұйымдастырушыдан сұраңыз. | ⚑ |
 | `errors.initiative_not_finished` | Подтвердить список можно после окончания акции. | Тізімді акция аяқталғаннан кейін растауға болады. | ⚑ |
 | `errors.already_reported` | Сообщение об ошибке уже отправлено куратору. | Қате туралы хабар жетекшіге жіберіліп қойған. | ⚑ |
 | `errors.adult_on_site_required` | Отметьте «Взрослый будет на месте» — акция проходит вне школы. | «Орында ересек адам болады» деп белгілеңіз — акция мектептен тыс өтеді. | ⚑ |
@@ -770,3 +769,414 @@ fix pass:
 | `teacher.reapplyLimit` | Сегодня заявку больше отправить нельзя. Попробуйте завтра. | Бүгін өтінімді қайта жіберуге болмайды. Ертең қайталап көріңіз. | ⚑ |
 | `admin.schools.fieldsToCheck` | Проверьте поля: {n} | Өрістерді тексеріңіз: {n} |  |
 | `onboarding.setPassword` | Пароль нужно задать заново — после анкеты: «{settings}» → «{change}». | Құпиясөзді қайта орнату керек — сауалнамадан кейін: «{settings}» → «{change}». | ⚑ |
+| `volunteer.feed.search` | Найти акцию | Акция іздеу |  |
+| `volunteer.thisWeek` | Эта неделя | Осы апта |  |
+| `volunteer.format.offline` | Офлайн | Офлайн |  |
+| `volunteer.format.online` | Онлайн | Онлайн |  |
+| `volunteer.format.hybrid` | Гибрид | Аралас |  |
+| `volunteer.hasPlaces` | Есть места | Орын бар |  |
+| `volunteer.filters` | Фильтры | Сүзгілер |  |
+| `volunteer.resetFilters` | Сбросить фильтры | Сүзгілерді тазалау |  |
+| `volunteer.join` | Записаться | Жазылу |  |
+| `volunteer.joinedToast` | Ты в списке. Напомним за день. | Сен тізімдесің. Бір күн бұрын еске саламыз. |  |
+| `volunteer.waitlist` | В лист ожидания | Күту тізіміне |  |
+| `volunteer.waitPosition` | Место в очереди: {n} | Кезектегі орның: {n} |  |
+| `volunteer.leaveWaitlist` | Выйти из очереди | Кезектен шығу |  |
+| `volunteer.cancel` | Отменить запись | Жазылудан бас тарту |  |
+| `volunteer.cancelConfirm` | Точно отменить? Место отдадим следующему в очереди. | Шынымен бас тартасың ба? Орынды кезектегі келесі адамға береміз. |  |
+| `volunteer.stay` | Остаться | Қалу |  |
+| `volunteer.placesLeft` | {n, plural, one {Осталось # место} few {Осталось # места} many {Осталось # мест} other {Осталось # места}} | {n} орын қалды |  |
+| `volunteer.full` | Мест нет | Орын жоқ |  |
+| `volunteer.hours` | +{n} ч | +{n} сағ |  |
+| `volunteer.confirmed` | Подтверждено | Расталды |  |
+| `volunteer.past` | Акция прошла | Акция өтті |  |
+| `volunteer.cancelled` | Акция отменена | Акцияның күші жойылды | ⚑ |
+| `volunteer.gradeLimit` | Для {from}–{to} классов | {from}–{to} сыныптарға |  |
+| `volunteer.verifyToJoin` | Подтверди школу, чтобы записаться | Жазылу үшін мектебіңді раста |  |
+| `volunteer.overlap` | В это время у тебя уже есть «{title}». | Бұл уақытта сенде «{title}» бар. |  |
+| `volunteer.joinAnyway` | Всё равно записаться | Бәрібір жазылу |  |
+| `volunteer.feedEnd` | Это всё на сегодня | Бүгінге осы ғана |  |
+| `volunteer.propose` | Предложить акцию | Акция ұсыну |  |
+| `volunteer.sendToTeacher` | Отправить учителю | Мұғалімге жіберу |  |
+| `volunteer.awaitApproval` | Ждёт одобрения учителя | Мұғалімнің мақұлдауын күтуде |  |
+| `volunteer.fixResend` | Исправить и отправить снова | Түзетіп, қайта жіберу |  |
+| `volunteer.segment.all` | Все | Барлығы |  |
+| `volunteer.segment.mine` | Мои | Менікі |  |
+| `volunteer.empty` | Пока нет акций. | Әзірге акция жоқ. |  |
+| `volunteer.emptyMine` | У тебя пока нет записей. | Әзірге жазылуларың жоқ. |  |
+| `volunteer.emptyBody` | Учителя скоро добавят новые. Можно предложить свою. | Мұғалімдер жақында жаңасын қосады. Өзіңнің акцияңды ұсынуға болады. |  |
+| `volunteer.emptyMineBody` | Одно касание — и ты в списке. | Бір рет басасың — тізімдесің. |  |
+| `volunteer.emptyMineAction` | Смотреть акции | Акцияларды көру |  |
+| `volunteer.emptyFiltered` | Ничего не нашли. | Ештеңе табылмады. |  |
+| `volunteer.emptyFilteredBody` | Убери часть фильтров. | Сүзгілердің бір бөлігін алып таста. |  |
+| `volunteer.feed.myProposals` | Мои предложения | Менің ұсыныстарым |  |
+| `volunteer.closed` | Запись закрыта | Жазылу жабылды |  |
+| `volunteer.raceWaitlisted` | Места закончились — ты в листе ожидания. | Орын бітті — сен күту тізіміндесің. |  |
+| `volunteer.organiserSchool` | Организатор: {school} | Ұйымдастырушы: {school} |  |
+| `volunteer.feed.today` | Сегодня | Бүгін |  |
+| `volunteer.feed.later` | Позже | Кейінірек |  |
+| `volunteer.feed.soon` | Скоро | Жақында |  |
+| `volunteer.feed.awaiting` | Ждут подтверждения | Растауды күтуде |  |
+| `volunteer.feed.past` | Прошли | Өтті |  |
+| `volunteer.feed.date` | Дата | Күні |  |
+| `volunteer.feed.thisMonth` | Этот месяц | Осы ай |  |
+| `volunteer.feed.pickDates` | Выбрать даты | Күндерді таңдау |  |
+| `volunteer.feed.spots` | Места | Орындар |  |
+| `volunteer.feed.spotsAny` | Любые | Кез келген |  |
+| `volunteer.feed.spotsFree` | Есть свободные | Бос орын бар |  |
+| `volunteer.feed.spots10` | 10 и больше | 10 және одан көп |  |
+| `volunteer.feed.organiser` | Кто организует | Кім ұйымдастырады |  |
+| `volunteer.feed.teachers` | Учителя | Мұғалімдер |  |
+| `volunteer.feed.school` | Школа | Мектеп |  |
+| `volunteer.feed.students` | Ученики | Оқушылар |  |
+| `volunteer.feed.category` | Категория | Санат |  |
+| `volunteer.feed.reset` | Сбросить | Тазарту |  |
+| `volunteer.feed.show` | Показать {n} | {n} көрсету |  |
+| `volunteer.feed.placesTaken` | {taken} из {capacity, plural, one {# места} few {# мест} many {# мест} other {# мест}} | Орын: {taken}/{capacity} |  |
+| `volunteer.feed.format` | Формат | Формат |  |
+| `volunteer.feed.from` | С даты | Қай күннен |  |
+| `volunteer.feed.to` | По дату | Қай күнге дейін |  |
+| `volunteer.feed.sinceDate` | С {date} | {date} бастап | ⚑ |
+| `volunteer.feed.untilDate` | По {date} | {date} дейін | ⚑ |
+| `volunteer.feed.spots10Chip` | От 10 мест | 10 орыннан бастап |  |
+| `volunteer.feed.quickFilters` | Быстрые фильтры | Жылдам сүзгілер |  |
+| `volunteer.undo` | Отменить | Болдырмау |  |
+| `volunteer.myQr` | Мой QR | Менің QR-кодым |  |
+| `volunteer.joinNamed` | Записаться: {title} | Жазылу: {title} |  |
+| `volunteer.waitlistNamed` | В лист ожидания: {title} | Күту тізіміне: {title} |  |
+| `volunteer.waitlistedToast` | Ты в листе ожидания. Место в очереди: {n}. | Сен күту тізіміндесің. Кезектегі орның: {n}. |  |
+| `volunteer.leftToast` | Запись отменена. | Жазылу тоқтатылды. | ⚑ |
+| `volunteer.leftWaitlistToast` | Ты больше не в очереди. | Сен енді кезекте емессің. |  |
+| `volunteer.proposedByStudent` | Предложил ученик | Оқушы ұсынған |  |
+| `volunteer.noLimit` | Без ограничения мест | Орын саны шектеусіз |  |
+| `volunteer.gradeLimitOne` | Для {grade} класса | {grade}-сыныпқа |  |
+| `volunteer.overlapTitle` | Акции идут в одно время | Акциялар бір уақытта өтеді |  |
+| `volunteer.status.registered` | В списке | Тізімде |  |
+| `volunteer.status.waitlisted` | Лист ожидания | Күту тізімі |  |
+| `volunteer.status.cancelled` | Запись отменена | Жазылу тоқтатылды | ⚑ |
+| `volunteer.status.attended` | Ждёт подтверждения | Растауды күтуде |  |
+| `volunteer.status.confirmed` | Участие подтверждено | Қатысу расталды |  |
+| `volunteer.status.no_show` | Не отмечено | Белгіленбеген |  |
+| `volunteer.initiativeStatus.draft` | Черновик | Нобай | ⚑ |
+| `volunteer.initiativeStatus.pending_approval` | Ждёт одобрения учителя | Мұғалімнің мақұлдауын күтуде |  |
+| `volunteer.initiativeStatus.published` | Открыта запись | Жазылу ашық |  |
+| `volunteer.initiativeStatus.cancelled` | Отменена | Тоқтатылды | ⚑ |
+| `volunteer.initiativeStatus.completed` | Акция прошла | Акция өтті |  |
+| `volunteer.detail.title` | Акция | Акция |  |
+| `volunteer.detail.awaitConfirmBody` | Куратор подтвердит участие — тогда придут часы и грамота. | Жетекші қатысуды растағанда сағаттар мен мадақтама келеді. | ⚑ |
+| `volunteer.detail.freePlaces` | Свободно мест: {n} | Бос орын: {n} |  |
+| `volunteer.detail.about` | О деле | Іс туралы |  |
+| `volunteer.detail.curator` | Куратор: {name} | Жетекші: {name} | ⚑ |
+| `volunteer.detail.addToCalendar` | Добавить в календарь | Күнтізбеге қосу |  |
+| `volunteer.detail.shareLink` | Поделиться ссылкой | Сілтемемен бөлісу |  |
+| `volunteer.detail.cancelTitle` | Отменить запись? | Жазылудан бас тартасың ба? |  |
+| `volunteer.detail.cancelBody` | Место отдадим следующему в очереди. | Орынды кезектегі келесі адамға береміз. |  |
+| `volunteer.detail.linkAfterJoin` | Ссылка появится после записи. | Сілтеме жазылғаннан кейін көрінеді. |  |
+| `volunteer.detail.returned` | Учитель вернул акцию: {reason} | Мұғалім акцияны қайтарды: {reason} |  |
+| `volunteer.detail.waitPositionNext` | Место в очереди будет: {n} | Кезектегі болашақ орның: {n} | ⚑ |
+| `volunteer.detail.confirmedHours` | Участие подтверждено · +{n} ч | Қатысу расталды · +{n} сағ |  |
+| `volunteer.detail.openCertificate` | Открыть грамоту | Мадақтаманы ашу | ⚑ |
+| `volunteer.detail.approvalBody` | Учитель проверит и станет куратором. | Мұғалім тексеріп, жетекші болады. | ⚑ |
+| `volunteer.detail.cancelReason` | Причина: {reason} | Себебі: {reason} |  |
+| `volunteer.detail.cancelRule` | Отменить запись можно до начала акции. | Жазылудан акция басталғанға дейін бас тартуға болады. |  |
+| `volunteer.detail.signedUp` | Записались | Жазылғандар |  |
+| `volunteer.detail.copyAddress` | Скопировать адрес | Мекенжайды көшіру |  |
+| `volunteer.detail.addressCopied` | Адрес скопирован | Мекенжай көшірілді |  |
+| `volunteer.detail.openLink` | Открыть ссылку | Сілтемені ашу |  |
+| `volunteer.detail.deleteDraft` | Удалить черновик | Нобайды жою |  |
+| `volunteer.detail.deleteDraftConfirmTitle` | Удалить черновик? | Нобайды жоясың ба? |  |
+| `volunteer.detail.deleteDraftConfirmBody` | Это нельзя отменить. | Мұны қайтару мүмкін емес. |  |
+| `volunteer.detail.draftDeleted` | Черновик удалён. | Нобай жойылды. |  |
+| `volunteer.form.newTitle` | Новая акция | Жаңа акция |  |
+| `volunteer.form.title` | Название | Атауы |  |
+| `volunteer.form.description` | Описание: что делаем, что взять | Сипаттама: не істейміз, не алу керек |  |
+| `volunteer.form.category` | Категория | Санат |  |
+| `volunteer.form.format` | Формат | Формат |  |
+| `volunteer.form.date` | Дата | Күні |  |
+| `volunteer.form.start` | Начало | Басталуы |  |
+| `volunteer.form.capacity` | Мест | Орын саны |  |
+| `volunteer.form.noLimit` | Без ограничения | Шектеусіз |  |
+| `volunteer.form.waitlist` | Лист ожидания | Күту тізімі |  |
+| `volunteer.form.grades` | Кто может записаться | Кім жазыла алады |  |
+| `volunteer.form.preview` | Так увидят ученики | Оқушылар осылай көреді |  |
+| `volunteer.form.saveDraft` | Сохранить черновик | Нобайды сақтау |  |
+| `volunteer.form.proposalNote` | Учитель школы проверит акцию и станет куратором. | Мектеп мұғалімі акцияны тексеріп, жетекші болады. |  |
+| `volunteer.form.sent` | Акция у учителя на согласовании. | Акция мұғалімнің келісуінде. | ⚑ |
+| `volunteer.form.place` | Где | Қайда |  |
+| `volunteer.form.placeSchool` | В школе | Мектепте |  |
+| `volunteer.form.placeOff` | Вне школы | Мектептен тыс |  |
+| `volunteer.form.onlineUrl` | Ссылка на встречу | Кездесу сілтемесі |  |
+| `volunteer.form.duration` | Длительность, ч | Ұзақтығы, сағ |  |
+| `volunteer.form.errors.location` | Нужно место проведения | Өткізу орны керек |  |
+| `volunteer.form.errors.url` | Ссылка должна начинаться с https:// | Сілтеме https:// деп басталуы керек |  |
+| `volunteer.form.errors.capacity` | Мест не меньше, чем уже записалось: {n} | Орын саны жазылғандардан аз болмауы керек: {n} |  |
+| `volunteer.form.changeNotice` | Участники получат уведомление об изменении. | Қатысушыларға өзгеріс туралы хабарлама барады. |  |
+| `volunteer.form.editTitle` | Изменить акцию | Акцияны өзгерту |  |
+| `volunteer.form.location` | Место проведения | Өткізу орны |  |
+| `volunteer.form.locationHint` | Кабинет или адрес, например: спортзал. | Кабинет не мекенжай, мысалы: спортзал. |  |
+| `volunteer.form.onlineUrlHint` | Ссылку увидят только участники и школа. | Сілтемені тек қатысушылар мен мектеп көреді. |  |
+| `volunteer.form.gradeFrom` | С класса | Қай сыныптан |  |
+| `volunteer.form.gradeTo` | По класс | Қай сыныпқа дейін |  |
+| `volunteer.form.curator` | Куратор | Жетекші | ⚑ |
+| `volunteer.form.curatorAny` | Решит школа | Мектеп шешеді |  |
+| `volunteer.form.sentBody` | Когда придёт ответ, появится уведомление. | Жауап келгенде хабарлама аласың. |  |
+| `volunteer.form.sentAction` | Мои акции | Менің акцияларым |  |
+| `volunteer.form.draftSaved` | Черновик сохранён. | Нобай сақталды. |  |
+| `volunteer.form.draftKept` | Акция сохранена как черновик. | Акция нобай ретінде сақталды. |  |
+| `volunteer.form.save` | Сохранить изменения | Өзгерістерді сақтау |  |
+| `volunteer.form.discardTitle` | Закрыть без сохранения? | Сақтамай жабу керек пе? |  |
+| `volunteer.form.discardBody` | Заполненное не сохранится. | Толтырылғаны сақталмайды. |  |
+| `volunteer.form.discardConfirm` | Закрыть | Жабу |  |
+| `volunteer.form.discardStay` | Продолжить | Жалғастыру |  |
+| `volunteer.form.errors.title` | Название: от 3 до 120 символов | Атауы: 3-тен 120 таңбаға дейін |  |
+| `volunteer.form.errors.description` | Описание: от 10 до 5000 символов | Сипаттама: 10-нан 5000 таңбаға дейін |  |
+| `volunteer.form.errors.category` | Нужна категория | Санат керек |  |
+| `volunteer.form.errors.date` | Нужны дата и время | Күні мен уақыты керек |  |
+| `volunteer.form.errors.duration` | Длительность: от 0,5 до 12 часов | Ұзақтығы: 0,5-тен 12 сағатқа дейін |  |
+| `volunteer.form.errors.capacityRange` | Мест: от 1 до 5000 | Орын саны: 1-ден 5000-ға дейін |  |
+| `volunteer.form.errors.grades` | Последний класс не может быть меньше первого | Соңғы сынып біріншісінен кіші болмауы керек |  |
+| `volunteer.form.errors.coordinators` | Координаторов: не больше 3 | Үйлестірушілер: 3-тен аспауы керек |  |
+| `volunteer.qr.title` | Мой QR участника | Қатысушының QR-коды |  |
+| `volunteer.qr.showOrganizer` | Покажи QR организатору на входе. | QR-кодты кіреберісте ұйымдастырушыға көрсет. |  |
+| `volunteer.qr.brightness` | Сделай экран ярче — QR считается быстрее. | Экранды жарығырақ қыл — QR тезірек оқылады. |  |
+| `volunteer.qr.savedOnPhone` | Сохранено на телефоне | Телефонда сақталған |  |
+| `volunteer.qr.renew` | Обновить код | Кодты жаңарту |  |
+| `volunteer.qr.renewConfirmTitle` | Обновить QR-код? | QR-кодты жаңарту керек пе? |  |
+| `volunteer.qr.renewConfirmBody` | Старый код перестанет работать. | Ескі код жұмыс істемейді. |  |
+| `volunteer.qr.openOnPhone` | Открой эту страницу на телефоне | Бұл бетті телефоннан аш |  |
+| `volunteer.qr.todayEvent` | {title} · сегодня, {time} | {title} · бүгін, {time} |  |
+| `volunteer.qr.alt` | QR-код участника | Қатысушының QR-коды |  |
+| `volunteer.qr.renewed` | Код обновлён. | Код жаңартылды. |  |
+| `volunteer.celebrate.firstJoinTitle` | Первая акция — ты в деле! | Алғашқы акция — сен істесің! | ⚑ |
+| `volunteer.celebrate.firstJoinBody` | В день акции покажи свой QR организатору. | Акция күні QR-кодыңды ұйымдастырушыға көрсет. |  |
+| `volunteer.celebrate.firstJoinAction` | Понятно | Түсінікті |  |
+| `attendance.mark` | Отметить участников | Қатысушыларды белгілеу |  |
+| `attendance.counter` | Отмечено {n} из {total} | {total} ішінен {n} белгіленді |  |
+| `attendance.present` | На месте | Келді |  |
+| `attendance.notOnList` | Нет в списке. Добавить? | Тізімде жоқ. Қосу керек пе? |  |
+| `attendance.codeWrong` | Код не подходит | Код жарамсыз |  |
+| `attendance.already` | Отметка уже есть: {time} | Белгі бар: {time} |  |
+| `attendance.confirmList` | Подтвердить список ({n}) | Тізімді растау ({n}) |  |
+| `attendance.addCapacity` | Добавить место и отметить | Орын қосып, белгілеу | ⚑ |
+| `attendance.issued` | Грамоты выданы: {n} | Берілген мадақтамалар: {n} |  |
+| `attendance.addWalkIn` | Добавить участника | Қатысушы қосу |  |
+| `attendance.notCurator` | Вы не куратор этой акции. Список участников видят куратор и завуч. | Сіз бұл акцияның жетекшісі емессіз. Қатысушылар тізімін жетекші мен оқу ісінің меңгерушісі көреді. | ⚑ |
+| `attendance.markedToast` | {name} — на месте | {name} — келді |  |
+| `attendance.alreadyConfirmed` | Участие уже подтверждено | Қатысу расталған |  |
+| `attendance.full` | Мест нет — попроси куратора добавить место. | Орын жоқ — жетекшіден орын қосуды сұра. |  |
+| `attendance.scanHint` | Наведи камеру на QR участника | Камераны қатысушының QR-ына бағытта |  |
+| `attendance.cameraBody` | Камера нужна только для считывания QR участников. Видео не сохраняется и никуда не отправляется. | Камера тек қатысушылардың QR-ын оқу үшін керек. Бейне сақталмайды және ешқайда жіберілмейді. |  |
+| `attendance.noCamera` | Камера не найдена. Отметь участников по списку. | Камера табылмады. Қатысушыларды тізім бойынша белгіле. |  |
+| `attendance.capped` | У {n, plural, one {# участника} few {# участников} many {# участников} other {# участников}} часы ограничены: не больше 8 ч в день. | {n} қатысушының сағаты шектелді: күніне 8 сағаттан артық емес. |  |
+| `attendance.hoursChanged` | Часы изменены: {n} | Сағаты өзгертілгендер: {n} |  |
+| `attendance.markAllConfirm` | Отметить всех записавшихся? | Жазылғандардың барлығын белгілейсіз бе? |  |
+| `attendance.hoursSheet.hours` | Часы | Сағат |  |
+| `attendance.hoursSheet.reason` | Причина | Себебі |  |
+| `attendance.hoursSheet.save` | Сохранить | Сақтау |  |
+| `attendance.hoursSheet.reasonHint` | От 3 до 300 символов. | 3-тен 300 таңбаға дейін. |  |
+| `attendance.hoursSheet.adjustNote` | Грамота не изменится: на ней останутся прежние часы. | Мадақтама өзгермейді: онда бұрынғы сағаттар қалады. | ⚑ |
+| `attendance.empty` | Пока никто не записался. | Әзірге ешкім жазылған жоқ. |  |
+| `attendance.emptyBody` | Поделитесь ссылкой с классом. | Сілтемені сыныппен бөлісіңіз. |  |
+| `attendance.copyLink` | Скопировать ссылку | Сілтемені көшіру |  |
+| `attendance.add` | Добавить | Қосу |  |
+| `attendance.addCapacityBody` | Мест станет на одно больше, и ученик получит отметку. | Орын саны біреуге артады, оқушыға белгі қойылады. |  |
+| `attendance.markAllBody` | Отметку можно убрать до подтверждения списка. | Тізім расталғанға дейін белгіні алуға болады. |  |
+| `attendance.markAllDone` | Отмечено: {n} | Белгіленді: {n} |  |
+| `attendance.markAllFailed` | Не получилось отметить: {n} | Белгіленбей қалғаны: {n} |  |
+| `attendance.lastResults` | Последние отметки | Соңғы белгілер |  |
+| `attendance.board.signedUp` | Записались {n} · Отмечено {m} | Жазылғандар: {n} · Белгіленгендер: {m} |  |
+| `attendance.board.list` | Список | Тізім |  |
+| `attendance.board.queue` | Очередь | Кезек |  |
+| `attendance.board.scanner` | Сканер | Сканер |  |
+| `attendance.board.done` | Готово | Дайын |  |
+| `attendance.board.search` | Найти ученика | Оқушыны табу |  |
+| `attendance.board.addWalkIn` | Добавить без записи | Жазылмағанын қосу |  |
+| `attendance.board.markAll` | Отметить всех | Барлығын белгілеу |  |
+| `attendance.board.mark` | Отметить | Белгілеу |  |
+| `attendance.board.marked` | Отмечено | Белгіленді |  |
+| `attendance.board.unmark` | Убрать отметку | Белгіні алу |  |
+| `attendance.board.changeHours` | Изменить часы | Сағатты өзгерту |  |
+| `attendance.board.confirmSubmit` | Подтвердить и выдать грамоты | Растап, мадақтамаларды беру |  |
+| `attendance.board.confirmed` | Список подтверждён · выдано грамот: {n} | Тізім расталды · берілген мадақтамалар: {n} |  |
+| `attendance.board.scanOnPhone` | Сканирование — с телефона. | Сканерлеу — телефоннан. |  |
+| `attendance.board.confirmTitle` | Подтвердить список? | Тізімді растайсыз ба? |  |
+| `attendance.board.queueNote` | Если место освободится больше чем за 2 часа до начала, его займёт первый в очереди. Позже очередь не двигается. | Орын басталуға 2 сағаттан көп уақыт қалғанда босаса, оны кезектегі бірінші адам алады. Одан кейін кезек жылжымайды. | ⚑ |
+| `attendance.board.queueEmpty` | Очередь пуста. | Кезек бос. |  |
+| `attendance.board.addBody` | Для тех, кто пришёл без записи. Отметка появится сразу. | Жазылмай келгендерге арналған. Белгі бірден қойылады. |  |
+| `attendance.board.student` | Ученик | Оқушы |  |
+| `attendance.board.chooseStudent` | Выбрать ученика | Оқушыны таңдау |  |
+| `attendance.board.dispute` | Сообщение об ошибке: {message} | Қате туралы хабар: {message} |  |
+| `scan.paused` | Нет сети — сканер на паузе | Желі жоқ — сканер кідіртілді |  |
+| `scan.coordOnly` | Сканер только для координаторов | Сканер тек үйлестірушілерге арналған |  |
+| `scan.nothingToday` | Сегодня нет акций для отметки. | Бүгін белгілейтін акция жоқ. |  |
+| `scan.pausedBody` | Включи интернет — сканер продолжит сам. | Интернетті қос — сканер өзі жалғасады. |  |
+| `scan.title` | Сканер | Сканер |  |
+| `scan.pick` | Выбери акцию | Акцияны таңда |  |
+| `scan.coordOnlyBody` | Попроси организатора акции выдать тебе статус координатора, затем обнови страницу. | Акция ұйымдастырушысынан үйлестіруші мәртебесін сұра, содан кейін бетті жаңарт. |  |
+| `scan.camera.title` | Разреши доступ к камере | Камераға рұқсат бер |  |
+| `scan.camera.allow` | Разрешить | Рұқсат беру |  |
+| `scan.camera.denied` | Нет доступа к камере | Камераға рұқсат жоқ |  |
+| `scan.camera.retry` | Попробовать снова | Қайталап көру |  |
+| `scan.camera.iphone` | iPhone: aA в адресной строке → Настройки веб-сайта → Камера → Разрешить. Потом нажми «Попробовать снова». | iPhone: мекенжай жолындағы aA → Веб-сайт параметрлері → Камера → Рұқсат ету. Содан кейін «Қайталап көру» батырмасын бас. |  |
+| `scan.camera.android` | Android: значок слева от адреса → Разрешения → Камера → Разрешить. | Android: мекенжайдың сол жағындағы белгі → Рұқсаттар → Камера → Рұқсат ету. |  |
+| `scan.camera.busy` | Камера занята другим приложением. Закрой его и попробуй снова. | Камераны басқа қолданба пайдаланып тұр. Оны жауып, қайталап көр. |  |
+| `scan.camera.checking` | Проверяем… | Тексеріліп жатыр… |  |
+| `scan.camera.slow` | Сервер отвечает медленно… | Сервер баяу жауап беріп жатыр… |  |
+| `scan.camera.torch` | Фонарик | Шам |  |
+| `scan.camera.safariTip` | На iPhone сканируй в Safari: там камера не спрашивает разрешение каждый раз. | iPhone-да Safari арқылы сканерле: онда камера рұқсатты әр жолы сұрамайды. |  |
+| `scan.camera.starting` | Включаем камеру… | Камера қосылып жатыр… |  |
+| `scan.camera.view` | Изображение с камеры | Камера көрінісі |  |
+| `notifications.signup_registered.body` | Ты в списке: «{title}», {date}. | Сен тізімдесің: «{title}», {date}. |  |
+| `notifications.signup_waitlisted.body` | Ты в листе ожидания «{title}». Место в очереди: {n}. | Сен «{title}» күту тізіміндесің. Кезектегі орның: {n}. |  |
+| `notifications.signup_promoted.body` | Место освободилось — ты в списке «{title}». | Орын босады — сен «{title}» тізіміндесің. |  |
+| `notifications.initiative_changed.body` | «{title}» перенесли: {change}. | «{title}» өзгерді: {change}. |  |
+| `notifications.initiative_cancelled.body` | «{title}» отменили: {reason}. | «{title}» болмайды: {reason}. | ⚑ |
+| `notifications.certificate_issued.body` | {kind, select, volunteer_hours {Учитель подтвердил участие: +{hours} ч за «{title}».} other {Новая грамота: «{title}».}} | {kind, select, volunteer_hours {Мұғалім қатысуыңды растады: «{title}» үшін +{hours} сағ.} other {Жаңа мадақтама: «{title}».}} | ⚑ |
+| `notifications.initiative_approved.body` | Твою акцию «{title}» одобрили. Куратор: {name}. | «{title}» акцияң мақұлданды. Жетекші: {name}. |  |
+| `notifications.initiative_returned.body` | Учитель вернул «{title}»: {reason}. | Мұғалім «{title}» қайтарды: {reason}. |  |
+| `notifications.coupon_issued.body` | Купон в буфет готов. Покажи QR волонтёру. | Буфетке купон дайын. QR-ды волонтерге көрсет. |  |
+| `notifications.coordinator_granted.body` | Ты координатор «{title}» до {time}. | Сен {time} дейін «{title}» үйлестірушісісің. |  |
+| `notifications.consent_recorded.body` | Согласие родителей отмечено. Включить показ для комиссий? | Ата-ана келісімі белгіленді. Комиссияларға көрсетуді қосасың ба? |  |
+| `notifications.teacher_verification_requested.body` | Новый учитель ждёт подтверждения: {name}. | Жаңа мұғалім растауды күтуде: {name}. |  |
+| `notifications.teacher_verified.body` | Аккаунт подтверждён. Можно создавать акции и проверять работы. | Аккаунт расталды. Акция құрып, жұмыстарды тексеруге болады. |  |
+| `notifications.teacher_status_changed.body` | {status, select, rejected {Школа не подтвердила аккаунт: {reason}} revoked {Доступ отозван: {reason}} other {Статус аккаунта изменён.}} | {status, select, rejected {Мектеп аккаунтты растамады: {reason}} revoked {Рұқсат қайтарып алынды: {reason}} other {Аккаунт мәртебесі өзгерді.}} | ⚑ |
+| `notifications.role_changed.body` | {role, select, school_admin {Вам открыты права завуча.} other {Права завуча сняты.}} | {role, select, school_admin {Сізге директор орынбасарының құқықтары берілді.} other {Директор орынбасарының құқықтары алынды.}} | ⚑ |
+| `notifications.signup_waitlisted.title` | Лист ожидания | Күту тізімі |  |
+| `notifications.initiative_cancelled.title` | Акция отменена | Акция тоқтатылды | ⚑ |
+| `notifications.initiative_approved.title` | Акцию одобрили | Акция мақұлданды |  |
+| `notifications.initiative_returned.title` | Акцию вернули | Акция қайтарылды |  |
+| `notifications.initiative_new.body` | Новая акция: «{title}», {date}. | Жаңа акция: «{title}», {date}. |  |
+| `notifications.initiative_proposed.title` | Новое предложение | Жаңа ұсыныс |  |
+| `notifications.initiative_proposed.body` | Ученик предложил «{title}». Проверьте и решите. | Оқушы «{title}» ұсынды. Тексеріп, шешім қабылдаңыз. |  |
+| `notifications.hours_dispute.title` | Вопрос по часам | Сағат туралы сұрақ |  |
+| `notifications.hours_dispute.body` | Ученик сообщил об ошибке в часах за «{title}». | Оқушы «{title}» үшін сағаттағы қате туралы хабарлады. |  |
+| `notifications.teacher_status_changed.title` | Статус аккаунта | Аккаунт мәртебесі | ⚑ |
+| `notifications.role_changed.title` | Права изменены | Құқықтар өзгерді | ⚑ |
+| `notifications.membership_verified.title` | Школа подтверждена | Мектеп расталды | ⚑ |
+| `notifications.consent_recorded.title` | Согласие родителей | Ата-ана келісімі | ⚑ |
+| `notifications.teacher_verification_requested.title` | Новый учитель | Жаңа мұғалім | ⚑ |
+| `notifications.fallback.title` | Новое уведомление | Жаңа хабарлама |  |
+| `notifications.initiative_new.title` | Новая акция | Жаңа акция |  |
+| `notifications.signup_registered.title` | Ты в списке | Сен тізімдесің |  |
+| `notifications.signup_promoted.title` | Освободилось место | Орын босады |  |
+| `notifications.certificate_issued.title` | Новая грамота | Жаңа мадақтама | ⚑ |
+| `notifications.coupon_issued.title` | Купон в буфет | Буфетке купон |  |
+| `notifications.teacher_verified.title` | Аккаунт подтверждён | Аккаунт расталды |  |
+| `notifications.coordinator_granted.title` | Ты координатор | Сен үйлестірушісің |  |
+| `notifications.initiative_changed.title` | Акция изменилась | Акция өзгерді |  |
+| `notifications.initiative_changed.start` | новое время — {date} | жаңа уақыты — {date} |  |
+| `notifications.initiative_changed.end` | окончание — {time} | аяқталуы — {time} |  |
+| `notifications.initiative_changed.place` | новое место — {place} | жаңа орны — {place} |  |
+| `notifications.initiative_changed.link` | новая ссылка на встречу | кездесудің жаңа сілтемесі |  |
+| `notifications.initiative_changed.details` | подробности на странице акции | толығырақ акция бетінде |  |
+| `notifications.page.title` | Уведомления | Хабарламалар |  |
+| `notifications.page.all` | Все | Барлығы |  |
+| `notifications.page.unread` | Непрочитанные | Оқылмағандар |  |
+| `notifications.page.today` | Сегодня | Бүгін |  |
+| `notifications.page.yesterday` | Вчера | Кеше |  |
+| `notifications.page.earlier` | Раньше | Ертерек |  |
+| `notifications.page.markAll` | Отметить все прочитанными | Барлығын оқылды деп белгілеу |  |
+| `notifications.empty` | Пока тихо. | Әзірге тыныштық. |  |
+| `notifications.emptyBody` | Здесь появятся записи, проверки и заявки. | Жазылулар, тексерулер мен өтінімдер осында шығады. |  |
+| `notifications.emptyUnread` | Всё прочитано. | Барлығы оқылды. |  |
+| `home.cta.qr` | Мой QR на событие | Іс-шараға арналған QR-кодым |  |
+| `home.cta.draft` | Продолжить черновик | Қараламаны жалғастыру | ⚑ |
+| `home.soon` | Скоро | Жақында |  |
+| `home.hours.pending` | Ждёт подтверждения: {hours} ч | Растауды күтуде: {hours} сағ |  |
+| `home.hours.reportError` | Сообщить об ошибке | Қате туралы хабарлау |  |
+| `home.pill.soonTitle` | Скоро: {title} | Жақында: {title} |  |
+| `home.pill.nextTitle` | Что дальше? | Әрі қарай не істейміз? | ⚑ |
+| `home.week` | На этой неделе: {n} | Осы аптада: {n} |  |
+| `home.hours.schoolYear` | За учебный год | Оқу жылында |  |
+| `home.hours.lifetime` | Всего: {hours} ч | Барлығы: {hours} сағ |  |
+| `home.hours.disputeTitle` | Что не так с часами? | Сағатта не дұрыс емес? |  |
+| `home.hours.disputeBody` | Куратор получит сообщение. | Жетекшіге хабарлама барады. |  |
+| `home.hours.send` | Отправить | Жіберу |  |
+| `home.hours.sent` | Сообщение отправлено | Хабарлама жіберілді |  |
+| `home.hours.disputeLabel` | Сообщение | Хабарлама |  |
+| `home.hours.disputeHint` | От 3 до 300 символов. | 3-тен 300 таңбаға дейін. |  |
+| `home.certificatesCount` | Грамоты · {n} | Мадақтамалар · {n} | ⚑ |
+| `ui.actionsFor` | Действия: {name} | Әрекеттер: {name} |  |
+| `certificates.title` | Грамоты | Мадақтамалар | ⚑ |
+| `certificates.kind.participation` | Участие | Қатысу |  |
+| `certificates.kind.volunteer_hours` | Волонтёрские часы | Волонтерлік сағаттар |  |
+| `certificates.kind.project_defense` | Защита проекта | Жоба қорғау |  |
+| `certificates.kind.hackathon` | Хакатон | Хакатон |  |
+| `certificates.kind.award` | Награда | Марапат |  |
+| `certificates.first` | Твоя первая грамота! | Алғашқы мадақтамаң! | ⚑ |
+| `certificates.open` | Открыть | Ашу |  |
+| `certificates.emptyBody` | Их выдают автоматически, когда учитель подтвердит участие или защиту проекта. | Мұғалім қатысуды не жоба қорғауды растағанда, олар автоматты түрде беріледі. |  |
+| `certificates.status.issued` | Действителен | Жарамды |  |
+| `certificates.status.revoked` | Отозван | Кері қайтарылды | ⚑ |
+| `teacher.initiatives.create` | Создать акцию | Акция құру |  |
+| `teacher.initiatives.publish` | Опубликовать | Жариялау |  |
+| `teacher.initiatives.repeat` | Повторить | Қайталау |  |
+| `teacher.initiatives.adultOnSite` | Взрослый будет на месте | Орында ересек адам болады |  |
+| `teacher.initiatives.organiserSchool` | Организатор: школа | Ұйымдастырушы: мектеп |  |
+| `teacher.initiatives.approve` | Одобрить | Мақұлдау |  |
+| `teacher.initiatives.returnWithComment` | Вернуть с комментарием | Пікірмен қайтару |  |
+| `teacher.initiatives.grantCoordinator` | Назначить координатора | Үйлестірушіні тағайындау |  |
+| `teacher.initiatives.sections.mine` | Мои акции | Менің акцияларым |  |
+| `teacher.initiatives.sections.pending` | Ждут одобрения | Мақұлдауды күтуде |  |
+| `teacher.initiatives.sections.past` | Прошедшие | Өткендер |  |
+| `teacher.initiatives.approveTitle` | Одобрить акцию? | Акцияны мақұлдайсыз ба? |  |
+| `teacher.initiatives.approveBody` | Вы станете куратором и подтвердите участников после акции. | Сіз жетекші боласыз және акциядан кейін қатысушыларды растайсыз. |  |
+| `teacher.initiatives.grantToggle` | Дать организатору статус координатора | Ұйымдастырушыға үйлестіруші мәртебесін беру | ⚑ |
+| `teacher.initiatives.reasons.adult` | Нужен взрослый на месте | Орында ересек адам керек |  |
+| `teacher.initiatives.reasons.place` | Небезопасное место | Қауіпті орын |  |
+| `teacher.initiatives.reasons.details` | Мало деталей | Мәлімет аз |  |
+| `teacher.initiatives.reasons.lessons` | Пересекается с уроками | Сабақпен сәйкес келеді | ⚑ |
+| `teacher.initiatives.ownComment` | Свой комментарий | Өз пікіріңіз |  |
+| `teacher.initiatives.decided` | Уже решено другим учителем. | Басқа мұғалім шешім қабылдап қойған. |  |
+| `teacher.initiatives.cancelTitle` | Отменить акцию? | Акцияны тоқтатасыз ба? |  |
+| `teacher.initiatives.cancelBody` | Записи отменятся, участники получат уведомление с причиной. | Жазылулар тоқтатылады, қатысушыларға себебі көрсетілген хабарлама барады. |  |
+| `teacher.initiatives.reason` | Причина | Себебі |  |
+| `teacher.initiatives.cancelConfirm` | Отменить акцию | Акцияны тоқтату |  |
+| `teacher.initiatives.edit` | Изменить | Өзгерту |  |
+| `teacher.initiatives.coordinatorBody` | Координатор отмечает участников этой акции до {date}. | Үйлестіруші осы акцияның қатысушыларын {date} дейін белгілейді. |  |
+| `teacher.initiatives.revoke` | Отозвать | Қайтарып алу |  |
+| `teacher.initiatives.empty` | Вы ещё не создали акций. | Сіз әлі акция құрған жоқсыз. |  |
+| `teacher.initiatives.emptyBody` | Акция появится в ленте учеников сразу после публикации. | Акция жарияланған соң бірден оқушылар лентасына шығады. |  |
+| `teacher.initiatives.hackathons` | Хакатоны | Хакатондар |  |
+| `teacher.initiatives.confirmList` | Подтвердить список | Тізімді растау |  |
+| `teacher.initiatives.signedUp` | Записались: {n} | Жазылғандар: {n} |  |
+| `teacher.initiatives.pendingEmpty` | Новых предложений нет. | Жаңа ұсыныстар жоқ. |  |
+| `teacher.initiatives.published` | Акция опубликована. | Акция жарияланды. |  |
+| `teacher.initiatives.approved` | Акция опубликована. Вы куратор. | Акция жарияланды. Сіз жетекшісіз. | ⚑ |
+| `teacher.initiatives.returnTitle` | Вернуть предложение? | Ұсынысты қайтарасыз ба? |  |
+| `teacher.initiatives.returnBody` | Ученик увидит комментарий и сможет отправить акцию снова. | Оқушы пікірді көреді және акцияны қайта жібере алады. |  |
+| `teacher.initiatives.returnedToast` | Предложение вернулось ученику. | Ұсыныс оқушыға қайтарылды. |  |
+| `teacher.initiatives.form.hours` | Часов за участие | Қатысу сағаттары |  |
+| `teacher.initiatives.form.visibility` | Где видно | Қайда көрінеді |  |
+| `teacher.initiatives.form.visibilitySchool` | Школа | Мектеп |  |
+| `teacher.initiatives.form.visibilityPublic` | Школа и витрина | Мектеп және көрме |  |
+| `teacher.initiatives.form.coordinators` | Координаторы | Үйлестірушілер |  |
+| `teacher.initiatives.form.partner` | Партнёр | Серіктес |  |
+| `teacher.initiatives.form.coordinatorsHint` | До 3 учеников. Они отмечают участников до конца следующего дня. | 3 оқушыға дейін. Олар қатысушыларды келесі күннің соңына дейін белгілейді. |  |
+| `teacher.initiatives.form.addCoordinator` | Добавить координатора | Үйлестіруші қосу |  |
+| `teacher.initiatives.form.removeCoordinator` | Убрать: {name} | Алып тастау: {name} |  |
+| `teacher.initiatives.form.noPartner` | Без партнёра | Серіктессіз |  |
+| `attendance.board.confirmBody` | {n, plural, =0 {} one {# участник получит по {h} ч и грамоту.} few {# участника получат по {h} ч и грамоту.} many {# участников получат по {h} ч и грамоту.} other {# участников получат по {h} ч и грамоту.}}{m, plural, =0 {} one { # не отмечен — ему ничего не начислится.} few { # не отмечены — им ничего не начислится.} many { # не отмечены — им ничего не начислится.} other { # не отмечены — им ничего не начислится.}} | {n, plural, =0 {} other {# қатысушы {h} сағаттан және мадақтама алады.}}{m, plural, =0 {} one { # адам белгіленбеген — оған ештеңе есептелмейді.} other { # адам белгіленбеген — оларға ештеңе есептелмейді.}} |  |
+| `attendance.board.confirmBodyNoHours` | {n, plural, =0 {} one {# участник получит грамоту.} few {# участника получат грамоту.} many {# участников получат грамоту.} other {# участников получат грамоту.}}{m, plural, =0 {} one { # не отмечен — ему ничего не начислится.} few { # не отмечены — им ничего не начислится.} many { # не отмечены — им ничего не начислится.} other { # не отмечены — им ничего не начислится.}} | {n, plural, =0 {} other {# қатысушы мадақтама алады.}}{m, plural, =0 {} one { # адам белгіленбеген — оған ештеңе есептелмейді.} other { # адам белгіленбеген — оларға ештеңе есептелмейді.}} |  |
+| `attendance.alreadyMarked` | {name} — уже отмечено | {name} — белгіленген |  |
+| `attendance.unmarked` | Отметка убрана | Белгі алынды |  |
+| `teacher.initiatives.deleteTitle` | Удалить черновик? | Нобайды жоясыз ба? |  |
+| `home.forYou` | Для тебя | Саған |  |
+| `scan.camera.unsupported` | Этот браузер не даёт доступ к камере. Открой страницу в Safari или Chrome. | Бұл браузер камераға рұқсат бермейді. Бетті Safari немесе Chrome-да аш. | ⚑ |
+| `scan.camera.failed` | Сканер не загрузился. Проверь интернет и попробуй снова. | Сканер жүктелмеді. Интернетті тексеріп, қайталап көр. | ⚑ |
+| `notifications.membership_verified.body` | Школа подтвердила, что ты в ней учишься: {school}. | Мектеп растады: сен {school} оқушысысың. |  |
+| `volunteer.detail.leaveQueueTitle` | Выйти из очереди? | Кезектен шығасың ба? | ⚑ |
+| `volunteer.detail.leaveQueueBody` | Если передумаешь, встанешь в конец очереди. | Ойыңды өзгертсең, кезектің соңына тұрасың. | ⚑ |
+| `home.hours.untitled` | Волонтёрская акция | Волонтерлік акция |  |
+| `volunteer.form.errors.future` | Дата и время должны быть в будущем | Күні мен уақыты болашақта болуы керек |  |
+| `teacher.initiatives.coordinatorsFailed` | Не назначены координаторы: {n}. Назначьте их на странице акции. | Тағайындалмаған үйлестірушілер: {n}. Оларды акция бетінде тағайындаңыз. | ⚑ |
+| `teacher.initiatives.draftNoCoordinators` | Черновик сохранён. Координаторов выберите при публикации. | Нобай сақталды. Үйлестірушілерді жариялаған кезде таңдаңыз. | ⚑ |
+| `teacher.initiatives.grantFailed` | Статус координатора не выдан. Назначьте координатора на странице акции. | Үйлестіруші мәртебесі берілмеді. Үйлестірушіні акция бетінде тағайындаңыз. | ⚑ |
+| `volunteer.form.gradeAny` | Любой | Кез келген |  |
+| `errors.cannot_mark_self` | Себя отметить нельзя — попроси другого организатора. | Өзіңді белгілей алмайсың — басқа ұйымдастырушыдан сұра. | ⚑ |
+| `attendance.board.chooseMissing` | Ученик не выбран. | Оқушы таңдалмаған. | ⚑ |
+| `teacher.initiatives.changed` | Акцию изменили — проверьте ещё раз. | Акция өзгертілді — қайта қарап шығыңыз. | ⚑ |
+| `teacher.initiatives.startPassed` | Дата акции уже прошла. Измените её или верните акцию ученику. | Акцияның күні өтіп кетті. Күнін өзгертіңіз немесе акцияны оқушыға қайтарыңыз. | ⚑ |
+| `teacher.initiatives.withStudent` | Это черновик ученика. Акция появится в «Ждут одобрения», когда ученик её отправит. | Бұл — оқушының нобайы. Оқушы акцияны жібергенде, ол «Мақұлдауды күтуде» бөлімінде пайда болады. | ⚑ |
+| `teacher.initiatives.toProposals` | К предложениям | Ұсыныстарға өту | ⚑ |
+| `volunteer.proposedBy` | Предложил ученик · куратор {name} | Оқушы ұсынған · жетекші {name} | ⚑ |

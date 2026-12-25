@@ -4,7 +4,7 @@
 import { inter } from './fonts'
 import './globals.css'
 
-export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <html lang="ru" className={inter.variable}>
       <body>
@@ -18,7 +18,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           </h1>
           <button
             type="button"
-            onClick={reset}
+            onClick={retry}
             data-variant="ink"
             className="inline-flex min-h-14 items-center justify-center rounded-pill bg-ink px-6 text-body-strong text-white hover:bg-ink-hover"
           >

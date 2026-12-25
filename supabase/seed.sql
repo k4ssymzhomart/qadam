@@ -141,13 +141,47 @@ insert into public.initiative_signups (initiative_id, user_id, status, registere
   ('20000000-0000-4000-a000-000000000003', '10000000-0000-4000-a000-000000000005', 'registered', now() - interval '6 days'),
   ('20000000-0000-4000-a000-000000000003', '10000000-0000-4000-a000-000000000007', 'registered', now() - interval '6 days'),
   ('20000000-0000-4000-a000-000000000003', '10000000-0000-4000-a000-000000000017', 'registered', now() - interval '6 days');
-select pg_temp.act_as('10000000-0000-4000-a000-000000000003');
+select pg_temp.act_as('10000000-0000-4000-a000-000000000002');   -- Δ3: zavuch created and approved I3, so only a curator marks and confirms
 select public.mark_attendance('20000000-0000-4000-a000-000000000003', '10000000-0000-4000-a000-000000000005');
 select public.mark_attendance('20000000-0000-4000-a000-000000000003', '10000000-0000-4000-a000-000000000007');
 select public.mark_attendance('20000000-0000-4000-a000-000000000003', '10000000-0000-4000-a000-000000000017', p_present => false);
 select public.confirm_attendance('20000000-0000-4000-a000-000000000003',
   array[(select id from public.initiative_signups where initiative_id = '20000000-0000-4000-a000-000000000003'
          and user_id = '10000000-0000-4000-a000-000000000005')]);   -- dana stays "attended, not confirmed"
+
+-- P3 (Δ3) demo data: categories, interests as category keys, an initiative happening now (I6) and one that ended
+-- yesterday with marks but no confirmation (I7), and fixed participant tokens so e2e tests can inject scans.
+update public.initiatives set category = 'ecology'
+where id in ('20000000-0000-4000-a000-000000000001', '20000000-0000-4000-a000-000000000003', '20000000-0000-4000-a000-000000000004');
+update public.initiatives set category = 'education'
+where id in ('20000000-0000-4000-a000-000000000002', '20000000-0000-4000-a000-000000000005');
+update public.profiles set interests = array['ecology', 'science'] where id = '10000000-0000-4000-a000-000000000005';
+insert into public.initiatives (id, school_id, created_by, title, summary, description, format, status, visibility, starts_at, ends_at,
+                                location, capacity, hours_awarded, category, tags, approved_by, approved_at) values
+  ('20000000-0000-4000-a000-000000000006', '00000000-0000-4000-a000-000000000001', '10000000-0000-4000-a000-000000000003',
+   'Помощь в школьной библиотеке', 'Расставляем новые книги по полкам', 'Разбираем коробки с книгами и подписываем полки. Возьми хорошее настроение.',
+   'offline', 'published', 'school', now() - interval '30 minutes', now() + interval '2 hours', 'Школьная библиотека, 2 этаж',
+   10, 2, 'education', array['книги'], '10000000-0000-4000-a000-000000000003', now() - interval '2 days'),
+  ('20000000-0000-4000-a000-000000000007', '00000000-0000-4000-a000-000000000001', '10000000-0000-4000-a000-000000000003',
+   'Уборка школьного двора', 'Осенний субботник у школы', 'Собираем листья и мусор. Перчатки и мешки дадим.',
+   'offline', 'published', 'school', now() - interval '1 day 3 hours', now() - interval '1 day', 'Школьный двор',
+   15, 3, 'ecology', array['экология'], '10000000-0000-4000-a000-000000000003', now() - interval '5 days');
+insert into public.initiative_signups (initiative_id, user_id, status, registered_at) values
+  ('20000000-0000-4000-a000-000000000006', '10000000-0000-4000-a000-000000000005', 'registered', now() - interval '1 day'),
+  ('20000000-0000-4000-a000-000000000006', '10000000-0000-4000-a000-000000000015', 'registered', now() - interval '1 day'),
+  ('20000000-0000-4000-a000-000000000006', '10000000-0000-4000-a000-000000000016', 'registered', now() - interval '1 day'),
+  ('20000000-0000-4000-a000-000000000007', '10000000-0000-4000-a000-000000000005', 'registered', now() - interval '3 days'),
+  ('20000000-0000-4000-a000-000000000007', '10000000-0000-4000-a000-000000000015', 'registered', now() - interval '3 days'),
+  ('20000000-0000-4000-a000-000000000007', '10000000-0000-4000-a000-000000000018', 'registered', now() - interval '3 days');
+insert into private.participant_tokens (user_id, token) values
+  ('10000000-0000-4000-a000-000000000005', 'seedAruParticipant0001'),
+  ('10000000-0000-4000-a000-000000000015', 'seedS1xParticipant0001'),
+  ('10000000-0000-4000-a000-000000000016', 'seedS2xParticipant0001'),
+  ('10000000-0000-4000-a000-000000000018', 'seedS4xParticipant0001'),
+  ('10000000-0000-4000-a000-000000000006', 'seedTimParticipant0001');
+select pg_temp.act_as('10000000-0000-4000-a000-000000000003');   -- the curator marks I7; s4 stays registered (no-show at confirmation)
+select public.mark_attendance('20000000-0000-4000-a000-000000000007', '10000000-0000-4000-a000-000000000005');
+select public.mark_attendance('20000000-0000-4000-a000-000000000007', '10000000-0000-4000-a000-000000000015');
 
 -- Teams and hackathon -------------------------------------------------------------------------------
 insert into public.hackathons (id, school_id, partner_id, created_by, title, summary, status, visibility, registration_opens_at,

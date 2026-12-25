@@ -43,6 +43,11 @@ describe('Ring', () => {
     renderWithIntl(<Ring value={28} max={30} label="Места" />)
     expect(screen.getByRole('img', { name: 'Места: 28 из 30' })).toBeTruthy()
   })
+
+  it('grows its drawing with the box, which follows the text size', () => {
+    renderWithIntl(<Ring value={1} max={3} label="Места" />)
+    expect(screen.getByRole('img').querySelector('svg')!.classList.contains('size-full')).toBe(true)
+  })
 })
 
 describe('ProgressBar', () => {

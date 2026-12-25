@@ -18,6 +18,8 @@ type SplitLayoutProps = {
   /** extra content inside the panel's quiet zone (e.g. P5's counter line) */
   panelFooter?: ReactNode
   children: ReactNode
+  /** the picture is not known yet: the circle of `HeroBlock` */
+  loading?: boolean
   className?: string
 }
 
@@ -31,6 +33,7 @@ export function SplitLayout({
   hero,
   panelFooter,
   children,
+  loading = false,
   className,
 }: SplitLayoutProps) {
   assertArtOnViolet(art, 420)
@@ -50,7 +53,11 @@ export function SplitLayout({
         <RepsPattern scale="lg" quiet={panelFooter ? 'bottom' : 'none'} />
         {supports?.[0] && <Art name={supports[0]} size={96} className="absolute left-10 top-[90px]" />}
         {supports?.[1] && <Art name={supports[1]} size={96} className="absolute left-[340px] top-[150px]" />}
-        <Art name={art} size={420} priority />
+        {loading ? (
+          <div aria-hidden="true" className="size-64 rounded-full bg-violet-tint motion-safe:animate-pulse-soft" />
+        ) : (
+          <Art name={art} size={420} priority />
+        )}
         {panelFooter && <div className="absolute inset-x-0 bottom-0 px-12 pb-12">{panelFooter}</div>}
       </div>
       <div className="flex flex-1 justify-center">

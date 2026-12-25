@@ -8,12 +8,16 @@ import {
   createInvite,
   createStudent,
   createTeacher,
+  dropWaiting,
   newEmail,
   SCHOOL_CODE,
   seeded,
   surname,
+  waiting,
 } from './fixtures/users'
 import { BASE_URL, hydrated, pick } from './helpers'
+
+test.afterEach(dropWaiting)
 
 // What the manual walkthrough (P2 §9.4) found and nothing else covered: each test replays the steps of one finding.
 const ZAVUCH = account('zavuch@binom.test')
@@ -177,6 +181,7 @@ test('a profile saved in another tab goes on to the optional questions', async (
     p_privacy_version: '2026-12',
   })
   expect(error).toBeNull()
+  waiting.push(user.id)
   await page.getByTestId('onb-next').click()
   await expect(page.getByTestId('onb-step-4')).toBeVisible()
 })

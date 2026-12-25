@@ -477,14 +477,14 @@ isOneToOne: false
                   ]
                 },"initiative_signups": {
                   Row: {
-                    "attendance_marked_by": string | null,"attendance_method": string | null,"attended_at": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"hours": number | null,"id": string,"initiative_id": string,"registered_at": string,"status": Database["public"]['Enums']["signup_status"],"status_changed_at": string,"updated_at": string,"user_id": string
+                    "attendance_marked_by": string | null,"attendance_method": string | null,"attended_at": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"dispute_message": string | null,"disputed_at": string | null,"hours": number | null,"id": string,"initiative_id": string,"registered_at": string,"status": Database["public"]['Enums']["signup_status"],"status_changed_at": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attendance_marked_by"?: string | null,"attendance_method"?: string | null,"attended_at"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"hours"?: number | null,"id"?: string,"initiative_id": string,"registered_at"?: string,"status": Database["public"]['Enums']["signup_status"],"status_changed_at"?: string,"updated_at"?: string,"user_id": string
+                    "attendance_marked_by"?: string | null,"attendance_method"?: string | null,"attended_at"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"dispute_message"?: string | null,"disputed_at"?: string | null,"hours"?: number | null,"id"?: string,"initiative_id": string,"registered_at"?: string,"status": Database["public"]['Enums']["signup_status"],"status_changed_at"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "attendance_marked_by"?: string | null,"attendance_method"?: string | null,"attended_at"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"hours"?: number | null,"id"?: string,"initiative_id"?: string,"registered_at"?: string,"status"?: Database["public"]['Enums']["signup_status"],"status_changed_at"?: string,"updated_at"?: string,"user_id"?: string
+                    "attendance_marked_by"?: string | null,"attendance_method"?: string | null,"attended_at"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"dispute_message"?: string | null,"disputed_at"?: string | null,"hours"?: number | null,"id"?: string,"initiative_id"?: string,"registered_at"?: string,"status"?: Database["public"]['Enums']["signup_status"],"status_changed_at"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -521,14 +521,14 @@ isOneToOne: false
                   ]
                 },"initiatives": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"capacity": number | null,"cover_path": string | null,"created_at": string,"created_by": string | null,"description": string | null,"ends_at": string,"format": Database["public"]['Enums']["initiative_format"],"hours_awarded": number,"id": string,"location": string | null,"online_url": string | null,"organizer_label": string | null,"partner_ids": (string)[],"proposed_by_student": boolean,"registered_count": number,"school_id": string,"search_tsv": unknown,"signup_deadline": string | null,"starts_at": string,"status": Database["public"]['Enums']["initiative_status"],"summary": string | null,"tags": (string)[],"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"],"waitlist_count": number,"waitlist_enabled": boolean
+                    "adult_on_site": boolean,"approved_at": string | null,"approved_by": string | null,"capacity": number | null,"category": string,"cover_path": string | null,"created_at": string,"created_by": string | null,"curator_label": string | null,"description": string | null,"ends_at": string,"format": Database["public"]['Enums']["initiative_format"],"grade_max": number | null,"grade_min": number | null,"hours_awarded": number,"id": string,"location": string | null,"off_campus": boolean,"online_url": string | null,"organized_by_school": boolean,"organizer_label": string | null,"partner_ids": (string)[],"preferred_curator_id": string | null,"proposed_by_student": boolean,"registered_count": number,"school_id": string,"search_tsv": unknown,"signup_deadline": string | null,"starts_at": string,"status": Database["public"]['Enums']["initiative_status"],"summary": string | null,"tags": (string)[],"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility"],"waitlist_count": number,"waitlist_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"capacity"?: number | null,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at": string,"format"?: Database["public"]['Enums']["initiative_format"],"hours_awarded"?: number,"id"?: string,"location"?: string | null,"online_url"?: string | null,"organizer_label"?: string | null,"partner_ids"?: (string)[],"proposed_by_student"?: boolean,"registered_count"?: number,"school_id": string,"search_tsv"?: never,"signup_deadline"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["initiative_status"],"summary"?: string | null,"tags"?: (string)[],"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"],"waitlist_count"?: number,"waitlist_enabled"?: boolean
+                    "adult_on_site"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"capacity"?: number | null,"category"?: string,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"curator_label"?: string | null,"description"?: string | null,"ends_at": string,"format"?: Database["public"]['Enums']["initiative_format"],"grade_max"?: number | null,"grade_min"?: number | null,"hours_awarded"?: number,"id"?: string,"location"?: string | null,"off_campus"?: boolean,"online_url"?: string | null,"organized_by_school"?: boolean,"organizer_label"?: string | null,"partner_ids"?: (string)[],"preferred_curator_id"?: string | null,"proposed_by_student"?: boolean,"registered_count"?: number,"school_id": string,"search_tsv"?: never,"signup_deadline"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["initiative_status"],"summary"?: string | null,"tags"?: (string)[],"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"],"waitlist_count"?: number,"waitlist_enabled"?: boolean
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"capacity"?: number | null,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string,"format"?: Database["public"]['Enums']["initiative_format"],"hours_awarded"?: number,"id"?: string,"location"?: string | null,"online_url"?: string | null,"organizer_label"?: string | null,"partner_ids"?: (string)[],"proposed_by_student"?: boolean,"registered_count"?: number,"school_id"?: string,"search_tsv"?: never,"signup_deadline"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["initiative_status"],"summary"?: string | null,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"],"waitlist_count"?: number,"waitlist_enabled"?: boolean
+                    "adult_on_site"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"capacity"?: number | null,"category"?: string,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"curator_label"?: string | null,"description"?: string | null,"ends_at"?: string,"format"?: Database["public"]['Enums']["initiative_format"],"grade_max"?: number | null,"grade_min"?: number | null,"hours_awarded"?: number,"id"?: string,"location"?: string | null,"off_campus"?: boolean,"online_url"?: string | null,"organized_by_school"?: boolean,"organizer_label"?: string | null,"partner_ids"?: (string)[],"preferred_curator_id"?: string | null,"proposed_by_student"?: boolean,"registered_count"?: number,"school_id"?: string,"search_tsv"?: never,"signup_deadline"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["initiative_status"],"summary"?: string | null,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"],"waitlist_count"?: number,"waitlist_enabled"?: boolean
                   }
                   Relationships: [
                     {
@@ -540,6 +540,12 @@ isOneToOne: false
     },{
       foreignKeyName: "initiatives_created_by_fkey"
       columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "initiatives_preferred_curator_id_fkey"
+      columns: ["preferred_curator_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -1036,7 +1042,7 @@ isOneToOne: false
                   ]
                 },"initiative_feed": {
                   Row: {
-                    "capacity": number | null,"cover_path": string | null,"ends_at": string,"format": Database["public"]['Enums']["initiative_format"],"hours_awarded": number,"id": string,"is_full": boolean | null,"location": string | null,"my_signup_status": Database["public"]['Enums']["signup_status"] | null,"organizer_label": string | null,"proposed_by_student": boolean,"registered_count": number,"school_id": string,"signup_deadline": string | null,"spots_left": number | null,"starts_at": string,"status": Database["public"]['Enums']["initiative_status"],"summary": string | null,"tags": (string)[],"title": string,"visibility": Database["public"]['Enums']["visibility"],"waitlist_count": number
+                    "adult_on_site": boolean,"capacity": number | null,"category": string,"cover_path": string | null,"curator_label": string | null,"ends_at": string,"format": Database["public"]['Enums']["initiative_format"],"grade_max": number | null,"grade_min": number | null,"hours_awarded": number,"id": string,"is_full": boolean | null,"location": string | null,"matches_interests": boolean | null,"my_confirmed_at": string | null,"my_signup_status": Database["public"]['Enums']["signup_status"] | null,"my_waitlist_position": number | null,"off_campus": boolean,"organized_by_school": boolean,"organizer_label": string | null,"proposed_by_student": boolean,"registered_count": number,"school_id": string,"signup_deadline": string | null,"spots_left": number | null,"starts_at": string,"status": Database["public"]['Enums']["initiative_status"],"summary": string | null,"tags": (string)[],"title": string,"visibility": Database["public"]['Enums']["visibility"],"waitlist_count": number,"waitlist_enabled": boolean
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1077,7 +1083,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "apply_to_team":
+            "adjust_hours":
+{ Args: { "p_hours": number,"p_note": string,"p_signup_id": string }; Returns: undefined
+                           },
+"apply_to_team":
 { Args: { "p_message"?: string,"p_team_id": string,"p_team_role_id"?: string }; Returns: string
                            },
 "campaign_live_stats":
@@ -1131,7 +1140,7 @@ isOneToOne: false
       } },
 "confirm_attendance":
 { Args: { "p_hours"?: number,"p_initiative_id": string,"p_signup_ids"?: (string)[] }; Returns: {
-              "certificate_code": string,"hours": number,"signup_id": string,"user_id": string
+              "capped": boolean,"certificate_code": string,"hours": number,"signup_id": string,"user_id": string
             }[]
                            },
 "consume_telegram_link_token":
@@ -1151,6 +1160,9 @@ isOneToOne: false
 "decide_application":
 { Args: { "p_accept": boolean,"p_application_id": string }; Returns: Database["public"]['Enums']["application_status"]
                            },
+"dispute_hours":
+{ Args: { "p_message": string,"p_signup_id": string }; Returns: undefined
+                           },
 "export_my_data":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1167,6 +1179,9 @@ isOneToOne: false
                            },
 "grant_coordinator":
 { Args: { "p_expires_at"?: string,"p_note"?: string,"p_scope": Database["public"]['Enums']["coordinator_scope"],"p_scope_id": string,"p_user_id": string }; Returns: string
+                           },
+"initiative_link":
+{ Args: { "p_initiative_id": string }; Returns: string
                            },
 "issue_award_certificate":
 { Args: { "p_hackathon_id"?: string,"p_kind"?: Database["public"]['Enums']["certificate_kind"],"p_title": string,"p_user_id": string }; Returns: string
@@ -1262,6 +1277,9 @@ isOneToOne: false
 "set_initiative_status":
 { Args: { "p_hours"?: number,"p_initiative_id": string,"p_reason"?: string,"p_status": Database["public"]['Enums']["initiative_status"] }; Returns: Database["public"]['Enums']["initiative_status"]
                            },
+"set_signup_hours":
+{ Args: { "p_hours": number,"p_reason": string,"p_signup_id": string }; Returns: number
+                           },
 "set_student_grade":
 { Args: { "p_grade": number,"p_user_id": string }; Returns: number
                            },
@@ -1284,7 +1302,7 @@ isOneToOne: false
                            },
 "showcase_initiatives":
 { Args: { "p_format"?: Database["public"]['Enums']["initiative_format"],"p_from"?: string,"p_has_spots"?: boolean,"p_limit"?: number,"p_offset"?: number,"p_query"?: string,"p_school_id"?: string,"p_to"?: string }; Returns: {
-              "capacity": number,"cover_path": string,"ends_at": string,"format": Database["public"]['Enums']["initiative_format"],"id": string,"location": string,"organizer_label": string,"registered_count": number,"school": Json,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["initiative_status"],"summary": string,"tags": (string)[],"title": string
+              "adult_on_site": boolean,"capacity": number,"category": string,"cover_path": string,"curator_label": string,"ends_at": string,"format": Database["public"]['Enums']["initiative_format"],"id": string,"location": string,"organized_by_school": boolean,"organizer_label": string,"registered_count": number,"school": Json,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["initiative_status"],"summary": string,"tags": (string)[],"title": string
             }[]
                            },
 "showcase_work":
@@ -1293,6 +1311,11 @@ isOneToOne: false
 "showcase_works":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_query"?: string,"p_school_id"?: string,"p_subject"?: string,"p_tag"?: string,"p_type"?: Database["public"]['Enums']["work_type"] }; Returns: {
               "author_display": Database["public"]['Enums']["author_display"],"author_label": string,"cover_path": string,"defended": boolean,"id": string,"reviewed_at": string,"school": Json,"subject": string,"summary": string,"tags": (string)[],"title": string,"type": Database["public"]['Enums']["work_type"]
+            }[]
+                           },
+"signup_details":
+{ Args: { "p_initiative_id"?: string }; Returns: {
+              "dispute_message": string,"hours": number,"signup_id": string
             }[]
                            },
 "stats":

@@ -103,6 +103,7 @@ export const CLIENT_EVENTS = [
   'search_performed',
   'notification_opened',
   'share_card_created',
+  'attendance_marked', // `mark_attendance` is a browser call (P3 §5.7)
 ] as const satisfies readonly EventName[]
 export type ClientEventName = (typeof CLIENT_EVENTS)[number]
 export const isClientEvent = (name: string): name is ClientEventName =>

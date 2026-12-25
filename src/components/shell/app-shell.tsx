@@ -4,6 +4,7 @@ import { SkipLink } from '@/components/ui/skip-link'
 import { Toaster, ToastProvider } from '@/components/ui/toast'
 import type { ArtName } from '@/config/art'
 import type { NavRole } from '@/config/nav'
+import { UnreadWatch } from './notification-bell'
 import { Rail } from './rail'
 import { TabBar } from './tab-bar'
 
@@ -18,17 +19,26 @@ type AppShellProps = {
   children: ReactNode
 }
 
-/** Signed-in shell (docs/02 §6.1–§6.4, P1 §6.3): TabBar below 768 px, Rail from 768 px. Pages render their AppHeader. */
+/**
+ * Signed-in shell (docs/02 §6.1–§6.4, P1 §6.3): TabBar below 768 px, Rail from 768 px. Pages render their AppHeader.
+ * A `FocusedPage` inside hides both bars.
+ */
 export function AppShell({ role, profile, pathname, badges, children }: AppShellProps) {
   return (
     <ToastProvider>
       <SkipLink />
       <OfflineBanner />
-      <main id="main" className="min-h-dvh pb-(--tabbar-h) md:pb-0 md:pl-rail">
+      <UnreadWatch />
+      <main
+        id="main"
+        className="peer/main min-h-dvh pb-(--tabbar-h) has-data-focused-page:pb-0 md:pb-0 md:pl-rail md:has-data-focused-page:pl-0"
+      >
         {children}
       </main>
-      <TabBar role={role} pathname={pathname} badges={badges} />
-      <Rail role={role} profile={profile} pathname={pathname} badges={badges} />
+      <div className="peer-has-data-focused-page/main:hidden">
+        <TabBar role={role} pathname={pathname} badges={badges} />
+        <Rail role={role} profile={profile} pathname={pathname} badges={badges} />
+      </div>
       <Toaster placement="tabbar" />
     </ToastProvider>
   )

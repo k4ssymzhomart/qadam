@@ -1,0 +1,255 @@
+// The words and the art of every notification (docs/01 §11.11, docs/02 §4.6). The kinds of P1 to P3 and `coupon.issued`
+// are registered here; later phases add theirs, until then such rows show the general title.
+import type { useTranslations } from 'next-intl'
+import type { ArtName } from '@/config/art'
+import { safeNext } from '@/lib/auth/routes'
+
+type Values = Record<string, string | number>
+/** What `getTranslations('notifications')` and `useTranslations('notifications')` return */
+export type NotificationTranslator = ReturnType<typeof useTranslations<'notifications'>>
+type MessageKey = Parameters<NotificationTranslator>[0]
+/** Formats in the reader's language and Almaty time. Only real dates and numbers get here. */
+export type NotificationFormat = {
+  dateTime: (value: string) => string
+  date: (value: string) => string
+  time: (value: string) => string
+  hours: (value: number) => string
+}
+export type RenderedNotification = { art: ArtName; title: string; body: string | null }
+
+/** Reads a payload without trusting it: a missing or odd value is null. */
+type Payload = {
+  text: (key: string) => string | null
+  /** Ends a sentence of ours, so its own full stop goes */
+  reason: () => string | null
+  instant: (key: string) => string | null
+  number: (key: string) => number | null
+  list: (key: string) => unknown[]
+}
+type Context = { p: Payload; t: NotificationTranslator; f: NotificationFormat }
+type Entry = {
+  art: ArtName
+  title: MessageKey
+  body: MessageKey
+  /** The values of the body, or null when one is missing: then the title stands alone. */
+  values: (context: Context) => Values | null
+}
+
+function readPayload(raw: unknown): Payload {
+  const data = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const text = (key: string) => {
+    const value = data[key]
+    return typeof value === 'string' ? value.trim() || null : null
+  }
+  return {
+    text,
+    reason: () => text('reason')?.replace(/[\s.]+$/, '') || null,
+    instant: (key) => {
+      const value = text(key)
+      return value && /^\d{4}-\d{2}-\d{2}T/.test(value) && !Number.isNaN(Date.parse(value)) ? value : null
+    },
+    number: (key) => {
+      const value = data[key]
+      return typeof value === 'number' && Number.isFinite(value) ? value : null
+    },
+    list: (key) => (Array.isArray(data[key]) ? data[key] : []),
+  }
+}
+
+const none = () => ({})
+const titleOnly = ({ p }: Context) => {
+  const title = p.text('title')
+  return title ? { title } : null
+}
+const titleAndStart = ({ p, f }: Context) => {
+  const title = p.text('title')
+  const start = p.instant('starts_at')
+  return title && start ? { title, date: f.dateTime(start) } : null
+}
+const titleAndReason = ({ p }: Context) => {
+  const title = p.text('title')
+  const reason = p.reason()
+  return title && reason ? { title, reason } : null
+}
+const nameOnly = ({ p }: Context) => {
+  const name = p.text('name')
+  return name ? { name } : null
+}
+
+/** «новое время — сб, 19 дек., 10:00; новое место — Парк», from `payload.changed` (Δ3 trigger). */
+function whatChanged({ p, t, f }: Context): string {
+  const changed = p.list('changed')
+  const start = changed.includes('starts_at') ? p.instant('starts_at') : null
+  // A new start moves the end too, so the end is news only when the start stayed.
+  const end = !changed.includes('starts_at') && changed.includes('ends_at') ? p.instant('ends_at') : null
+  const place = changed.includes('location') ? p.text('location') : null
+  const parts = [
+    start && t('initiative_changed.start', { date: f.dateTime(start) }),
+    end && t('initiative_changed.end', { time: f.time(end) }),
+    place && t('initiative_changed.place', { place }),
+    changed.includes('online_url') && t('initiative_changed.link'),
+  ].filter((part): part is string => Boolean(part))
+  return parts.length > 0 ? parts.join('; ') : t('initiative_changed.details')
+}
+
+// Keys stay literal, so that `pnpm i18n:check` sees them.
+const KINDS = {
+  'signup.registered': {
+    art: 'party',
+    title: 'signup_registered.title',
+    body: 'signup_registered.body',
+    values: titleAndStart,
+  },
+  'signup.waitlisted': {
+    art: 'hourglass',
+    title: 'signup_waitlisted.title',
+    body: 'signup_waitlisted.body',
+    values: ({ p }) => {
+      const title = p.text('title')
+      const n = p.number('position')
+      return title && n && n > 0 ? { title, n } : null
+    },
+  },
+  'signup.promoted': {
+    art: 'hourglass',
+    title: 'signup_promoted.title',
+    body: 'signup_promoted.body',
+    values: titleOnly,
+  },
+  'initiative.new': {
+    art: 'megaphone',
+    title: 'initiative_new.title',
+    body: 'initiative_new.body',
+    values: titleAndStart,
+  },
+  'initiative.changed': {
+    art: 'plan',
+    title: 'initiative_changed.title',
+    body: 'initiative_changed.body',
+    values: (context) => {
+      const title = context.p.text('title')
+      return title ? { title, change: whatChanged(context) } : null
+    },
+  },
+  'initiative.cancelled': {
+    art: 'plan',
+    title: 'initiative_cancelled.title',
+    body: 'initiative_cancelled.body',
+    values: titleAndReason,
+  },
+  'initiative.approved': {
+    art: 'clipboard',
+    title: 'initiative_approved.title',
+    body: 'initiative_approved.body',
+    values: ({ p }) => {
+      const title = p.text('title')
+      const name = p.text('name')
+      return title && name ? { title, name } : null
+    },
+  },
+  'initiative.returned': {
+    art: 'highlighter',
+    title: 'initiative_returned.title',
+    body: 'initiative_returned.body',
+    values: titleAndReason,
+  },
+  'initiative.proposed': {
+    art: 'megaphone',
+    title: 'initiative_proposed.title',
+    body: 'initiative_proposed.body',
+    values: titleOnly,
+  },
+  'hours.dispute': {
+    art: 'stopwatch',
+    title: 'hours_dispute.title',
+    body: 'hours_dispute.body',
+    values: titleOnly,
+  },
+  'certificate.issued': {
+    art: 'rosette',
+    title: 'certificate_issued.title',
+    body: 'certificate_issued.body',
+    values: ({ p, f }) => {
+      const title = p.text('title')
+      if (!title) return null
+      const hours = p.number('hours')
+      const booked = p.text('kind') === 'volunteer_hours' && hours !== null && hours > 0
+      return booked ? { title, kind: 'volunteer_hours', hours: f.hours(hours) } : { title, kind: 'other', hours: '' }
+    },
+  },
+  'coupon.issued': { art: 'gift', title: 'coupon_issued.title', body: 'coupon_issued.body', values: none },
+  'coordinator.granted': {
+    art: 'pegboard',
+    title: 'coordinator_granted.title',
+    body: 'coordinator_granted.body',
+    values: ({ p, f }) => {
+      const title = p.text('title')
+      const until = p.instant('expires_at')
+      return title && until ? { title, time: `${f.date(until)}, ${f.time(until)}` } : null
+    },
+  },
+  'membership.verified': {
+    art: 'gradcap',
+    title: 'membership_verified.title',
+    body: 'membership_verified.body',
+    // The database writes an empty payload: the page adds the school's name in the reader's language.
+    values: ({ p }) => {
+      const school = p.text('school')
+      return school ? { school } : null
+    },
+  },
+  'consent.recorded': { art: 'scales', title: 'consent_recorded.title', body: 'consent_recorded.body', values: none },
+  'teacher.verification_requested': {
+    art: 'nametag',
+    title: 'teacher_verification_requested.title',
+    body: 'teacher_verification_requested.body',
+    values: nameOnly,
+  },
+  'teacher.verified': {
+    art: 'medal-check',
+    title: 'teacher_verified.title',
+    body: 'teacher_verified.body',
+    values: none,
+  },
+  'teacher.status_changed': {
+    art: 'lock',
+    title: 'teacher_status_changed.title',
+    body: 'teacher_status_changed.body',
+    values: ({ p }) => {
+      const status = p.text('status')
+      const reason = p.text('reason')
+      return status && reason ? { status, reason } : { status: 'other', reason: '' }
+    },
+  },
+  'role.changed': {
+    art: 'clipboard',
+    title: 'role_changed.title',
+    body: 'role_changed.body',
+    values: ({ p }) => {
+      const role = p.text('role')
+      return role === 'school_admin' || role === 'teacher' ? { role } : null
+    },
+  },
+} as const satisfies Record<string, Entry>
+
+export type NotificationKind = keyof typeof KINDS
+export const KNOWN_KINDS = Object.keys(KINDS) as NotificationKind[]
+const isKnown = (kind: string): kind is NotificationKind => Object.hasOwn(KINDS, kind)
+
+export function renderNotification(
+  kind: string,
+  payload: unknown,
+  t: NotificationTranslator,
+  format: NotificationFormat,
+): RenderedNotification {
+  if (!isKnown(kind)) return { art: 'envelope', title: t('fallback.title'), body: null }
+  const entry: Entry = KINDS[kind]
+  const values = entry.values({ p: readPayload(payload), t, f: format })
+  return { art: entry.art, title: t(entry.title), body: values && t(entry.body, values) }
+}
+
+/** The place a row opens, or null when its link would leave the app: the row then stays text. */
+export function notificationHref(link: string | null): string | null {
+  const href = safeNext(link)
+  return href === '/' ? null : href
+}

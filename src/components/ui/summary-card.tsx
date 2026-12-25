@@ -13,6 +13,8 @@ type Own = {
   label: string
   /** Confirmed `value` in violet, `pending` as a lilac-2 segment, and a caption such as «Ждёт подтверждения: 3 ч» */
   progress?: { value: number; pending?: number; max: number; caption: string }
+  /** One line in the place of the bar, e.g. how the first hours get here */
+  note?: ReactNode
   stats: [SummaryStat, SummaryStat, SummaryStat]
   /** A `TextLink` */
   action?: ReactNode
@@ -21,7 +23,17 @@ type Own = {
 type SummaryCardProps = Own & Omit<ComponentPropsWithoutRef<'div'>, keyof Own | 'children' | 'title'>
 
 /** Fammy summary card [F1.2] (docs/02 §5.6.2): mist, padding 18, gap 14. Counts confirmed hours only. */
-export function SummaryCard({ value, unit, label, progress, stats, action, className, ...rest }: SummaryCardProps) {
+export function SummaryCard({
+  value,
+  unit,
+  label,
+  progress,
+  note,
+  stats,
+  action,
+  className,
+  ...rest
+}: SummaryCardProps) {
   const headlineId = useId()
   const captionId = useId()
   return (
@@ -46,6 +58,7 @@ export function SummaryCard({ value, unit, label, progress, stats, action, class
           </p>
         </div>
       )}
+      {note != null && <p className="text-small text-muted">{note}</p>}
       {/* Equal columns; a word that needs more room (a Kazakh label at 320 px, 200 % text) moves its column down */}
       <dl className="flex flex-wrap gap-3">
         {stats.map((stat, i) => (

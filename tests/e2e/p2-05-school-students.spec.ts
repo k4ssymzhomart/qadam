@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signIn, signInAs } from './fixtures/sign-in'
-import { account, createStudent, service, surname } from './fixtures/users'
+import { account, createStudent, dropWaiting, service, surname } from './fixtures/users'
 import { hydrated, pick } from './helpers'
+
+test.afterEach(dropWaiting)
 
 // P2-S18, P2-S19 · N5, N9, ROLE5: the deputy head decides about students in /teacher/school.
 const ZAVUCH = account('zavuch@binom.test')

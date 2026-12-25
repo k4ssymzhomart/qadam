@@ -58,7 +58,7 @@ export async function smallTargets(page: Page): Promise<string[]> {
         continue
       if (el.matches('input[type="radio"], input[type="checkbox"]') && el.closest('label')) continue // the label is the target
       if (r.width < 2 && r.height < 2) continue // visually hidden until focused (SkipLink: 1 px, sub-pixel rects)
-      if (r.width >= 44 && r.height >= 44) continue
+      if (Math.min(r.width, r.height) > 43.99) continue // WebKit measures 43.9999 px while a sheet slides in
       const before = getComputedStyle(el, '::before')
       const bw = parseFloat(before.width) || 0
       const bh = parseFloat(before.height) || 0

@@ -1,7 +1,10 @@
 -- Source: docs pack research (data-security), validated on PostgreSQL 17.5 (PGlite) with auth/storage shims.
 -- Must still be verified on real Supabase: supabase db reset && supabase test db && supabase db advisors.
 begin;
-select plan(11);
+select plan(15);
+-- Δ3 item 13: zavuch created and approved I3, so this account is its curator; the plain teacher is not.
+select set_config('t.dana_i3', (select id::text from public.initiative_signups
+  where initiative_id = '20000000-0000-4000-a000-000000000003' and user_id = '10000000-0000-4000-a000-000000000007'), true);
 select tests.authenticate_as('s3');
 select results_eq($$ select status::text from public.join_initiative('20000000-0000-4000-a000-000000000001') $$, array['waitlisted'],
                   'full initiative puts the student on the waitlist');
@@ -25,8 +28,17 @@ select results_eq($$ select result from public.mark_attendance('20000000-0000-40
 select throws_ok($$ select * from public.confirm_attendance('20000000-0000-4000-a000-000000000003') $$, '42501', null,
                  'students cannot confirm participation');
 select tests.authenticate_as('teacher');
+select results_eq($$ select count(*)::int from public.initiative_signups where initiative_id = '20000000-0000-4000-a000-000000000003' $$,
+                  array[0], 'a teacher who is not the curator sees no participants');
+select throws_ok($$ select * from public.confirm_attendance('20000000-0000-4000-a000-000000000003') $$, '42501', null,
+                 'a teacher who is not the curator cannot confirm');
+select throws_ok($$ select * from public.mark_attendance('20000000-0000-4000-a000-000000000003', '10000000-0000-4000-a000-000000000007') $$,
+                 '42501', null, 'a teacher who is not the curator cannot mark');
+select throws_ok($$ select public.set_signup_hours(current_setting('t.dana_i3')::uuid, 1, 'Ушла раньше') $$, '42501', null,
+                 'a teacher who is not the curator cannot change hours');
+select tests.authenticate_as('zavuch');
 select results_eq($$ select count(*)::int from public.confirm_attendance('20000000-0000-4000-a000-000000000003') $$, array[2],
-                  'teacher confirms the remaining attended students');
+                  'the curator confirms the remaining attended students');
 select results_eq($$ select count(*)::int from public.confirm_attendance('20000000-0000-4000-a000-000000000003') $$, array[0],
                   'confirmation is idempotent');
 select tests.authenticate_as('s3');

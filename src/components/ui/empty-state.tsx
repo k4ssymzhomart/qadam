@@ -56,13 +56,14 @@ export function EmptyState({
 
   return (
     <div data-size="screen" className={cn('flex flex-col items-center text-center', className)} {...rest}>
-      <div className="flex flex-1 flex-col items-center justify-center py-8">
+      {/* As wide as the page at most: a longer word (Kazakh, 200 % text) breaks instead of widening the column */}
+      <div className="flex w-full flex-1 flex-col items-center justify-center py-8">
         <div data-surface="violet" className={cn(TILE, 'size-37')}>
           <RepsPattern scale="sm" />
           <Art name={art} size={96} />
         </div>
-        <Heading className="mt-6 max-w-81.5 text-title">{title}</Heading>
-        {body && <p className="mt-3 max-w-81.5 text-body text-muted">{body}</p>}
+        <Heading className="mt-6 w-full max-w-81.5 text-title">{title}</Heading>
+        {body && <p className="mt-3 w-full max-w-81.5 text-body text-muted">{body}</p>}
       </div>
       {action && (
         <div className="w-full pb-6 md:flex md:justify-center md:pb-8">

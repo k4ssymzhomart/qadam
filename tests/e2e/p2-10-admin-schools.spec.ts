@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { signIn, signInAs } from './fixtures/sign-in'
-import { account, createStudent, newEmail, service } from './fixtures/users'
+import { account, createStudent, dropWaiting, newEmail, service } from './fixtures/users'
 import { hydrated } from './helpers'
 
 // P2-S21, P2-S22 · ROLE3, N9: the admin adds a school, gives it a code and confirms an address by hand.
@@ -51,7 +51,7 @@ test('a new school, its code, and a student who joins with it', async ({ page, b
     await expect(theirs.getByTestId('toast')).toContainText('Школа подтверждена')
     await theirs.close()
   } finally {
-    await service.auth.admin.deleteUser(student.id)
+    await dropWaiting() // the school goes only after its student
     await service.from('schools').delete().eq('id', school)
   }
 })

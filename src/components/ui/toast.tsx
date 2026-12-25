@@ -168,7 +168,9 @@ type ToasterProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> & {
 }
 
 const PLACEMENT = {
-  tabbar: 'bottom-[calc(var(--tabbar-h)+0.75rem)] md:left-[calc(var(--spacing-rail)+1.5rem)]',
+  // A focused page takes the tab bar away and may bring an ActionBar, which is taller
+  tabbar:
+    'bottom-[calc(max(var(--tabbar-h),var(--actionbar-h,0px))+0.75rem)] md:left-[calc(var(--spacing-rail)+1.5rem)]',
   // --actionbar-h is the bar's measured height with its safe area (ActionBar): one button or two, one line or more
   actionbar: 'bottom-[calc(var(--actionbar-h,calc(var(--spacing-actionbar)+var(--safe-bottom)))+0.75rem)] md:left-6',
   bottom: 'bottom-[calc(var(--safe-bottom)+0.75rem)] md:left-6',

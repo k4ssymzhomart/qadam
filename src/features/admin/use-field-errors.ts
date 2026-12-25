@@ -23,8 +23,9 @@ export function useFieldErrors<Field extends string>(rules: Partial<Record<Field
     /** `onError` of `useAct`. */
     onError: (error: FormError): boolean => {
       const found: Texts = {}
-      for (const { key, field } of [error, ...(error.more ?? [])])
-        if (field) found[field as Field] = (key === 'errors.invalid_input' && rules[field as Field]) || message(key)
+      for (const { key, field, values } of [error, ...(error.more ?? [])])
+        if (field)
+          found[field as Field] = (key === 'errors.invalid_input' && rules[field as Field]) || message(key, values)
       setErrors(found)
       setRefused(found)
       return error.field !== undefined

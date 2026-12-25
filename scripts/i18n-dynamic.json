@@ -19,6 +19,12 @@
     "admin.byRole.",
     "admin.schools.fields.",
     "admin.invites.fields.",
-    "admin.invites.status."
+    "admin.invites.status.",
+    "volunteer.format.",
+    "volunteer.status.",
+    "volunteer.initiativeStatus.",
+    "certificates.kind.",
+    "certificates.status.",
+    "teacher.initiatives.reasons."
   ]
 }

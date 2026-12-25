@@ -59,20 +59,21 @@ export function ActivityStrip({ days, today, title, href, className, ...rest }: 
       ) : (
         <div className="flex min-h-9 items-center gap-3">{header}</div>
       )}
-      {/* Seven 36 pegs: a 51 pitch across the 342 mobile column, 32 pegs below 360 px (docs/02 §5.6.6, §2.10). */}
-      <ol aria-labelledby={titleId} className="flex justify-between">
+      {/* Seven 36 pegs: a 51 pitch across the 342 mobile column, 32 pegs below 360 px (docs/02 §5.6.6, §2.10).
+          Large text makes them shrink instead of leaving the page. */}
+      <ol aria-labelledby={titleId} className="flex justify-between gap-1">
         {days.map((day) => {
           const isToday = day.date === today
           return (
             <li
               key={day.date}
               aria-current={isToday ? 'date' : undefined}
-              className="flex flex-col items-center gap-1.5"
+              className="flex w-9 min-w-0 flex-col items-center gap-1.5 max-[359px]:w-8"
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  'flex size-9 items-center justify-center rounded-full max-[359px]:size-8',
+                  'flex aspect-square w-full items-center justify-center rounded-full',
                   PEG[day.state],
                   isToday && 'outline-2 outline-offset-2 outline-ink',
                 )}

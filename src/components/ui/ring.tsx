@@ -45,7 +45,7 @@ export function Ring({ value, max, size = 60, label, center, className, ...rest 
           viewBox={`0 0 ${size} ${size}`}
           aria-hidden="true"
           focusable="false"
-          className="absolute inset-0 -rotate-90"
+          className="absolute inset-0 size-full -rotate-90" // the box grows with the text size
         >
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-line" />
           {fraction > 0 && (
