@@ -1,0 +1,818 @@
+// Reads for the volunteering screens (P3 §5.7). RLS decides which rows come back; dates and numbers leave here as text
+// in the reader's language. Nothing here names a student organiser, and `created_by` never leaves the server (N9).
+import 'server-only'
+import type { ActivityDay } from '@/components/ui/activity-strip'
+import type { Category } from '@/config/categories'
+import type { Locale } from '@/i18n/locales'
+import { almatyDayStart, almatyWeekRange } from '@/lib/almaty'
+import type { Viewer } from '@/lib/auth/viewer'
+import {
+  capitalizeFirst,
+  formatCardDateTime,
+  formatDate,
+  formatNumber,
+  formatOverline,
+  formatShortDate,
+  formatTime,
+  formatWeekdayShort,
+  toAlmatyLocal,
+} from '@/lib/dates'
+import { formatGrade } from '@/lib/grade'
+import { createClient } from '@/lib/supabase/server'
+import type { Database } from '@/lib/supabase/types'
+import type { FeedFilters } from './feed-filters'
+import { applyFeedFilters } from './feed-query'
+import { deriveJoinState, toEventCardViewer, type JoinMine } from './join-state'
+import { organiserLine } from './organiser-line'
+import { findOverlap } from './overlap'
+import type { ActionFormValues, ProposalFormValues } from './schemas'
+import type {
+  EventCardInitiative,
+  EventCardItem,
+  InitiativeFormat,
+  InitiativeStatus,
+  JoinState,
+  OrganiserLine,
+  PartnerOption,
+  PersonOption,
+} from './types'
+
+type Client = Awaited<ReturnType<typeof createClient>>
+type FeedView = Database['public']['Views']['initiative_feed']['Row']
+type SchoolName = { name_ru: string; name_kk: string | null; name_en: string | null }
+
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+/** What PostgREST returns at most in one answer (`max_rows`). */
+const LIST = 1000
+
+const check = (scope: string, error: { code: string } | null) => {
+  if (error) throw new Error(`${scope}: ${error.code}`)
+}
+const named = (row: SchoolName, locale: Locale) => row[`name_${locale}`] ?? row.name_ru
+const isoDay = (d: Date) => toAlmatyLocal(d).slice(0, 10)
+/** «10:00–13:00» */
+const timeRange = (row: { starts_at: string; ends_at: string }, locale: Locale) =>
+  `${formatTime(row.starts_at, locale)}–${formatTime(row.ends_at, locale)}`
+
+// Cards ------------------------------------------------------------------------------------------------------
+
+type CardRow = Pick<
+  FeedView,
+  | 'id'
+  | 'title'
+  | 'category'
+  | 'format'
+  | 'starts_at'
+  | 'hours_awarded'
+  | 'capacity'
+  | 'registered_count'
+  | 'waitlist_enabled'
+  | 'grade_min'
+  | 'grade_max'
+  | 'organized_by_school'
+  | 'proposed_by_student'
+  | 'curator_label'
+  | 'organizer_label'
+> & { schools: SchoolName | null }
+type StateRow = Pick<
+  FeedView,
+  | 'school_id'
+  | 'status'
+  | 'starts_at'
+  | 'ends_at'
+  | 'signup_deadline'
+  | 'capacity'
+  | 'registered_count'
+  | 'waitlist_enabled'
+  | 'grade_min'
+  | 'grade_max'
+>
+type FeedRow = CardRow & StateRow & Pick<FeedView, 'my_signup_status' | 'my_confirmed_at' | 'my_waitlist_position'>
+
+const CARD = `id, school_id, title, category, format, status, starts_at, ends_at, signup_deadline, hours_awarded,
+  capacity, registered_count, waitlist_enabled, grade_min, grade_max, organized_by_school, proposed_by_student,
+  curator_label, organizer_label, schools(name_ru, name_kk, name_en)` as const
+const FEED = `${CARD}, my_signup_status, my_confirmed_at, my_waitlist_position` as const
+
+const organiserOf = (row: CardRow, locale: Locale): OrganiserLine =>
+  organiserLine({
+    organizedBySchool: row.organized_by_school,
+    schoolName: row.schools && named(row.schools, locale),
+    proposedByStudent: row.proposed_by_student,
+    curatorLabel: row.curator_label,
+    organizerLabel: row.organizer_label,
+  })
+
+const hoursLabel = (hours: number | null, locale: Locale) => (hours ? formatNumber(hours, locale) : null)
+
+function toCard(row: CardRow, locale: Locale, now: Date): EventCardInitiative {
+  // «19 дек.» · «19 жел.» · "19 Dec"
+  const [day = '', month = ''] = formatShortDate(row.starts_at, locale).split(/\s/)
+  return {
+    id: row.id,
+    href: `/volunteer/${row.id}`,
+    title: row.title,
+    category: row.category as Category, // initiatives_category_ck
+    format: row.format,
+    dateLabel: formatCardDateTime(row.starts_at, locale),
+    day,
+    month,
+    timeLabel: formatTime(row.starts_at, locale),
+    isToday: isoDay(new Date(row.starts_at)) === isoDay(now),
+    hoursLabel: hoursLabel(row.hours_awarded, locale),
+    capacity: row.capacity,
+    taken: row.registered_count,
+    waitlistEnabled: row.waitlist_enabled,
+    organiser: organiserOf(row, locale),
+    gradeMin: row.grade_min,
+    gradeMax: row.grade_max,
+  }
+}
+
+function stateOf(row: StateRow, mine: JoinMine, viewer: Viewer, now: Date, own = false): JoinState {
+  const state = deriveJoinState({
+    initiative: {
+      status: row.status,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+      signupDeadline: row.signup_deadline,
+      capacity: row.capacity,
+      registeredCount: row.registered_count,
+      waitlistEnabled: row.waitlist_enabled,
+      gradeMin: row.grade_min,
+      gradeMax: row.grade_max,
+      own,
+    },
+    mine,
+    viewer: { isMember: viewer.isStudentMember, grade: viewer.grade },
+    now,
+  })
+  // A public action of another school can be read, but only its own students can join.
+  const joinable = ['open', 'waitlist', 'full', 'unconfirmed', 'ineligible'].includes(state)
+  return joinable && row.school_id !== viewer.schoolId ? 'closed' : state
+}
+const mineOf = (row: FeedRow): JoinMine =>
+  row.my_signup_status && { status: row.my_signup_status, confirmedAt: row.my_confirmed_at }
+
+type Context = { viewer: Viewer; locale: Locale; now: Date }
+const toItem = (row: FeedRow, { viewer, locale, now }: Context): EventCardItem => ({
+  initiative: toCard(row, locale, now),
+  viewer: toEventCardViewer(stateOf(row, mineOf(row), viewer, now)),
+  waitlistPosition: row.my_waitlist_position,
+})
+
+// The feed ---------------------------------------------------------------------------------------------------
+
+export type FeedGroup = { key: 'today' | 'week' | 'later'; items: EventCardItem[] }
+export type Feed = {
+  /** Only groups with cards */
+  groups: FeedGroup[]
+  shown: number
+  /** Everything that matches; «Показать ещё» while `shown < total` */
+  total: number
+}
+
+/** Students join actions of their own school only, so the feed holds no others. */
+const ownSchool = (viewer: Viewer) => viewer.schoolId ?? '00000000-0000-0000-0000-000000000000'
+
+/** «Все». Inside each group the student's interests come first (US-VOL-02), so every group is a query of its own. */
+export async function getFeed(filters: FeedFilters, viewer: Viewer, locale: Locale, now = new Date()): Promise<Feed> {
+  const supabase = await createClient()
+  const tomorrow = new Date(almatyDayStart(now).getTime() + DAY)
+  const monday = almatyWeekRange(now).to
+  const spans = [
+    { key: 'today', from: null, to: tomorrow }, // what has started already belongs here as well
+    { key: 'week', from: tomorrow, to: monday },
+    { key: 'later', from: monday, to: null },
+  ] as const
+  const parts = await Promise.all(
+    spans.map(async ({ key, from, to }) => {
+      let query = applyFeedFilters(
+        supabase.from('initiative_feed').select(FEED, { count: 'exact' }).eq('school_id', ownSchool(viewer)),
+        filters,
+        now,
+      )
+      if (from) query = query.gte('starts_at', from.toISOString())
+      if (to) query = query.lt('starts_at', to.toISOString())
+      const { data, count, error } = await query
+        .order('matches_interests', { ascending: false, nullsFirst: false })
+        .order('starts_at')
+        .order('id')
+        .limit(filters.n)
+      check('feed', error)
+      return { key, rows: data!, count: count ?? 0 }
+    }),
+  )
+  const groups: FeedGroup[] = []
+  let shown = 0
+  for (const { key, rows } of parts) {
+    const items = rows.slice(0, filters.n - shown).map((row) => toItem(row, { viewer, locale, now }))
+    if (items.length > 0) groups.push({ key, items })
+    shown += items.length
+  }
+  return { groups, shown, total: parts.reduce((sum, part) => sum + part.count, 0) }
+}
+
+/** «Показать {n}» */
+export async function countFeed(filters: FeedFilters, viewer: Viewer, now = new Date()): Promise<number> {
+  const supabase = await createClient()
+  const { count, error } = await applyFeedFilters(
+    supabase.from('initiative_feed').select('id', { count: 'exact', head: true }).eq('school_id', ownSchool(viewer)),
+    filters,
+    now,
+  )
+  check('feed count', error)
+  return count ?? 0
+}
+
+/** My sign-ups, the latest action first. */
+async function mySignups(supabase: Client): Promise<FeedRow[]> {
+  const { data, error } = await supabase
+    .from('initiative_feed')
+    .select(FEED)
+    .not('my_signup_status', 'is', null)
+    .order('starts_at', { ascending: false })
+    .limit(LIST)
+  check('my signups', error)
+  return data!
+}
+const byStart = (a: { starts_at: string }, b: { starts_at: string }) =>
+  Date.parse(a.starts_at) - Date.parse(b.starts_at)
+
+export type MyInitiatives = {
+  proposals: Proposal[]
+  /** Registered and waitlisted, and what the organiser cancelled before it began */
+  soon: EventCardItem[]
+  awaiting: EventCardItem[]
+  past: EventCardItem[]
+}
+
+/** «Мои» */
+export async function getMine(viewer: Viewer, locale: Locale, now = new Date()): Promise<MyInitiatives> {
+  const supabase = await createClient()
+  const [rows, proposals] = await Promise.all([mySignups(supabase), getMyProposals(viewer, locale, now)])
+  const context = { viewer, locale, now }
+  const pick = (states: JoinState[], more: (row: FeedRow) => boolean = () => true) =>
+    rows.filter((row) => states.includes(stateOf(row, mineOf(row), viewer, now)) && more(row))
+  return {
+    proposals,
+    soon: pick(
+      ['registered', 'waitlisted', 'cancelled'],
+      (row) => row.status !== 'cancelled' || Date.parse(row.starts_at) > now.getTime(),
+    )
+      .sort(byStart)
+      .map((row) => toItem(row, context)),
+    awaiting: pick(['pending']).map((row) => toItem(row, context)),
+    // Without a place in the list there was nothing to take part in.
+    past: pick(['confirmed', 'past'], (row) => !['cancelled', 'waitlisted'].includes(row.my_signup_status!)).map(
+      (row) => toItem(row, context),
+    ),
+  }
+}
+
+// My proposals -----------------------------------------------------------------------------------------------
+
+export type Proposal = {
+  item: EventCardItem
+  status: 'draft' | 'pending_approval'
+  /** Why a teacher returned it; null for a draft that was never sent */
+  returnReason: string | null
+}
+
+type ReasonKind = 'initiative.returned' | 'initiative.cancelled'
+/** The latest reason per action. Reasons live in the reader's own notifications: RLS shows nobody else's. */
+async function reasons(supabase: Client, kind: ReasonKind, ids: string[]): Promise<Map<string, string>> {
+  const found = new Map<string, string>()
+  if (ids.length === 0) return found
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('payload')
+    .eq('kind', kind)
+    .in('payload->>initiative_id', ids)
+    .order('created_at', { ascending: false })
+    .limit(LIST)
+  check('reasons', error)
+  for (const { payload } of data!) {
+    const { initiative_id: id, reason } = (payload ?? {}) as Record<string, unknown>
+    if (typeof id === 'string' && typeof reason === 'string' && !found.has(id)) found.set(id, reason)
+  }
+  return found
+}
+
+/** My drafts and what waits for a teacher, the next one first. */
+export async function getMyProposals(viewer: Viewer, locale: Locale, now = new Date()): Promise<Proposal[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('initiatives')
+    .select(CARD)
+    .eq('created_by', viewer.id)
+    .eq('proposed_by_student', true)
+    .in('status', ['draft', 'pending_approval'])
+    .order('starts_at')
+    .limit(LIST)
+  check('proposals', error)
+  const drafts = data!.filter((row) => row.status === 'draft').map((row) => row.id)
+  const returned = await reasons(supabase, 'initiative.returned', drafts)
+  return data!.map((row) => ({
+    item: {
+      initiative: toCard(row, locale, now),
+      viewer: toEventCardViewer(stateOf(row, null, viewer, now, true)),
+      waitlistPosition: null,
+    },
+    status: row.status as Proposal['status'], // filtered above
+    returnReason: returned.get(row.id) ?? null,
+  }))
+}
+
+/** From my latest `initiative.returned` notification */
+export async function getReturnReason(id: string): Promise<string | null> {
+  return (await reasons(await createClient(), 'initiative.returned', [id])).get(id) ?? null
+}
+
+// One action ------------------------------------------------------------------------------------------------
+
+export type InitiativeDetail = {
+  id: string
+  title: string
+  description: string | null
+  category: Category
+  format: InitiativeFormat
+  status: InitiativeStatus
+  state: JoinState
+  /** «Суббота, 19 декабря» */
+  dateLabel: string
+  /** «10:00–13:00» */
+  timeLabel: string
+  /** For the calendar file */
+  startsAt: string
+  endsAt: string
+  location: string | null
+  /** Only for registered participants and the school (P3-S24) */
+  onlineUrl: string | null
+  hoursLabel: string | null
+  capacity: number | null
+  taken: number
+  waitlistEnabled: boolean
+  organiser: OrganiserLine
+  /** «Куратор: {name}»; null when nobody may be named */
+  curator: string | null
+  partners: string[]
+  gradeMin: number | null
+  gradeMax: number | null
+  /** «Место в очереди: {n}»; before joining a full action, the place this student would get */
+  queue: number | null
+  /** The action has not begun: «Отменить запись» is possible */
+  canLeave: boolean
+  /** My other action at the same time */
+  overlap: string | null
+  /** Booked for me, once confirmed */
+  myHoursLabel: string | null
+  certificateCode: string | null
+  /** Why it was cancelled or returned, when I was told */
+  reason: string | null
+}
+
+/** null when the action does not exist for this viewer. */
+export async function getInitiativeDetail(
+  id: string,
+  viewer: Viewer,
+  locale: Locale,
+  now = new Date(),
+): Promise<InitiativeDetail | null> {
+  const supabase = await createClient()
+  const [base, feed, signup, link] = await Promise.all([
+    supabase
+      .from('initiatives')
+      .select(`${CARD}, description, location, waitlist_count, partner_ids, created_by`)
+      .eq('id', id)
+      .maybeSingle(),
+    supabase.from('initiative_feed').select('my_waitlist_position').eq('id', id).maybeSingle(),
+    supabase
+      .from('initiative_signups')
+      .select('id, status, confirmed_at, hours')
+      .eq('initiative_id', id)
+      .eq('user_id', viewer.id)
+      .maybeSingle(),
+    // The database decides who gets the meeting link: participants, the proposer, staff (P3-S24)
+    supabase.rpc('initiative_link', { p_initiative_id: id }),
+  ])
+  check('initiative', base.error ?? feed.error ?? signup.error ?? link.error)
+  const row = base.data
+  if (!row) return null
+
+  const mine = signup.data && { status: signup.data.status, confirmedAt: signup.data.confirmed_at }
+  const own = row.proposed_by_student && row.created_by === viewer.id
+  const state = stateOf(row, mine, viewer, now, own)
+  const [certificate, partners, taken, told] = await Promise.all([
+    state === 'confirmed'
+      ? supabase
+          .from('certificates')
+          .select('code')
+          .eq('signup_id', signup.data!.id)
+          .eq('recipient_id', viewer.id)
+          .eq('status', 'issued')
+          .maybeSingle()
+      : { data: null, error: null },
+    row.partner_ids.length > 0
+      ? supabase
+          .from('partners')
+          .select('name_ru, name_kk, name_en')
+          .in('id', row.partner_ids)
+          .eq('is_active', true)
+          .order('sort_order')
+      : { data: [], error: null },
+    state === 'open' || state === 'waitlist' ? mySignups(supabase) : [],
+    state === 'cancelled' || state === 'ownDraft'
+      ? reasons(supabase, state === 'cancelled' ? 'initiative.cancelled' : 'initiative.returned', [id])
+      : null,
+  ])
+  check('initiative extras', certificate.error ?? partners.error)
+
+  const slot = (r: { id: string; title: string; starts_at: string; ends_at: string }) => ({
+    id: r.id,
+    title: r.title,
+    startsAt: r.starts_at,
+    endsAt: r.ends_at,
+  })
+  const booked = taken.filter((r) => stateOf(r, mineOf(r), viewer, now) === 'registered').map(slot)
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    category: row.category as Category,
+    format: row.format,
+    status: row.status,
+    state,
+    dateLabel: formatOverline(row.starts_at, locale),
+    timeLabel: timeRange(row, locale),
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    location: row.location,
+    onlineUrl: link.data,
+    hoursLabel: hoursLabel(row.hours_awarded, locale),
+    capacity: row.capacity,
+    taken: row.registered_count,
+    waitlistEnabled: row.waitlist_enabled,
+    organiser: organiserOf(row, locale),
+    curator: row.curator_label ?? (row.proposed_by_student ? null : row.organizer_label),
+    partners: partners.data!.map((p) => named(p, locale)),
+    gradeMin: row.grade_min,
+    gradeMax: row.grade_max,
+    queue: state === 'waitlist' ? row.waitlist_count + 1 : (feed.data?.my_waitlist_position ?? null),
+    canLeave: (state === 'registered' || state === 'waitlisted') && Date.parse(row.starts_at) > now.getTime(),
+    overlap: findOverlap(slot(row), booked)?.title ?? null,
+    myHoursLabel: state === 'confirmed' ? hoursLabel(signup.data!.hours, locale) : null,
+    certificateCode: certificate.data?.code ?? null,
+    reason: told?.get(id) ?? null,
+  }
+}
+
+// Home -------------------------------------------------------------------------------------------------------
+
+export type HomeLists = {
+  /** «Ближайшее», at most 3 */
+  soon: EventCardItem[]
+  /** «Для тебя», at most 3; empty: the section hides */
+  forYou: EventCardItem[]
+  week: {
+    days: ActivityDay[]
+    /** ISO date, for the ring around today */
+    today: string
+    /** «На этой неделе: {n}»: days with an action of mine */
+    count: number
+  }
+  /** For `findEventSoon()`, the rule of the pill */
+  registered: { title: string; category: Category; status: 'registered'; startsAt: string; endsAt: string }[]
+  hasSignups: boolean
+}
+
+export async function getHomeLists(viewer: Viewer, locale: Locale, now = new Date()): Promise<HomeLists> {
+  const supabase = await createClient()
+  const [mine, matches] = await Promise.all([
+    mySignups(supabase),
+    supabase
+      .from('initiative_feed')
+      .select(FEED)
+      .eq('school_id', ownSchool(viewer))
+      .eq('status', 'published')
+      .eq('matches_interests', true)
+      .gt('starts_at', now.toISOString())
+      .or('my_signup_status.is.null,my_signup_status.eq.cancelled')
+      .order('starts_at')
+      // More than three, because some of them may be full or for other grades.
+      .limit(30),
+  ])
+  check('for you', matches.error)
+
+  const context = { viewer, locale, now }
+  const state = (row: FeedRow) => stateOf(row, mineOf(row), viewer, now)
+  const upcoming = mine.filter((row) => ['registered', 'waitlisted'].includes(state(row))).sort(byStart)
+  const suggested = matches.data!.filter((row) => ['open', 'waitlist', 'unconfirmed'].includes(state(row)))
+
+  const days = weekDays(mine, state, locale, now)
+  return {
+    soon: upcoming.slice(0, 3).map((row) => toItem(row, context)),
+    forYou: suggested.slice(0, 3).map((row) => toItem(row, context)),
+    week: { days, today: isoDay(now), count: days.filter((day) => day.state !== 'none').length },
+    registered: upcoming
+      .filter((row) => state(row) === 'registered')
+      .map((row) => ({
+        title: row.title,
+        category: row.category as Category,
+        status: 'registered',
+        startsAt: row.starts_at,
+        endsAt: row.ends_at,
+      })),
+    hasSignups: mine.some((row) => row.my_signup_status !== 'cancelled'),
+  }
+}
+
+/** Monday to Sunday: confirmed, else planned for a place in the list or a mark that waits for the curator. */
+function weekDays(mine: FeedRow[], state: (row: FeedRow) => JoinState, locale: Locale, now: Date): ActivityDay[] {
+  const monday = almatyWeekRange(now).from.getTime()
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(monday + i * DAY)
+    const date = isoDay(day)
+    const states = mine.filter((row) => isoDay(new Date(row.starts_at)) === date).map(state)
+    const planned = states.some((s) => s === 'registered' || s === 'pending')
+    return {
+      date,
+      label: capitalizeFirst(`${formatWeekdayShort(day, locale)}, ${formatDate(day, locale)}`),
+      weekday: formatWeekdayShort(day, locale),
+      state: states.includes('confirmed') ? 'confirmed' : planned ? 'planned' : 'none',
+    }
+  })
+}
+
+// The school ------------------------------------------------------------------------------------------------
+
+export type TeacherInitiative = {
+  id: string
+  href: string
+  title: string
+  category: Category
+  status: InitiativeStatus
+  /** «сб, 19 дек., 10:00» */
+  dateLabel: string
+  registered: number
+  capacity: number | null
+  waiting: number
+  ended: boolean
+  /** Marked participants who wait for «Подтвердить список» */
+  toConfirm: number
+}
+export type PendingProposal = TeacherInitiative & {
+  location: string | null
+  format: InitiativeFormat
+  /** «Часов за участие» in the approve sheet starts here */
+  durationHours: number
+  /** Off campus and not online: «Взрослый будет на месте» has to be ticked */
+  needsAdult: boolean
+  adultOnSite: boolean
+}
+export type TeacherInitiatives = {
+  mine: TeacherInitiative[]
+  pending: PendingProposal[]
+  past: TeacherInitiative[]
+}
+
+/** Marking and confirming end 14 days after the action (Δ3 item 7). */
+const LATE = 14 * DAY
+const PAST = 50
+
+/** What this teacher curates; for the school_admin and the admin everything. Proposals are for every verified teacher. */
+export async function getTeacherInitiatives(
+  viewer: Viewer,
+  locale: Locale,
+  now = new Date(),
+): Promise<TeacherInitiatives> {
+  if (!viewer.isStaff && !viewer.isAdmin) return { mine: [], pending: [], past: [] }
+  const supabase = await createClient()
+  let query = supabase
+    .from('initiatives')
+    .select(
+      `id, title, category, status, format, starts_at, ends_at, location, registered_count, waitlist_count, capacity,
+       off_campus, adult_on_site, proposed_by_student`,
+    )
+    // A student's own draft is nobody else's business until it is sent.
+    .or('proposed_by_student.is.false,status.neq.draft')
+  if (!viewer.isAdmin) query = query.eq('school_id', viewer.schoolId!)
+  if (!viewer.isSchoolAdmin && !viewer.isAdmin)
+    query = query.or(`created_by.eq.${viewer.id},approved_by.eq.${viewer.id},status.eq.pending_approval`)
+  const { data, error } = await query.order('starts_at', { ascending: false }).limit(LIST)
+  check('school initiatives', error)
+
+  const ended = (row: { ends_at: string }) => Date.parse(row.ends_at) <= now.getTime()
+  const waiting = new Map<string, number>()
+  if (data!.some((row) => row.status === 'published' && ended(row))) {
+    const marked = await supabase
+      .from('initiative_signups')
+      .select('initiative_id, initiatives!inner(status)')
+      .eq('status', 'attended')
+      .is('confirmed_at', null)
+      .eq('initiatives.status', 'published')
+      .limit(LIST)
+    check('unconfirmed', marked.error)
+    for (const { initiative_id: id } of marked.data!) waiting.set(id, (waiting.get(id) ?? 0) + 1)
+  }
+
+  const toRow = (row: (typeof data & {})[number]): TeacherInitiative => ({
+    id: row.id,
+    href: `/teacher/initiatives/${row.id}`,
+    title: row.title,
+    category: row.category as Category,
+    status: row.status,
+    dateLabel: formatCardDateTime(row.starts_at, locale),
+    registered: row.registered_count,
+    capacity: row.capacity,
+    waiting: row.waitlist_count,
+    ended: ended(row),
+    toConfirm: ended(row) ? (waiting.get(row.id) ?? 0) : 0,
+  })
+  const isPast = (row: { status: InitiativeStatus; id: string; ends_at: string }) =>
+    row.status === 'completed' ||
+    row.status === 'cancelled' ||
+    (row.status === 'published' && now.getTime() > Date.parse(row.ends_at) + LATE && !waiting.has(row.id))
+  return {
+    mine: data!
+      .filter((row) => row.status !== 'pending_approval' && !isPast(row))
+      .sort(byStart)
+      .map(toRow),
+    pending: data!
+      .filter((row) => row.status === 'pending_approval')
+      .sort(byStart)
+      .map((row) => ({
+        ...toRow(row),
+        location: row.location,
+        format: row.format,
+        durationHours: hoursBetween(row),
+        needsAdult: row.off_campus && row.format !== 'online',
+        adultOnSite: row.adult_on_site,
+      })),
+    past: data!.filter(isPast).slice(0, PAST).map(toRow),
+  }
+}
+
+/** In steps of half an hour, as the forms count */
+const hoursBetween = (row: { starts_at: string; ends_at: string }) =>
+  Math.round(((Date.parse(row.ends_at) - Date.parse(row.starts_at)) / HOUR) * 2) / 2
+
+// Pickers ----------------------------------------------------------------------------------------------------
+
+/**
+ * Verified students for the coordinator and walk-in pickers. Legal names are for the staff of the school (N6); a student
+ * with a live grant gets the display names every member of the school may see.
+ */
+export async function getSchoolStudents(
+  viewer: Viewer,
+  locale: Locale,
+  /** Only an admin may name another one */
+  schoolId: string | null = viewer.schoolId,
+): Promise<PersonOption[]> {
+  const school = viewer.isAdmin ? schoolId : viewer.schoolId
+  if (!school) return []
+  const supabase = await createClient()
+  if (!viewer.isStaff && !viewer.isAdmin) {
+    if (!viewer.liveGrants.some((g) => g.scope !== 'campaign')) return []
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, display_name, grade')
+      .eq('school_id', school)
+      .eq('role', 'student')
+      .not('school_verified_at', 'is', null)
+      .neq('id', viewer.id) // nobody marks themselves
+      .order('display_name')
+      .limit(LIST)
+    check('school students', error)
+    return data!.map((p) => ({
+      id: p.id,
+      name: p.display_name,
+      meta: p.grade ? formatGrade(p.grade, locale) : null,
+    }))
+  }
+  const { data, error } = await supabase
+    .from('profile_private')
+    .select('user_id, first_name, last_name, profiles!profile_private_user_id_fkey!inner(display_name, grade)')
+    .eq('profiles.school_id', school)
+    .eq('profiles.role', 'student')
+    .not('profiles.school_verified_at', 'is', null)
+    .order('last_name')
+    .order('first_name')
+    .limit(LIST)
+  check('school students', error)
+  return data!.map(({ user_id, first_name, last_name, profiles: p }) => ({
+    id: user_id,
+    name: [first_name, last_name].filter(Boolean).join(' ') || p.display_name,
+    meta: p.grade ? formatGrade(p.grade, locale) : null,
+  }))
+}
+
+/** «Куратор (необязательно)»: the verified teachers of my school, by the names they show. */
+export async function getCurators(viewer: Viewer): Promise<PersonOption[]> {
+  if (!viewer.schoolId) return []
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, display_name, staff_title')
+    .eq('school_id', viewer.schoolId)
+    .in('role', ['teacher', 'school_admin'])
+    .eq('teacher_status', 'verified')
+    .order('display_name')
+    .limit(LIST)
+  check('curators', error)
+  return data!.map((p) => ({ id: p.id, name: p.display_name, meta: p.staff_title }))
+}
+
+export async function getPartners(locale: Locale): Promise<PartnerOption[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('partners')
+    .select('id, name_ru, name_kk, name_en')
+    .eq('is_active', true)
+    .order('sort_order')
+    .limit(LIST)
+  check('partners', error)
+  return data!.map((p) => ({ id: p.id, name: named(p, locale) }))
+}
+
+// The form ---------------------------------------------------------------------------------------------------
+
+export type InitiativeFormStart = {
+  id: string
+  status: InitiativeStatus
+  /** Capacity may not go below it, and a change of time or place reaches these people */
+  registered: number
+  values: ActionFormValues & ProposalFormValues
+}
+
+/**
+ * The values of an action for `?edit=`, `?mode=edit` and `?from=`. null when this viewer may not use it: a student has
+ * only their own proposals, a teacher the actions of the school (a public one of another school keeps its link).
+ */
+export async function getInitiativeForm(
+  id: string,
+  viewer: Viewer,
+  purpose: 'edit' | 'repeat',
+): Promise<InitiativeFormStart | null> {
+  const supabase = await createClient()
+  const [{ data: row, error }, link] = await Promise.all([
+    supabase
+      .from('initiatives')
+      .select(
+        `id, school_id, status, title, description, category, format, starts_at, ends_at, location, off_campus,
+       adult_on_site, capacity, registered_count, waitlist_enabled, grade_min, grade_max, visibility, partner_ids,
+       preferred_curator_id, organized_by_school, proposed_by_student, created_by, approved_by`,
+      )
+      .eq('id', id)
+      .maybeSingle(),
+    supabase.rpc('initiative_link', { p_initiative_id: id }),
+  ])
+  check('initiative form', error ?? link.error)
+  if (!row) return null
+
+  const owner = row.created_by === viewer.id
+  const ofSchool = viewer.isAdmin || (viewer.isStaff && row.school_id === viewer.schoolId)
+  const curates = ofSchool && (owner || row.approved_by === viewer.id || viewer.isSchoolAdmin || viewer.isAdmin)
+  const allowed = {
+    repeat: ofSchool,
+    edit:
+      viewer.role === 'student'
+        ? owner && (row.status === 'draft' || row.status === 'pending_approval')
+        : row.status === 'pending_approval'
+          ? ofSchool
+          : curates && (row.status === 'draft' || row.status === 'published'),
+  }[purpose]
+  if (!allowed) return null
+
+  const repeat = purpose === 'repeat'
+  const [date = '', startTime = ''] = toAlmatyLocal(row.starts_at).split('T')
+  return {
+    id: row.id,
+    status: row.status,
+    registered: repeat ? 0 : row.registered_count,
+    values: {
+      title: row.title,
+      description: row.description ?? '',
+      category: row.category as Category,
+      format: row.format,
+      // The same action again needs a new day.
+      date: repeat ? '' : date,
+      startTime,
+      durationHours: Math.min(Math.max(hoursBetween(row), 0.5), 12),
+      location: row.location ?? '',
+      onlineUrl: link.data ?? '',
+      offCampus: row.off_campus,
+      adultOnSite: repeat ? false : row.adult_on_site,
+      capacity: row.capacity,
+      waitlistEnabled: row.waitlist_enabled,
+      gradeMin: row.grade_min,
+      gradeMax: row.grade_max,
+      visibility: row.visibility === 'public' ? 'public' : 'school',
+      partnerId: row.partner_ids[0] ?? null,
+      preferredCuratorId: row.preferred_curator_id,
+      coordinatorIds: [],
+      organizedBySchool: row.organized_by_school,
+    },
+  }
+}

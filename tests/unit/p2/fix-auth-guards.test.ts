@@ -47,10 +47,13 @@ const modules = {
   'src/app/dev/actions.ts': await import('@/app/dev/actions'),
   'src/features/admin/actions.ts': await import('@/features/admin/actions'),
   'src/features/analytics/actions.ts': await import('@/features/analytics/actions'),
+  'src/features/attendance/actions.ts': await import('@/features/attendance/actions'),
   'src/features/auth/actions.ts': await import('@/features/auth/actions'),
+  'src/features/notifications/actions.ts': await import('@/features/notifications/actions'),
   'src/features/onboarding/actions.ts': await import('@/features/onboarding/actions'),
   'src/features/privacy/actions.ts': await import('@/features/privacy/actions'),
   'src/features/profile/actions.ts': await import('@/features/profile/actions'),
+  'src/features/volunteer/actions.ts': await import('@/features/volunteer/actions'),
 }
 
 /** For signed-out people too: signing in and out, the language, and events that say nothing without a session. */
@@ -94,6 +97,20 @@ const INPUT: Record<string, unknown> = {
   revokeCommitteeMember: { userId: id },
   upsertSchool: { nameRu: 'AB', slug: 'ab', emailDomains: '', requireGuardianConsent: true, isActive: false },
   confirmUserEmail: { userId: id },
+  countInitiatives: { query: 'when=week' },
+  joinInitiative: { initiativeId: id, entry: 'feed' },
+  leaveInitiative: { initiativeId: id },
+  disputeHours: { signupId: id, message: 'Was there longer' },
+  saveInitiative: { intent: 'draft' },
+  decideProposal: { initiativeId: id, decision: 'approve', grantOrganizer: false },
+  cancelInitiative: { initiativeId: id, reason: 'Rain' },
+  deleteDraft: { initiativeId: id },
+  grantInitiativeCoordinator: { initiativeId: id, userId: id },
+  revokeCoordinatorGrant: { grantId: id },
+  confirmAttendance: { initiativeId: id },
+  setSignupHours: { signupId: id, hours: 2, reason: 'Left early' },
+  adjustHours: { signupId: id, hours: 2, note: 'Left early' },
+  raiseCapacity: { initiativeId: id },
 }
 
 const walk = (dir: string): string[] =>
