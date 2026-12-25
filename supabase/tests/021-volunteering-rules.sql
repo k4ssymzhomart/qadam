@@ -1,6 +1,6 @@
 -- P3 §9.2 · Δ3 volunteering rules and gaps G1–G5 [F2.1, F2.2, F2.3, F1.2, ROLE5, N6, N9]
 begin;
-select plan(71);
+select plan(85);
 
 -- Pin I6 and I7 to "now" so the file passes at any time after `supabase db reset`.
 update public.initiatives set starts_at = now() - interval '30 minutes', ends_at = now() + interval '2 hours'
@@ -63,7 +63,9 @@ select lives_ok($$ select public.set_initiative_status(current_setting('t.p4')::
 select tests.authenticate_as('teacher');
 select throws_ok($$ select public.set_initiative_status(current_setting('t.p4')::uuid, 'published')::text $$,
                  'P0001', 'adult_on_site_required', 'no approval without an adult on site');
-update public.initiatives set adult_on_site = true where id = current_setting('t.p4')::uuid;
+select results_eq($$ select visibility::text from public.initiatives where id = current_setting('t.p4')::uuid $$,
+                  array['school'::text], 'a student does not choose who else sees the action');
+update public.initiatives set adult_on_site = true, visibility = 'public' where id = current_setting('t.p4')::uuid;
 select results_eq($$ select public.set_initiative_status(current_setting('t.p4')::uuid, 'published', null, 2)::text $$,
                   array['published'], 'any verified teacher approves a proposal');
 select tests.authenticate_as_service_role();
@@ -263,6 +265,70 @@ select results_eq($$ select public.initiative_link('20000000-0000-4000-a000-0000
                   array[true], 'a student of another school does not');
 select results_eq($$ select has_function_privilege('anon', 'public.initiative_link(uuid)', 'execute') $$,
                   array[false], 'and guests cannot ask');
+
+-- G7. Hours and disputes in the list of participants (N8, ROLE5)
+select tests.authenticate_as_service_role();
+update public.initiative_signups set disputed_at = now(), dispute_message = 'Акция шла три часа'
+where id = current_setting('t.aru_i3')::uuid;
+select tests.authenticate_as('timur');
+select isnt_empty($$ select id from public.initiative_signups where id = current_setting('t.aru_i3')::uuid $$,
+                  'the coordinator of the school reads the list');
+select throws_ok($$ select dispute_message from public.initiative_signups $$, '42501', null, 'not the words of a dispute');
+select throws_ok($$ select hours from public.initiative_signups $$, '42501', null, 'nor the hours');
+select is_empty($$ select * from public.signup_details('20000000-0000-4000-a000-000000000003') $$, 'and the function gives none');
+select tests.authenticate_as('aru');
+select results_eq($$ select dispute_message from public.signup_details() where signup_id = current_setting('t.aru_i3')::uuid $$,
+                  array['Акция шла три часа'::text], 'the student reads their own');
+select tests.authenticate_as('zavuch');
+select results_eq($$ select dispute_message from public.signup_details('20000000-0000-4000-a000-000000000003') where signup_id = current_setting('t.aru_i3')::uuid $$,
+                  array['Акция шла три часа'::text], 'and so does a curator');
+select throws_ok($$ select note from public.hours_ledger $$, '42501', null, 'the reason of a correction stays in the audit log');
+
+-- G8. Cancelling an action with a marked student (docs/01 §7.3)
+select tests.clear_authentication();
+reset role;
+insert into public.initiatives (id, school_id, created_by, title, status, starts_at, ends_at, hours_awarded)
+values ('20000000-0000-4000-a000-0000000000f2', '00000000-0000-4000-a000-000000000001', '10000000-0000-4000-a000-000000000003',
+        'Уборка парка', 'published', now() - interval '30 minutes', now() + interval '1 hour', 2);
+insert into public.initiative_signups (initiative_id, user_id, status)
+values ('20000000-0000-4000-a000-0000000000f2', '10000000-0000-4000-a000-000000000005', 'registered');
+select tests.authenticate_as('teacher');
+select public.mark_attendance('20000000-0000-4000-a000-0000000000f2', p_user_id => '10000000-0000-4000-a000-000000000005');
+select lives_ok($$ select public.set_initiative_status('20000000-0000-4000-a000-0000000000f2', 'cancelled', 'Начался шторм') $$,
+                'an action that has begun can be cancelled');
+select results_eq($$ select status::text from public.initiative_signups where initiative_id = '20000000-0000-4000-a000-0000000000f2' $$,
+                  array['cancelled'::text], 'a marked student does not wait for hours for ever');
+select tests.authenticate_as('aru');
+select results_eq($$ select count(*)::int from public.notifications where user_id = auth.uid() and kind = 'initiative.cancelled'
+                     and payload ->> 'initiative_id' = '20000000-0000-4000-a000-0000000000f2' $$, array[1], 'and is told why');
+
+-- G9. A correction counts towards the 8 hours of its day
+select tests.clear_authentication();
+reset role;
+insert into public.initiatives (id, school_id, created_by, title, status, starts_at, ends_at, hours_awarded)
+select ('20000000-0000-4000-a000-0000000000' || x.n)::uuid, '00000000-0000-4000-a000-000000000001', '10000000-0000-4000-a000-000000000003',
+       'День помощи ' || x.n, 'published', d.noon, d.noon + interval '1 hour', x.h
+from (values ('f3', 8), ('f4', 3)) x(n, h),
+     lateral (select ((now() at time zone 'Asia/Almaty')::date - 5 + time '12:00') at time zone 'Asia/Almaty' as noon) d;
+insert into public.initiative_signups (initiative_id, user_id, status, attended_at, attendance_method)
+select i, '10000000-0000-4000-a000-000000000015'::uuid, 'attended', now(), 'manual'
+from unnest(array['20000000-0000-4000-a000-0000000000f3', '20000000-0000-4000-a000-0000000000f4']::uuid[]) i;
+select tests.authenticate_as('zavuch');
+select results_eq($$ select hours from public.confirm_attendance('20000000-0000-4000-a000-0000000000f3') $$, array[8.0], 'eight hours');
+select public.adjust_hours(s.id, 2, 'Ушёл раньше') from public.initiative_signups s where s.initiative_id = '20000000-0000-4000-a000-0000000000f3';
+select results_eq($$ select hours from public.confirm_attendance('20000000-0000-4000-a000-0000000000f4') $$, array[3.0],
+                  'corrected to two leave room for the second action of the day');
+
+-- The school removed the account: no meeting link any more
+select tests.clear_authentication();
+reset role;
+insert into public.initiative_signups (initiative_id, user_id, status)
+values ('20000000-0000-4000-a000-0000000000f1', '10000000-0000-4000-a000-000000000016', 'registered');
+update public.profiles set school_verified_at = null, school_verified_via = null where id = '10000000-0000-4000-a000-000000000016';
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-a000-000000000016","role":"authenticated"}', true);
+set local role authenticated;
+select results_eq($$ select public.initiative_link('20000000-0000-4000-a000-0000000000f1') is null $$, array[true],
+                  'a removed student keeps no link');
 
 select * from finish();
 rollback;

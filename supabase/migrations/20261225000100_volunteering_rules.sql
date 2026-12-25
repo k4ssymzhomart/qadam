@@ -22,7 +22,7 @@ grant insert (preferred_curator_id, grade_min, grade_max, category, off_campus, 
 grant update (preferred_curator_id, grade_min, grade_max, category, off_campus, adult_on_site, organized_by_school)
   on public.initiatives to authenticated;                       -- curator_label: never granted (set by RPC/trigger)
 
--- P3 gap (US-VOL-18): state for dispute_hours (item 10). Readable through the existing table grant; never writable.
+-- P3 gap (US-VOL-18): state for dispute_hours (item 10). Never writable; who reads the message: G7 below.
 alter table public.initiative_signups
   add column disputed_at timestamptz,
   add column dispute_message text constraint initiative_signups_dispute_message_ck check (char_length(dispute_message) <= 300);
@@ -112,6 +112,9 @@ begin
     if v_role = 'student' then        -- Δ3: students never set the adult flag or the school-organiser flag
       new.adult_on_site := case when tg_op = 'INSERT' then false else old.adult_on_site end;
       new.organized_by_school := case when tg_op = 'INSERT' then false else old.organized_by_school end;
+      -- P3 gap G8: nor who else sees the action, nor whose seal goes on its certificates
+      new.visibility := case when tg_op = 'INSERT' then 'school' else old.visibility end;
+      new.partner_ids := case when tg_op = 'INSERT' then '{}'::uuid[] else old.partner_ids end;
     elsif new.organized_by_school and (tg_op = 'INSERT' or not old.organized_by_school)
           and not (private.is_admin() or coalesce(new.school_id = private.school_admin_school_id(), false)) then
       raise exception 'forbidden' using errcode = '42501';      -- «Организатор: школа» = school_admin or admin
@@ -269,6 +272,7 @@ begin
         where o.created_by = v_uid and o.status = 'pending_approval' and o.id <> v_i.id) >= 2 then
       raise exception 'too_many_proposals' using errcode = 'P0001';
     end if;
+    perform private.check_rate_limit('submit_proposal', 10, 86400);     -- P3 gap G8: each one notifies a teacher
   elsif p_status = 'published' then
     if v_i.status <> 'pending_approval' and not v_curator then          -- approving a proposal: any verified staff
       raise exception 'forbidden' using errcode = '42501';             -- publishing a draft: a curator
@@ -319,9 +323,10 @@ begin
   elsif p_status = 'cancelled' then                                      -- N-05, then every signup is cancelled
     perform private.notify(s.user_id, 'initiative.cancelled', v_payload || jsonb_build_object('reason', left(p_reason, 300)),
       '/volunteer/' || v_i.id)
-    from public.initiative_signups s where s.initiative_id = v_i.id and s.status in ('registered', 'waitlisted');
-    update public.initiative_signups s set status = 'cancelled', status_changed_at = now()   -- P3 gap (docs/01 §7.3)
-    where s.initiative_id = v_i.id and s.status in ('registered', 'waitlisted');
+    from public.initiative_signups s where s.initiative_id = v_i.id and s.status <> 'cancelled' and s.confirmed_at is null;
+    update public.initiative_signups s set status = 'cancelled', status_changed_at = now(),  -- P3 gap (docs/01 §7.3): every
+      attended_at = null, attendance_method = null, attendance_marked_by = null, hours = null -- signup, marked ones included
+    where s.initiative_id = v_i.id and s.status <> 'cancelled' and s.confirmed_at is null;
   elsif p_status = 'draft' and v_i.status = 'pending_approval' and not v_owner then           -- N-10
     perform private.notify(v_i.created_by, 'initiative.returned', v_payload || jsonb_build_object('reason', left(p_reason, 300)),
       '/volunteer/' || v_i.id);
@@ -509,12 +514,14 @@ begin
   for r in select s.* from public.initiative_signups s
            where s.initiative_id = p_initiative_id and s.status = 'attended' and s.confirmed_at is null
              and (p_signup_ids is null or s.id = any (p_signup_ids))
-           order by s.attended_at
+           order by s.user_id                                            -- one order for the locks below
            for update loop
+    -- P3 gap G9: two confirmations of one day wait for each other here, or each would miss the other's hours
+    perform pg_advisory_xact_lock(hashtextextended(r.user_id::text || v_day::text, 0));
     v_hours := coalesce(p_hours, r.hours, v_i.hours_awarded);
     select coalesce(sum(h.hours), 0) into v_booked
     from public.hours_ledger h join public.initiatives oi on oi.id = h.initiative_id
-    where h.user_id = r.user_id and h.kind = 'initiative' and (oi.starts_at at time zone 'Asia/Almaty')::date = v_day;
+    where h.user_id = r.user_id and (oi.starts_at at time zone 'Asia/Almaty')::date = v_day;
     v_capped := v_hours > greatest(8 - v_booked, 0);
     if v_capped then v_hours := greatest(8 - v_booked, 0); end if;
     update public.initiative_signups set confirmed_at = now(), confirmed_by = v_uid, hours = v_hours where id = r.id;
@@ -787,11 +794,43 @@ language sql stable security definer set search_path = '' as $$
     and ((select private.is_admin())
          or private.is_staff_of(i.school_id)
          or i.created_by = (select auth.uid())
-         or exists (select 1 from public.initiative_signups s
-                    where s.initiative_id = i.id and s.user_id = (select auth.uid()) and s.status in ('registered', 'attended')))
+         or (i.school_id = (select private.member_school_id())            -- not after the school has removed the account
+             and exists (select 1 from public.initiative_signups s
+                         where s.initiative_id = i.id and s.user_id = (select auth.uid()) and s.status in ('registered', 'attended'))))
 $$;
 revoke execute on function public.initiative_link(uuid) from public, anon;
 grant execute on function public.initiative_link(uuid) to authenticated, service_role;
+
+-- P3 gap G7 (N8, ROLE5): coordinators read the participant list to mark it, so the hours and the words of a dispute leave the
+-- table grant; the student and the curators read them here. Without an argument: my own signups.
+revoke select on public.initiative_signups from authenticated;
+grant select (id, initiative_id, user_id, status, registered_at, status_changed_at, attended_at, attendance_method,
+              attendance_marked_by, confirmed_at, confirmed_by, created_at, updated_at, disputed_at)
+  on public.initiative_signups to authenticated;
+create function public.signup_details(p_initiative_id uuid default null)
+returns table (signup_id uuid, hours numeric, dispute_message text)
+language sql stable security definer set search_path = '' as $$
+  select s.id, s.hours, s.dispute_message from public.initiative_signups s
+  where (p_initiative_id is null and s.user_id = (select auth.uid()))
+     or (s.initiative_id = p_initiative_id
+         and (s.user_id = (select auth.uid()) or (select private.can_curate_initiative(p_initiative_id))))
+$$;
+revoke execute on function public.signup_details(uuid) from public, anon;
+grant execute on function public.signup_details(uuid) to authenticated, service_role;
+
+-- The reason of an hours correction is a remark about a student for the school: committees and other teachers read the ledger,
+-- not the remark. It stays in the audit log (adjust_hours).
+revoke select on public.hours_ledger from authenticated;
+grant select (id, user_id, school_id, initiative_id, signup_id, hours, kind, approved_by, created_at)
+  on public.hours_ledger to authenticated;
+
+-- P3 gap G10: the form chooses the id of a new action, so a second tap after a lost answer meets the first row
+grant insert (id) on public.initiatives to authenticated;
+
+-- P3 gap G8: cancelling an action also cancels the signups that were already marked
+insert into private.status_transitions (machine, from_status, to_status, allowed_actors) values
+  ('signup', 'attended', 'cancelled', 'system · set_initiative_status (before confirmation)'),
+  ('signup', 'no_show', 'cancelled', 'system · set_initiative_status (before confirmation)');
 
 -- Grants (§7.7): new and recreated functions start with no EXECUTE (0100 default privileges) ------------------------
 grant execute on function private.can_curate_initiative(uuid) to anon, authenticated;        -- used inside RLS policies

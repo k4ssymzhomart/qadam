@@ -1313,6 +1313,11 @@ isOneToOne: false
               "author_display": Database["public"]['Enums']["author_display"],"author_label": string,"cover_path": string,"defended": boolean,"id": string,"reviewed_at": string,"school": Json,"subject": string,"summary": string,"tags": (string)[],"title": string,"type": Database["public"]['Enums']["work_type"]
             }[]
                            },
+"signup_details":
+{ Args: { "p_initiative_id"?: string }; Returns: {
+              "dispute_message": string,"hours": number,"signup_id": string
+            }[]
+                           },
 "stats":
 { Args: { "p_school_id"?: string }; Returns: Json
                            },
