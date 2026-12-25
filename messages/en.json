@@ -1366,7 +1366,8 @@
     "pseudonym_taken": "That pseudonym is taken. Try another.",
     "noAccessRole": "This page is for a different role.",
     "schoolAdminOnly": "Only the school's deputy principal can open this page.",
-    "pseudonym_banned": "That word isn't allowed in a pseudonym. Try another."
+    "pseudonym_banned": "That word isn't allowed in a pseudonym. Try another.",
+    "team_frozen": "The team can't change after the hackathon starts."
   },
   "categories": {
     "ecology": "Ecology",
