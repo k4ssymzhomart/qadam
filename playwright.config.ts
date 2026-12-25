@@ -31,8 +31,9 @@ export default defineConfig({
     { name: 'Desktop Chrome', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
+    // `next start` closes a connection after a few idle seconds, and WebKit then loses the POST it sends on it.
+    command: `pnpm build && pnpm start --port ${port} --keepAliveTimeout 120000`,
     // The default 60 s would also have to cover `next build` on a cold runner.
-    command: `pnpm build && pnpm start --port ${port}`,
     url: baseURL,
     timeout: 300_000,
     reuseExistingServer: !process.env.CI,

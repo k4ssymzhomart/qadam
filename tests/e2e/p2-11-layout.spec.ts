@@ -140,11 +140,13 @@ test('the bar of public pages wraps with large text; the language stands at the 
     expect((await page.getByTestId('public-top-bar').boundingBox())!.height, 'one row').toBeLessThan(62)
   }
   // the header of the signed-in pages
+  const header = page.getByTestId('app-header')
   await page.goto('/home')
   await hydrated(page)
+  await expect(header).toHaveCount(1) // the loading picture, with its own, has left
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
   await page.setViewportSize({ width: 320, height: 844 })
-  await expect(page.getByTestId('app-header').getByTestId('lang-switcher')).toBeInViewport({ ratio: 1 })
+  await expect(header.getByTestId('lang-switcher')).toBeInViewport({ ratio: 1 })
   await page.evaluate(() => (document.documentElement.style.fontSize = ''))
   await page.goto('/me/settings')
   await hydrated(page)

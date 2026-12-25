@@ -41,6 +41,16 @@ export const surname = () =>
 
 const person = { p_first_name: 'Айгерим', p_last_name: 'Тестова', p_accept_terms: true, p_privacy_version: '2026-12' }
 
+/** Students nobody has confirmed. The deputy head sees the 50 who wait longest, so a few runs would fill the page. */
+export const waiting: string[] = []
+export async function dropWaiting() {
+  const ids = waiting.splice(0)
+  // An issued certificate keeps its owner in the database
+  const { error } = await service.from('certificates').delete().in('recipient_id', ids)
+  if (error) throw error
+  for (const { error } of await Promise.all(ids.map((id) => service.auth.admin.deleteUser(id)))) if (error) throw error
+}
+
 export async function createStudent({ grade = 10, verified = true, lastName = 'Тестова' } = {}): Promise<TestUser> {
   const user = await createConfirmedUser()
   const { error } = await (
@@ -54,6 +64,7 @@ export async function createStudent({ grade = 10, verified = true, lastName = '�
     p_join_code: verified ? SCHOOL_CODE : undefined,
   })
   if (error) throw error
+  if (!verified) waiting.push(user.id)
   return user
 }
 
