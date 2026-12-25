@@ -31,9 +31,14 @@
   button:focus-visible { outline: 2px solid #5B52FF; outline-offset: 2px; }
   .card { border: 1px solid #E8E8ED; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .card[hidden] { display: none; }
+  /* /me/qr: the QR is what the person came for, so it goes to the top */
+  .show-qr .tile { display: none; }
+  .head { margin: 0; font-size: 22px; line-height: 28px; letter-spacing: -0.02em; font-weight: 600; text-align: center; }
+  .note { font-size: 13px; line-height: 18px; color: #66666E; text-align: center; }
   .card .qr { display: block; width: 100%; max-width: 280px; height: auto; }
   .code { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; white-space: nowrap; font-size: 22px; line-height: 28px; }
-  .holder { font-size: 15px; line-height: 20px; color: #66666E; }
+  .holder { font-size: 15px; line-height: 20px; color: #66666E; text-align: center; overflow-wrap: anywhere; }
+  .show-qr .holder { font-size: 17px; line-height: 24px; font-weight: 600; color: #0B0B0F; }
   .retry { margin-top: auto; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
@@ -60,11 +65,11 @@
 (function () {
   var COPY = {
     ru: { title: 'Нет сети', body: 'Страница обновится, когда сеть вернётся.', saved: 'Сохранено на телефоне',
-          qr: 'Показать мой QR', qrAlt: 'QR-код', coupon: 'Показать купон', retry: 'Повторить', grade: function (g) { return g + ' класс' } },
+          qr: 'Показать мой QR', qrAlt: 'QR-код', myQr: 'Мой QR участника', shown: 'Показан сохранённый код', coupon: 'Показать купон', retry: 'Повторить', grade: function (g) { return g + ' класс' } },
     kk: { title: 'Желі жоқ', body: 'Желі қайта қосылғанда бет жаңарады.', saved: 'Телефонда сақталған',
-          qr: 'Менің QR-кодымды көрсету', qrAlt: 'QR-код', coupon: 'Купонды көрсету', retry: 'Қайталау', grade: function (g) { return g + '-сынып' } },
+          qr: 'Менің QR-кодымды көрсету', qrAlt: 'QR-код', myQr: 'Қатысушының QR-коды', shown: 'Сақталған код көрсетілді', coupon: 'Купонды көрсету', retry: 'Қайталау', grade: function (g) { return g + '-сынып' } },
     en: { title: "You're offline", body: "The page will refresh when you're back online.", saved: 'Saved on this phone',
-          qr: 'Show my QR', qrAlt: 'QR code', coupon: 'Show my coupon', retry: 'Try again', grade: function (g) { return 'Grade ' + g } }
+          qr: 'Show my QR', qrAlt: 'QR code', myQr: 'My participant QR', shown: 'Showing the saved code', coupon: 'Show my coupon', retry: 'Try again', grade: function (g) { return 'Grade ' + g } }
   };
   function pickLocale() {
     var m = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=([^;]+)/);
@@ -85,17 +90,25 @@
   // Saved cards (docs/03 §11.4): qadam:qr:v1 and qadam:coupon:v1:<slug>. The stored QR SVG is shown as an <img> from a
   // data URL, never parsed into the page: an SVG image runs no script and loads nothing. Text goes through textContent.
   function read(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
-  function addCard(label, testId, value, lines) {
+  // `open` = { head, note } shows the card at once, under a title and over a note.
+  function addCard(label, testId, value, lines, open) {
     var section = document.getElementById('saved');
     var button = document.createElement('button');
     button.type = 'button';
     button.setAttribute('data-testid', testId);
-    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-expanded', String(!!open));
     button.textContent = label;
     var card = document.createElement('div');
     card.className = 'card';
-    card.hidden = true;
+    card.hidden = !open;
     card.setAttribute('data-testid', 'offline-card');
+    function addLine(tag, cls, text) {
+      var line = document.createElement(tag);
+      line.className = cls;
+      line.textContent = text;
+      card.appendChild(line);
+    }
+    if (open) addLine('h2', 'head', open.head);
     if (value && typeof value.qr_svg === 'string' && value.qr_svg.indexOf('<svg') === 0) {
       var img = document.createElement('img');
       img.className = 'qr';
@@ -103,13 +116,8 @@
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(value.qr_svg);
       card.appendChild(img);
     }
-    for (var j = 0; j < lines.length; j++) {
-      if (!lines[j].text) continue;
-      var line = document.createElement('div');
-      line.className = lines[j].cls;
-      line.textContent = lines[j].text;
-      card.appendChild(line);
-    }
+    for (var j = 0; j < lines.length; j++) if (lines[j].text) addLine('div', lines[j].cls, lines[j].text);
+    if (open) addLine('div', 'note', open.note);
     button.addEventListener('click', function () {
       card.hidden = !card.hidden;
       button.setAttribute('aria-expanded', String(!card.hidden));
@@ -120,7 +128,10 @@
   }
   try {
     var qr = read('qadam:qr:v1');
-    if (qr) addCard(t.qr, 'offline-show-qr', qr, [{ cls: 'holder', text: typeof qr.display_name === 'string' ? qr.display_name : '' }]);
+    var onQrPage = !!qr && location.pathname === '/me/qr';
+    if (onQrPage) document.documentElement.classList.add('show-qr');
+    if (qr) addCard(t.qr, 'offline-show-qr', qr, [{ cls: 'holder', text: typeof qr.display_name === 'string' ? qr.display_name : '' }],
+      onQrPage && { head: t.myQr, note: t.shown });
     for (var k = 0; k < localStorage.length; k++) {
       var key = localStorage.key(k);
       if (!key || key.indexOf('qadam:coupon:v1:') !== 0) continue;

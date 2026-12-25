@@ -1,5 +1,5 @@
 // public/sw.js — served at /sw.js, scope '/'. Bump VERSION whenever precached files change.
-const VERSION = 'qdm-v1', SHELL = `${VERSION}-shell`, STATIC = `${VERSION}-static`
+const VERSION = 'qdm-v2', SHELL = `${VERSION}-shell`, STATIC = `${VERSION}-static`
 const OFFLINE = '/offline.html'
 const PRECACHE = [OFFLINE, '/icons/icon-192.png', '/icons/icon-512.png', '/brand/qadam-mark.svg',
   '/brand/qadam-reps-tile.svg', '/art/cloud.webp']   // + docs/02 §3.1: the offline page's tile and art
