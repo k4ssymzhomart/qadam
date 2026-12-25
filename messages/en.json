@@ -261,9 +261,7 @@
       "scanner": "Open scanner",
       "verifySchool": "Confirm my school",
       "find": "Find an action",
-      "coupon": "Open coupon",
       "qr": "My event QR",
-      "revise": "Revise my work",
       "draft": "Continue the draft"
     },
     "title": {
@@ -295,7 +293,8 @@
       "send": "Send",
       "sent": "Message sent",
       "disputeLabel": "Message",
-      "disputeHint": "3–300 characters."
+      "disputeHint": "3–300 characters.",
+      "untitled": "Volunteer action"
     },
     "myWorks": "My work",
     "worksEmpty": "Your projects and research will show up here.",
@@ -352,7 +351,6 @@
     "filters": "Filters",
     "resetFilters": "Reset filters",
     "join": "Join",
-    "joined": "You're in",
     "joinedToast": "You're in. We'll remind you a day before.",
     "waitlist": "Join the waitlist",
     "waitPosition": "Place in line: {n}",
@@ -362,9 +360,7 @@
     "stay": "Keep my spot",
     "placesLeft": "{n, plural, one {# place left} other {# places left}}",
     "full": "Full",
-    "placesBar": "{taken} of {capacity}",
     "hours": "+{n} h",
-    "awaitConfirm": "Awaiting confirmation",
     "confirmed": "Confirmed",
     "past": "This action is over",
     "cancelled": "This action is cancelled",
@@ -379,11 +375,6 @@
     "fixResend": "Fix and send again",
     "proposedBy": "Proposed by a student · curator {name}",
     "qr": {
-      "show": "Show it to the organiser",
-      "refresh": "Refresh code",
-      "saved": "Showing the saved code",
-      "openTelegram": "Open in Telegram",
-      "telegramHint": "In the bot chat, send /qr.",
       "title": "My participant QR",
       "showOrganizer": "Show this QR to the organiser at the entrance.",
       "brightness": "Turn up the brightness — the QR scans faster.",
@@ -454,7 +445,6 @@
       "approvalBody": "A teacher checks it and becomes the curator.",
       "cancelReason": "Reason: {reason}",
       "cancelRule": "You can cancel your spot until the action starts.",
-      "when": "When",
       "signedUp": "Signed up",
       "copyAddress": "Copy the address",
       "addressCopied": "Address copied",
@@ -462,7 +452,9 @@
       "deleteDraft": "Delete draft",
       "deleteDraftConfirmTitle": "Delete the draft?",
       "deleteDraftConfirmBody": "This can't be undone.",
-      "draftDeleted": "Draft deleted."
+      "draftDeleted": "Draft deleted.",
+      "leaveQueueTitle": "Leave the waitlist?",
+      "leaveQueueBody": "If you change your mind, you'll go to the end of the line."
     },
     "form": {
       "newTitle": "New action",
@@ -489,7 +481,7 @@
         "location": "A place is required",
         "url": "The link must start with https://",
         "capacity": "At least {n, plural, one {# spot} other {# spots}}: that many have joined",
-        "future": "Pick a future date and time",
+        "future": "The date and time must be in the future",
         "title": "Title: 3–120 characters",
         "description": "Description: 10–5000 characters",
         "category": "A category is required",
@@ -506,7 +498,7 @@
       "onlineUrlHint": "Only participants and the school see the link.",
       "gradeFrom": "From grade",
       "gradeTo": "To grade",
-      "gradeAny": "Any grade",
+      "gradeAny": "Any",
       "curator": "Curator",
       "curatorAny": "The school decides",
       "sentBody": "You'll get a notification with the answer.",
@@ -533,12 +525,9 @@
     "codeWrong": "This code doesn't work here",
     "already": "Already marked at {time}",
     "confirmList": "Confirm the list ({n})",
-    "summary": "Attended: {a} · No-show: {b} · Hours: {h} · Certificates: {c}",
-    "confirm": "Confirm",
     "addCapacity": "Add a place and mark",
     "issued": "Certificates issued: {n}",
     "addWalkIn": "Add a participant",
-    "downloadList": "Download the list (XLSX)",
     "notCurator": "You're not this action's curator. Only the curator and the deputy principal see the participants.",
     "markedToast": "{name} — present",
     "alreadyConfirmed": "Participation already confirmed",
@@ -589,7 +578,8 @@
       "addBody": "For people who came without signing up. They're marked right away.",
       "student": "Student",
       "chooseStudent": "Choose a student",
-      "dispute": "Reported mistake: {message}"
+      "dispute": "Reported mistake: {message}",
+      "chooseMissing": "No student chosen."
     },
     "alreadyMarked": "{name} — already marked",
     "unmarked": "Mark removed"
@@ -771,7 +761,10 @@
         "removeCoordinator": "Remove: {name}",
         "noPartner": "No partner"
       },
-      "deleteTitle": "Delete the draft?"
+      "deleteTitle": "Delete the draft?",
+      "coordinatorsFailed": "Coordinators not assigned: {n}. Assign them on the action's page.",
+      "draftNoCoordinators": "Draft saved. Choose the coordinators when you publish.",
+      "grantFailed": "The coordinator status was not given. Assign the coordinator on the action's page."
     }
   },
   "committee": {
@@ -867,8 +860,6 @@
   "scan": {
     "paused": "No network — scanner paused",
     "coordOnly": "The scanner is for coordinators only",
-    "manual": "Enter code manually",
-    "done": "Done",
     "nothingToday": "No actions to mark today.",
     "pausedBody": "Turn on the internet — the scanner resumes by itself.",
     "title": "Scanner",
