@@ -1,6 +1,6 @@
 -- P3 §9.2 · Δ3 volunteering rules and gaps G1–G5 [F2.1, F2.2, F2.3, F1.2, ROLE5, N6, N9]
 begin;
-select plan(63);
+select plan(71);
 
 -- Pin I6 and I7 to "now" so the file passes at any time after `supabase db reset`.
 update public.initiatives set starts_at = now() - interval '30 minutes', ends_at = now() + interval '2 hours'
@@ -235,6 +235,34 @@ select results_eq($$ select count(*)::int from public.initiative_signups where i
 select tests.authenticate_as('aru');
 select results_eq($$ select count(*)::int from public.initiative_signups where initiative_id = '20000000-0000-4000-a000-000000000006' $$,
                   array[1], 'a participant sees only their own row');
+
+-- G6. The meeting link is for participants and staff (P3-S24)
+select tests.clear_authentication();
+reset role;
+insert into public.initiatives (id, school_id, created_by, title, format, status, starts_at, ends_at, online_url)
+values ('20000000-0000-4000-a000-0000000000f1', '00000000-0000-4000-a000-000000000001', '10000000-0000-4000-a000-000000000003',
+        'Онлайн-занятия с младшими', 'online', 'published', now() + interval '6 days', now() + interval '6 days 1 hour', 'https://meet.example.test/room');
+select tests.authenticate_as('aru');
+select throws_ok($$ select online_url from public.initiatives where id = '20000000-0000-4000-a000-0000000000f1' $$,
+                 '42501', null, 'the link column is closed to every signed-in reader');
+select results_eq($$ select title from public.initiatives where id = '20000000-0000-4000-a000-0000000000f1' $$,
+                  array['Онлайн-занятия с младшими'::text], 'the rest of the action is not');
+select results_eq($$ select public.initiative_link('20000000-0000-4000-a000-0000000000f1') is null $$,
+                  array[true], 'a student who has not joined gets no link');
+select public.join_initiative('20000000-0000-4000-a000-0000000000f1');
+select results_eq($$ select public.initiative_link('20000000-0000-4000-a000-0000000000f1') $$,
+                  array['https://meet.example.test/room'::text], 'joining opens it');
+select public.leave_initiative('20000000-0000-4000-a000-0000000000f1');
+select results_eq($$ select public.initiative_link('20000000-0000-4000-a000-0000000000f1') is null $$,
+                  array[true], 'leaving closes it again');
+select tests.authenticate_as('teacher');
+select results_eq($$ select public.initiative_link('20000000-0000-4000-a000-0000000000f1') $$,
+                  array['https://meet.example.test/room'::text], 'staff of the school read it');
+select tests.authenticate_as('outsider');
+select results_eq($$ select public.initiative_link('20000000-0000-4000-a000-0000000000f1') is null $$,
+                  array[true], 'a student of another school does not');
+select results_eq($$ select has_function_privilege('anon', 'public.initiative_link(uuid)', 'execute') $$,
+                  array[false], 'and guests cannot ask');
 
 select * from finish();
 rollback;

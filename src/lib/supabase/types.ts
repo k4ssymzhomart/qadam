@@ -1180,6 +1180,9 @@ isOneToOne: false
 "grant_coordinator":
 { Args: { "p_expires_at"?: string,"p_note"?: string,"p_scope": Database["public"]['Enums']["coordinator_scope"],"p_scope_id": string,"p_user_id": string }; Returns: string
                            },
+"initiative_link":
+{ Args: { "p_initiative_id": string }; Returns: string
+                           },
 "issue_award_certificate":
 { Args: { "p_hackathon_id"?: string,"p_kind"?: Database["public"]['Enums']["certificate_kind"],"p_title": string,"p_user_id": string }; Returns: string
                            },

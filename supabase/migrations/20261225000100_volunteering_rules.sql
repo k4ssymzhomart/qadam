@@ -770,6 +770,29 @@ begin
   return v_cert;
 end $$;
 
+-- P3 gap G6 (P3-S24, N9): the meeting link of an online action is for its participants and staff. A row policy cannot hide
+-- one column, so the column leaves the table grant and this function decides. A new column of `initiatives` that the app
+-- reads needs its own `grant select (…)` from here on.
+revoke select on public.initiatives from authenticated;
+grant select (id, school_id, created_by, proposed_by_student, organizer_label, title, summary, description, format, status,
+              visibility, starts_at, ends_at, signup_deadline, location, capacity, waitlist_enabled, hours_awarded, cover_path,
+              tags, partner_ids, approved_by, approved_at, registered_count, waitlist_count, created_at, updated_at, search_tsv,
+              preferred_curator_id, grade_min, grade_max, category, off_campus, adult_on_site, organized_by_school, curator_label)
+  on public.initiatives to authenticated;
+
+create function public.initiative_link(p_initiative_id uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select i.online_url from public.initiatives i
+  where i.id = p_initiative_id
+    and ((select private.is_admin())
+         or private.is_staff_of(i.school_id)
+         or i.created_by = (select auth.uid())
+         or exists (select 1 from public.initiative_signups s
+                    where s.initiative_id = i.id and s.user_id = (select auth.uid()) and s.status in ('registered', 'attended')))
+$$;
+revoke execute on function public.initiative_link(uuid) from public, anon;
+grant execute on function public.initiative_link(uuid) to authenticated, service_role;
+
 -- Grants (§7.7): new and recreated functions start with no EXECUTE (0100 default privileges) ------------------------
 grant execute on function private.can_curate_initiative(uuid) to anon, authenticated;        -- used inside RLS policies
 grant execute on function private.waitlist_position(uuid) to authenticated;                  -- used inside initiative_feed
