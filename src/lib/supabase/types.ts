@@ -587,14 +587,14 @@ isOneToOne: false
                   ]
                 },"profile_private": {
                   Row: {
-                    "author_display_default": Database["public"]['Enums']["author_display"],"birth_year": number | null,"created_at": string,"deletion_requested_at": string | null,"email": string | null,"first_name": string | null,"full_name": string | null,"guardian_consent_at": string | null,"guardian_consent_method": string | null,"guardian_consent_recorded_by": string | null,"guardian_contact": string | null,"guardian_name": string | null,"last_name": string | null,"notification_prefs": NonNullable<Json>,"patronymic": string | null,"phone": string | null,"privacy_version": string | null,"pseudonym": string | null,"signup_campaign_id": string | null,"terms_accepted_at": string | null,"updated_at": string,"user_id": string
+                    "author_display_default": Database["public"]['Enums']["author_display"],"birth_year": number | null,"consent_requested_at": string | null,"created_at": string,"deletion_requested_at": string | null,"email": string | null,"first_name": string | null,"full_name": string | null,"guardian_consent_at": string | null,"guardian_consent_method": string | null,"guardian_consent_recorded_by": string | null,"guardian_contact": string | null,"guardian_name": string | null,"last_name": string | null,"membership_declined_at": string | null,"notification_prefs": NonNullable<Json>,"patronymic": string | null,"phone": string | null,"privacy_version": string | null,"pseudonym": string | null,"school_admin_requested_at": string | null,"signup_campaign_id": string | null,"terms_accepted_at": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_display_default"?: Database["public"]['Enums']["author_display"],"birth_year"?: number | null,"created_at"?: string,"deletion_requested_at"?: string | null,"email"?: string | null,"first_name"?: string | null,"full_name"?: never,"guardian_consent_at"?: string | null,"guardian_consent_method"?: string | null,"guardian_consent_recorded_by"?: string | null,"guardian_contact"?: string | null,"guardian_name"?: string | null,"last_name"?: string | null,"notification_prefs"?: NonNullable<Json>,"patronymic"?: string | null,"phone"?: string | null,"privacy_version"?: string | null,"pseudonym"?: string | null,"signup_campaign_id"?: string | null,"terms_accepted_at"?: string | null,"updated_at"?: string,"user_id": string
+                    "author_display_default"?: Database["public"]['Enums']["author_display"],"birth_year"?: number | null,"consent_requested_at"?: string | null,"created_at"?: string,"deletion_requested_at"?: string | null,"email"?: string | null,"first_name"?: string | null,"full_name"?: never,"guardian_consent_at"?: string | null,"guardian_consent_method"?: string | null,"guardian_consent_recorded_by"?: string | null,"guardian_contact"?: string | null,"guardian_name"?: string | null,"last_name"?: string | null,"membership_declined_at"?: string | null,"notification_prefs"?: NonNullable<Json>,"patronymic"?: string | null,"phone"?: string | null,"privacy_version"?: string | null,"pseudonym"?: string | null,"school_admin_requested_at"?: string | null,"signup_campaign_id"?: string | null,"terms_accepted_at"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "author_display_default"?: Database["public"]['Enums']["author_display"],"birth_year"?: number | null,"created_at"?: string,"deletion_requested_at"?: string | null,"email"?: string | null,"first_name"?: string | null,"full_name"?: never,"guardian_consent_at"?: string | null,"guardian_consent_method"?: string | null,"guardian_consent_recorded_by"?: string | null,"guardian_contact"?: string | null,"guardian_name"?: string | null,"last_name"?: string | null,"notification_prefs"?: NonNullable<Json>,"patronymic"?: string | null,"phone"?: string | null,"privacy_version"?: string | null,"pseudonym"?: string | null,"signup_campaign_id"?: string | null,"terms_accepted_at"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "author_display_default"?: Database["public"]['Enums']["author_display"],"birth_year"?: number | null,"consent_requested_at"?: string | null,"created_at"?: string,"deletion_requested_at"?: string | null,"email"?: string | null,"first_name"?: string | null,"full_name"?: never,"guardian_consent_at"?: string | null,"guardian_consent_method"?: string | null,"guardian_consent_recorded_by"?: string | null,"guardian_contact"?: string | null,"guardian_name"?: string | null,"last_name"?: string | null,"membership_declined_at"?: string | null,"notification_prefs"?: NonNullable<Json>,"patronymic"?: string | null,"phone"?: string | null,"privacy_version"?: string | null,"pseudonym"?: string | null,"school_admin_requested_at"?: string | null,"signup_campaign_id"?: string | null,"terms_accepted_at"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -619,14 +619,14 @@ isOneToOne: true
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"avatar_preset": string | null,"bio": string | null,"committee_visible": boolean,"created_at": string,"display_name": string,"grade": number | null,"id": string,"interests": (string)[],"last_active_on": string | null,"locale": string,"onboarded_at": string | null,"role": Database["public"]['Enums']["app_role"],"school_id": string | null,"school_verified_at": string | null,"school_verified_via": string | null,"search_tsv": unknown,"skills": (string)[],"staff_title": string | null,"teacher_status": Database["public"]['Enums']["teacher_status"],"teacher_status_changed_at": string | null,"updated_at": string
+                    "avatar_path": string | null,"avatar_preset": string | null,"bio": string | null,"committee_visible": boolean,"created_at": string,"display_name": string,"grade": number | null,"id": string,"interests": (string)[],"last_active_on": string | null,"locale": string,"onboarded_at": string | null,"role": Database["public"]['Enums']["app_role"],"school_id": string | null,"school_verified_at": string | null,"school_verified_via": string | null,"search_tsv": unknown,"skills": (string)[],"staff_title": string | null,"subjects": (string)[],"teacher_status": Database["public"]['Enums']["teacher_status"],"teacher_status_changed_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"avatar_preset"?: string | null,"bio"?: string | null,"committee_visible"?: boolean,"created_at"?: string,"display_name": string,"grade"?: number | null,"id": string,"interests"?: (string)[],"last_active_on"?: string | null,"locale"?: string,"onboarded_at"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"school_id"?: string | null,"school_verified_at"?: string | null,"school_verified_via"?: string | null,"search_tsv"?: never,"skills"?: (string)[],"staff_title"?: string | null,"teacher_status"?: Database["public"]['Enums']["teacher_status"],"teacher_status_changed_at"?: string | null,"updated_at"?: string
+                    "avatar_path"?: string | null,"avatar_preset"?: string | null,"bio"?: string | null,"committee_visible"?: boolean,"created_at"?: string,"display_name": string,"grade"?: number | null,"id": string,"interests"?: (string)[],"last_active_on"?: string | null,"locale"?: string,"onboarded_at"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"school_id"?: string | null,"school_verified_at"?: string | null,"school_verified_via"?: string | null,"search_tsv"?: never,"skills"?: (string)[],"staff_title"?: string | null,"subjects"?: (string)[],"teacher_status"?: Database["public"]['Enums']["teacher_status"],"teacher_status_changed_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_path"?: string | null,"avatar_preset"?: string | null,"bio"?: string | null,"committee_visible"?: boolean,"created_at"?: string,"display_name"?: string,"grade"?: number | null,"id"?: string,"interests"?: (string)[],"last_active_on"?: string | null,"locale"?: string,"onboarded_at"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"school_id"?: string | null,"school_verified_at"?: string | null,"school_verified_via"?: string | null,"search_tsv"?: never,"skills"?: (string)[],"staff_title"?: string | null,"teacher_status"?: Database["public"]['Enums']["teacher_status"],"teacher_status_changed_at"?: string | null,"updated_at"?: string
+                    "avatar_path"?: string | null,"avatar_preset"?: string | null,"bio"?: string | null,"committee_visible"?: boolean,"created_at"?: string,"display_name"?: string,"grade"?: number | null,"id"?: string,"interests"?: (string)[],"last_active_on"?: string | null,"locale"?: string,"onboarded_at"?: string | null,"role"?: Database["public"]['Enums']["app_role"],"school_id"?: string | null,"school_verified_at"?: string | null,"school_verified_via"?: string | null,"search_tsv"?: never,"skills"?: (string)[],"staff_title"?: string | null,"subjects"?: (string)[],"teacher_status"?: Database["public"]['Enums']["teacher_status"],"teacher_status_changed_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1086,6 +1086,9 @@ isOneToOne: false
 "cancel_account_deletion":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"check_committee_invite":
+{ Args: { "p_invite_code": string }; Returns: string
+                           },
 "committee_search":
 { Args: { "p_certificate_kinds"?: (Database["public"]['Enums']["certificate_kind"])[],"p_grade_max"?: number,"p_grade_min"?: number,"p_limit"?: number,"p_min_hours"?: number,"p_offset"?: number,"p_query"?: string,"p_school_id"?: string,"p_skills"?: (string)[],"p_topics"?: (string)[],"p_work_type"?: Database["public"]['Enums']["work_type"] }; Returns: {
               "avatar_preset": string,"certificates_count": number,"display_name": string,"grade": number,"hours_total": number,"interests": (string)[],"project_count": number,"rank": number,"research_count": number,"school": Json,"school_id": string,"skills": (string)[],"student_id": string
@@ -1095,7 +1098,7 @@ isOneToOne: false
 { Args: { "p_student_id": string }; Returns: Json
                            },
 "complete_onboarding":
-{ Args: { "p_accept_terms"?: boolean,"p_birth_year"?: number,"p_campaign_slug"?: string,"p_first_name": string,"p_grade"?: number,"p_invite_code"?: string,"p_join_code"?: string,"p_last_name": string,"p_locale"?: string,"p_patronymic"?: string,"p_privacy_version"?: string,"p_role": Database["public"]['Enums']["app_role"],"p_school_id"?: string,"p_staff_title"?: string }; Returns: {
+{ Args: { "p_accept_terms"?: boolean,"p_birth_year"?: number,"p_campaign_slug"?: string,"p_display_name"?: string,"p_first_name": string,"p_grade"?: number,"p_invite_code"?: string,"p_join_code"?: string,"p_last_name": string,"p_locale"?: string,"p_patronymic"?: string,"p_privacy_version"?: string,"p_request_school_admin"?: boolean,"p_role": Database["public"]['Enums']["app_role"],"p_school_id"?: string,"p_staff_title"?: string,"p_subjects"?: (string)[] }; Returns: {
               "avatar_path": string | null,
 "avatar_preset": string | null,
 "bio": string | null,
@@ -1115,6 +1118,7 @@ isOneToOne: false
 "search_tsv": unknown,
 "skills": (string)[],
 "staff_title": string | null,
+"subjects": (string)[],
 "teacher_status": Database["public"]['Enums']["teacher_status"],
 "teacher_status_changed_at": string | null,
 "updated_at": string
@@ -1215,6 +1219,9 @@ isOneToOne: false
 "request_account_deletion":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"request_guardian_consent":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "review_work":
 { Args: { "p_comment"?: string,"p_decision": Database["public"]['Enums']["work_status"],"p_defended"?: boolean,"p_grade"?: number,"p_work_id": string }; Returns: {
               "certificate_codes": (string)[],"review_id": string,"status": Database["public"]['Enums']["work_status"]
@@ -1222,6 +1229,9 @@ isOneToOne: false
                            },
 "revoke_certificate":
 { Args: { "p_code": string,"p_reason"?: string,"p_reinstate"?: boolean }; Returns: Database["public"]['Enums']["certificate_status"]
+                           },
+"revoke_committee_invite":
+{ Args: { "p_invite_id": string }; Returns: undefined
                            },
 "revoke_committee_member":
 { Args: { "p_user_id": string }; Returns: undefined
@@ -1251,6 +1261,9 @@ isOneToOne: false
                            },
 "set_initiative_status":
 { Args: { "p_hours"?: number,"p_initiative_id": string,"p_reason"?: string,"p_status": Database["public"]['Enums']["initiative_status"] }; Returns: Database["public"]['Enums']["initiative_status"]
+                           },
+"set_student_grade":
+{ Args: { "p_grade": number,"p_user_id": string }; Returns: number
                            },
 "set_teacher_status":
 { Args: { "p_reason"?: string,"p_status": Database["public"]['Enums']["teacher_status"],"p_user_id": string }; Returns: Database["public"]['Enums']["teacher_status"]
@@ -1287,6 +1300,9 @@ isOneToOne: false
                            },
 "submit_hackathon_materials":
 { Args: { "p_hackathon_id": string,"p_team_id": string,"p_work_id": string }; Returns: undefined
+                           },
+"submit_school_join_code":
+{ Args: { "p_join_code": string }; Returns: boolean
                            },
 "submit_work":
 { Args: { "p_reviewer_id"?: string,"p_work_id": string }; Returns: Database["public"]['Enums']["work_status"]

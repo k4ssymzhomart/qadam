@@ -7,12 +7,19 @@ export const qrKey = () => 'qadam:qr:v1'
 /** `qadam:coupon:v1:<slug>` = the coupon card (written by /me/coupon, P6). */
 export const couponKey = (slug: string) => `qadam:coupon:v1:${slug}`
 
-/** Removes every `qadam:` key from localStorage. */
-export function clearOfflineCaches(storage: Storage = window.localStorage): void {
-  const keys: string[] = []
-  for (let i = 0; i < storage.length; i++) {
-    const key = storage.key(i)
-    if (key?.startsWith(OFFLINE_PREFIX)) keys.push(key)
+/**
+ * Removes every `qadam:` key from localStorage and sessionStorage (US-AUTH-12). `qadam-pref:*` keys are device
+ * preferences and stay; `/login` also keeps `qadam:go:` so a signed-out launch visit keeps its attribution.
+ */
+export function clearOfflineCaches({ keepPrefixes = [] }: { keepPrefixes?: string[] } = {}): void {
+  for (const name of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      const storage = window[name]
+      const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i) ?? '')
+      for (const key of keys)
+        if (key.startsWith(OFFLINE_PREFIX) && !keepPrefixes.some((p) => key.startsWith(p))) storage.removeItem(key)
+    } catch {
+      /* the browser blocks this storage: nothing was saved in it */
+    }
   }
-  for (const key of keys) storage.removeItem(key)
 }

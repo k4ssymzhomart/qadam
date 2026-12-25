@@ -7,14 +7,16 @@ type Own = {
   footnote?: ReactNode
   /** The group of `ListRow`s */
   children: ReactNode
+  /** A white card from 1200 px, for pages that turn mist there (§6.6, §7.31); the page's grid sets the gaps */
+  card?: boolean
   className?: string
 }
 type SettingsSectionProps = Own & Omit<ComponentPropsWithoutRef<'section'>, keyof Own>
 
 /** A `text-heading` h2 (32 above, 12 below) over a group of rows, with an optional footnote (docs/02 §5.6.8). */
-export function SettingsSection({ title, footnote, children, className, ...rest }: SettingsSectionProps) {
+export function SettingsSection({ title, footnote, children, card = false, className, ...rest }: SettingsSectionProps) {
   return (
-    <section className={cn('mt-8', className)} {...rest}>
+    <section className={cn('mt-8', card && 'lg:mt-0 lg:rounded-card lg:bg-white lg:p-6', className)} {...rest}>
       <h2 className="mb-3 text-heading">{title}</h2>
       <div>{children}</div>
       {footnote != null && <p className="mt-3 text-small text-muted">{footnote}</p>}

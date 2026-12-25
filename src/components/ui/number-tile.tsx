@@ -18,7 +18,7 @@ export type NumberTileProps = Own & Omit<ComponentProps<'input'>, keyof Own | 't
 
 const SIZE = {
   lg: 'min-h-15.5 rounded-field text-title',
-  sm: 'min-h-11 min-w-11 rounded-tile text-body-strong max-[359px]:min-w-0',
+  sm: 'min-h-11 min-w-0 rounded-tile text-body-strong',
 } as const
 
 /** Fammy number tile (docs/02 §5.5.12): one radio; selected = ink fill with a white number, hover = line. */

@@ -4,6 +4,7 @@ const SAFE = ['alarm', 'blocks', 'book', 'cake', 'chart-card', 'clipboard', 'clo
 const MODERATE = ['ball', 'bell', 'card', 'door', 'gear', 'gem', 'gift', 'globe', 'gradcap', 'highlighter', 'hourglass', 'lock', 'medal', 'medal-check', 'medal-flame', 'medal-heart', 'medal-star', 'mug', 'plant', 'progress', 'rosette', 'seedling', 'stairs', 'stethoscope', 'streak', 'trash', 'trophy', 'wand'] as const
 const UNSAFE = ['badge', 'crown', 'heart', 'key', 'play', 'puzzle', 'rings', 'shield', 'sparkle', 'tree'] as const
 export type ArtName = (typeof SAFE)[number] | (typeof MODERATE)[number] | (typeof UNSAFE)[number]
+export const isArtName = (v: unknown): v is ArtName => ([...SAFE, ...MODERATE, ...UNSAFE] as readonly unknown[]).includes(v)
 export type ArtSize = 24 | 28 | 40 | 64 | 96 | 124 | 212 | 280 | 420
 const HAS_OFF_FILE = new Set<ArtName>(['tab-home', 'tab-practice', 'tab-profile', 'tab-progress'])
 export const onViolet = (n: ArtName): OnViolet =>

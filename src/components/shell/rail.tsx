@@ -44,7 +44,8 @@ export function Rail({ role, profile, pathname, badges = [], bellBadge }: RailPr
           )}
         >
           <Art name={nav.art} size={28} off={!isActive} />
-          <span className={cn('max-w-full text-center text-tab', isActive ? 'text-ink' : 'text-muted')}>{label}</span>
+          {/* wider than the tile's padding box, so a long word («Волонтёрство») stays centred inside the rail */}
+          <span className={cn('max-w-20 text-center text-tab', isActive ? 'text-ink' : 'text-muted')}>{label}</span>
           {badges.includes(nav.key) && (
             <span
               aria-hidden="true"

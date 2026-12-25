@@ -16,7 +16,7 @@ type GoogleButtonProps = {
 export function GoogleButton({ label, onClick, loading, className, ...rest }: GoogleButtonProps) {
   return (
     <Button variant="ink" size="lg" block loading={loading} onClick={onClick} className={className} {...rest}>
-      <span className="inline-flex items-center gap-3">
+      <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-3">
         <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white">
           <svg viewBox="0 0 48 48" width="18" height="18" focusable="false">
             <path
@@ -37,7 +37,7 @@ export function GoogleButton({ label, onClick, loading, className, ...rest }: Go
             />
           </svg>
         </span>
-        {label}
+        <span className="min-w-0 flex-[1_1_6rem]">{label}</span>
       </span>
     </Button>
   )

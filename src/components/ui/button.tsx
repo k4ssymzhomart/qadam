@@ -44,7 +44,7 @@ export function Button(props: ButtonProps) {
   const t = useTranslations('ui')
   const { variant = 'ink', size = 'lg', block, loading, icon, iconRight, tone, children, className, ...rest } = props
   const classes = cn(
-    'relative inline-flex items-center justify-center gap-2 text-center whitespace-normal select-none',
+    'relative inline-flex max-w-full items-center justify-center gap-2 text-center whitespace-normal select-none',
     'transition-[background-color,color,transform] duration-(--dur-fast) ease-standard motion-safe:active:scale-[.98]',
     'disabled:pointer-events-none disabled:opacity-40 aria-disabled:opacity-40',
     SIZE[size],
@@ -56,9 +56,9 @@ export function Button(props: ButtonProps) {
   )
   const body = (
     <>
-      <span className={cn('inline-flex items-center justify-center gap-2', loading && 'opacity-0')}>
+      <span className={cn('inline-flex min-w-0 items-center justify-center gap-2', loading && 'opacity-0')}>
         {icon && <Glyph name={icon} size={20} />}
-        <span>{children}</span>
+        <span className="min-w-0">{children}</span>
         {iconRight && <Glyph name={iconRight} size={20} />}
       </span>
       {loading && (

@@ -28,7 +28,17 @@ const SEGMENT = {
   md: 'min-h-9 px-3 py-1 text-label',
   sm: cn('min-h-7 px-2.5 py-0.5 text-small-strong', HIT_AREA),
 } as const
-const COLUMNS = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' } as const
+// `rem` grows with the reader's text size: at 200 % the words no longer fit side by side, so the segments stack
+const COLUMNS = {
+  2: 'grid-cols-2 @max-[12rem]:grid-cols-1',
+  3: 'grid-cols-3 @max-[15rem]:grid-cols-1',
+  4: 'grid-cols-4 @max-[18rem]:grid-cols-1',
+} as const
+const STACKED = {
+  2: { pill: '@max-[12rem]:hidden', active: '@max-[12rem]:bg-ink' },
+  3: { pill: '@max-[15rem]:hidden', active: '@max-[15rem]:bg-ink' },
+  4: { pill: '@max-[18rem]:hidden', active: '@max-[18rem]:bg-ink' },
+} as const
 const PILL_WIDTH = { 2: 'w-1/2', 3: 'w-1/3', 4: 'w-1/4' } as const
 const PILL_OFFSET = ['translate-x-0', 'translate-x-full', 'translate-x-2/1', 'translate-x-3/1'] as const
 
@@ -75,13 +85,13 @@ export function SegmentedControl({
       'relative flex items-center justify-center rounded-full text-center break-words select-none',
       'transition-colors duration-(--dur-fast) ease-standard',
       SEGMENT[size],
-      active ? 'text-white' : 'text-ink',
+      active ? cn('text-white', STACKED[columns].active) : 'text-ink',
     )
 
   return (
     <div
       role={semantics === 'tabs' ? 'tablist' : 'radiogroup'}
-      className={cn('rounded-full bg-mist p-1', TRACK[size], className)}
+      className={cn('@container w-full rounded-sheet bg-mist p-1', TRACK[size], className)}
       {...rest}
     >
       <div className={cn('relative grid', COLUMNS[columns])}>
@@ -92,6 +102,7 @@ export function SegmentedControl({
             'motion-safe:transition-transform motion-safe:duration-(--dur-fast) motion-safe:ease-standard',
             PILL_WIDTH[columns],
             PILL_OFFSET[selected] ?? 'hidden',
+            STACKED[columns].pill,
           )}
         />
         {options.map((option, index) => {

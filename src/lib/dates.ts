@@ -72,3 +72,19 @@ export function formatRelative(value: DateInput, locale: Locale, now: DateInput 
 export function formatNumber(value: number, locale: Locale, options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(intlLocale(locale), options).format(value)
 }
+
+/**
+ * The value of a `datetime-local` field, read as Almaty time (UTC+5 all year); null when it is not a real date.
+ * '2026-12-20T18:00' → 2026-12-20T13:00:00.000Z
+ */
+export function parseAlmatyLocal(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null
+  const wall = new Date(`${value}Z`)
+  // Date rolls 31 February over into March: only a value that reads back unchanged was real.
+  if (Number.isNaN(wall.getTime()) || wall.toISOString().slice(0, 16) !== value) return null
+  return new Date(wall.getTime() - 5 * 3_600_000)
+}
+
+/** The other way round: an instant as the value of a `datetime-local` field in Almaty time. */
+export const toAlmatyLocal = (value: DateInput): string =>
+  new Date(toDate(value).getTime() + 5 * 3_600_000).toISOString().slice(0, 16)

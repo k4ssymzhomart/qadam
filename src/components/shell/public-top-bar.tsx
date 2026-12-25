@@ -13,11 +13,13 @@ type PublicTopBarProps = {
   links?: { href: string; label: string }[]
   /** «Войти» · «В кабинет» · none on the portal (the form is on the page) */
   cta: 'signIn' | 'cabinet' | 'none'
+  /** «В кабинет»: the signed-in person's role home */
+  cabinetHref?: string
   className?: string
 }
 
 /** Fammy top bar for public pages (docs/02 §5.3.5): compact switcher below 1200 px, links + inline switcher above. */
-export function PublicTopBar({ tone = 'white', links = [], cta, className }: PublicTopBarProps) {
+export function PublicTopBar({ tone = 'white', links = [], cta, cabinetHref = '/home', className }: PublicTopBarProps) {
   const tAuth = useTranslations('auth')
   const tCommon = useTranslations('common')
   const [scrolled, setScrolled] = useState(false)
@@ -30,7 +32,7 @@ export function PublicTopBar({ tone = 'white', links = [], cta, className }: Pub
   const overViolet = tone === 'overViolet' && !scrolled
   const ctaButton = (size: 'sm' | 'md') =>
     cta === 'none' ? null : (
-      <Button href={cta === 'signIn' ? '/login' : '/home'} size={size} variant={overViolet ? 'white' : 'ink'}>
+      <Button href={cta === 'signIn' ? '/login' : cabinetHref} size={size} variant={overViolet ? 'white' : 'ink'}>
         {cta === 'signIn' ? tAuth('signIn') : tCommon('cabinet')}
       </Button>
     )
@@ -46,7 +48,7 @@ export function PublicTopBar({ tone = 'white', links = [], cta, className }: Pub
         className,
       )}
     >
-      <div className="mx-auto flex min-h-14 max-w-landing items-center gap-4 px-page lg:min-h-20 lg:gap-8 lg:px-page-lg">
+      <div className="mx-auto flex min-h-14 max-w-landing flex-wrap items-center gap-x-2 px-page lg:min-h-20 lg:gap-8 lg:px-page-lg">
         <Logo size="md" tone={overViolet ? 'light' : 'dark'} href="/" />
         {links.length > 0 && (
           <nav className="hidden items-center gap-8 lg:flex">
@@ -64,10 +66,11 @@ export function PublicTopBar({ tone = 'white', links = [], cta, className }: Pub
             ))}
           </nav>
         )}
-        <div className="ml-auto flex items-center gap-2 lg:gap-4">
+        <div className="ml-auto flex min-w-0 flex-[1_1_9.5rem] flex-wrap items-center justify-end gap-x-2 gap-y-1 lg:gap-x-4">
           <LanguageSwitcher variant="compact" tone={overViolet ? 'onViolet' : 'onWhite'} className="lg:hidden" />
           <LanguageSwitcher variant="inline" tone={overViolet ? 'onViolet' : 'onWhite'} className="hidden lg:flex" />
-          <span className="lg:hidden">{ctaButton('sm')}</span>
+          {/* its label takes two lines before the row does */}
+          <span className="max-w-max flex-1 lg:hidden">{ctaButton('sm')}</span>
           <span className="hidden lg:inline-flex">{ctaButton('md')}</span>
         </div>
       </div>

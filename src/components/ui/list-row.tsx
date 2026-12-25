@@ -51,6 +51,18 @@ export function ListRow({
   const pressable = !control && (href !== undefined || onClick !== undefined)
   const end = trailing ?? (pressable ? 'chevron' : 'none')
   const summary = variant === 'summary'
+  // The room the words keep before a value or a tag moves under them
+  const words =
+    value != null && sublabel == null ? 'flex-[1_1_6rem]' : end === 'tag' ? 'flex-[1_1_10rem]' : 'flex-[1_1_8rem]'
+
+  // What stands at the end of every row alike stays on its line; a tag or a button may move under a long label.
+  const fixed =
+    end === 'chevron' ? (
+      <Glyph name="chevron-right" size={20} className="shrink-0 text-gray" />
+    ) : (
+      end === 'toggle' &&
+      trailingContent != null && <span className="flex shrink-0 items-center">{trailingContent}</span>
+    )
 
   const body = (
     <>
@@ -58,29 +70,31 @@ export function ListRow({
       {/* The divider runs from the label's left edge to the right edge; the last row of a group has none. */}
       <span
         className={cn(
-          // wraps: a value that cannot fit beside the label (a nowrap code at 320 px) moves under it
-          'flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1 self-stretch border-b border-line py-2.5 group-last/row:border-b-0',
+          'flex min-w-0 flex-1 items-center gap-3.5 self-stretch border-b border-line py-2.5 group-last/row:border-b-0',
           sublabel != null ? 'min-h-16' : 'min-h-14',
         )}
       >
-        <span className="flex min-w-0 flex-[1_1_8rem] flex-col">
-          <span className={cn('text-body', summary && 'text-muted')}>{label}</span>
-          {sublabel != null && <span className="text-small text-muted">{sublabel}</span>}
-        </span>
-        {value != null && (
-          <span
-            className={cn(
-              'ml-auto max-w-full shrink-0 text-right',
-              summary ? 'text-body-strong' : 'text-label text-muted',
-            )}
-          >
-            {value}
+        {/* wraps: a value that cannot fit beside the label (a nowrap code at 320 px) moves under it */}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1">
+          <span className={cn('flex min-w-0 flex-col wrap-anywhere', words)}>
+            <span className={cn('text-body', summary && 'text-muted')}>{label}</span>
+            {sublabel != null && <span className="text-small text-muted">{sublabel}</span>}
           </span>
-        )}
-        {end === 'chevron' && <Glyph name="chevron-right" size={20} className="shrink-0 text-gray" />}
-        {end !== 'chevron' && end !== 'none' && trailingContent != null && (
-          <span className="flex shrink-0 items-center">{trailingContent}</span>
-        )}
+          {value != null && (
+            <span
+              className={cn(
+                'ml-auto max-w-full shrink-0 text-right wrap-anywhere',
+                summary ? 'text-body-strong' : 'text-label text-muted',
+              )}
+            >
+              {value}
+            </span>
+          )}
+          {(end === 'tag' || end === 'button') && trailingContent != null && (
+            <span className="flex max-w-full min-w-0 items-center">{trailingContent}</span>
+          )}
+        </span>
+        {fixed}
       </span>
     </>
   )

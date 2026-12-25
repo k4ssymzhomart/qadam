@@ -1,6 +1,5 @@
 'use client'
 import { useLocale, useTranslations } from 'next-intl'
-import { useTransition } from 'react'
 import { useOnline } from '@/components/pwa/use-online'
 import { Glyph } from '@/components/ui/glyph'
 import { HIT_AREA } from '@/components/ui/hit-area'
@@ -9,6 +8,7 @@ import { useToast } from '@/components/ui/toast'
 import { setLocale } from '@/features/profile/actions'
 import { localeLabels, locales, type Locale } from '@/i18n/locales'
 import { cn } from '@/lib/cn'
+import { useRun } from '@/lib/use-run'
 
 type LanguageSwitcherProps = {
   variant: 'compact' | 'inline'
@@ -16,31 +16,33 @@ type LanguageSwitcherProps = {
   /** compact only: where the menu opens from 768 px (the rail opens it to the right, level with its foot) */
   side?: 'bottom' | 'top' | 'right'
   align?: 'start' | 'end'
+  /** inline only: «Русский» instead of «RU» (settings, docs/02 §7.31) */
+  fullNames?: boolean
   className?: string
 }
 
 /** RU / KK / EN without a URL change (docs/02 §5.3.6, docs/03 §10.5): a Server Action sets NEXT_LOCALE and refreshes. */
-export function LanguageSwitcher({ variant, tone = 'onWhite', side, align, className }: LanguageSwitcherProps) {
+export function LanguageSwitcher({
+  variant,
+  tone = 'onWhite',
+  side,
+  align,
+  fullNames,
+  className,
+}: LanguageSwitcherProps) {
   const locale = useLocale()
   const t = useTranslations('ui')
   const tCommon = useTranslations('common')
   const tErrors = useTranslations('errors')
   const online = useOnline()
   const toast = useToast()
-  const [pending, startTransition] = useTransition()
+  const [pending, run] = useRun()
   const label = t('language', { language: localeLabels[locale].name })
-  const offlineTap = () => toast.show({ message: t('offlineAction') })
   const choose = (next: Locale) => {
     if (next === locale) return
-    if (!online) return offlineTap() // the Server Action needs the network
-    startTransition(async () => {
-      try {
-        const result = await setLocale(next)
-        if (!result.ok) toast.show({ message: tErrors('generic'), tone: 'error' })
-      } catch {
-        // A connection lost mid-request rejects the action: keep the page instead of the error screen.
-        toast.show({ message: tErrors('generic'), tone: 'error' })
-      }
+    void run(async () => {
+      const result = await setLocale(next)
+      if (!result.ok) toast.show({ message: tErrors('generic'), tone: 'error' })
     })
   }
   const onViolet = tone === 'onViolet'
@@ -52,7 +54,7 @@ export function LanguageSwitcher({ variant, tone = 'onWhite', side, align, class
         aria-label={label}
         aria-busy={pending || undefined}
         data-testid="lang-switcher"
-        className={cn('flex gap-1', className)}
+        className={cn('flex flex-wrap gap-1', className)}
       >
         {locales.map((l) => {
           const active = l === locale
@@ -79,7 +81,7 @@ export function LanguageSwitcher({ variant, tone = 'onWhite', side, align, class
                     : 'text-muted hover:text-ink',
               )}
             >
-              {localeLabels[l].short}
+              {localeLabels[l][fullNames ? 'name' : 'short']}
             </button>
           )
         })}
@@ -111,14 +113,15 @@ export function LanguageSwitcher({ variant, tone = 'onWhite', side, align, class
           data-testid="lang-switcher"
           data-pill=""
           {...props}
-          onClick={online ? props.onClick : offlineTap}
+          onClick={online ? props.onClick : () => void run(async () => {})} // offline: only says so
           className={cn(
             'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-small-strong transition-colors duration-(--dur-fast) aria-disabled:opacity-40',
             HIT_AREA,
             onViolet ? 'text-white hover:bg-violet-press' : 'text-ink hover:bg-mist',
           )}
         >
-          <Glyph name="globe" size={16} />
+          {/* in the header of a narrow phone with twice the text size there is room for the letters only */}
+          <Glyph name="globe" size={16} className="@max-[10.25rem]:hidden" />
           <span lang={locale}>{localeLabels[locale].short}</span>
         </button>
       )}

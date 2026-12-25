@@ -5,7 +5,9 @@ import {
   createContext,
   useContext,
   useEffect,
+  useId,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ComponentPropsWithoutRef,
@@ -15,6 +17,7 @@ import {
 import { cn } from '@/lib/cn'
 import { Glyph } from './glyph'
 import { IconButton } from './icon-button'
+import { Notice } from './notice'
 
 export type ToastTone = 'neutral' | 'success' | 'error'
 export type ToastAction = { label: string; onClick: () => void }
@@ -29,41 +32,58 @@ export type ToastOptions = {
 }
 
 type ToastRecord = { id: number; message: string; tone: ToastTone; action?: ToastAction; duration: number }
+/** An open sheet: it shows what is said from its opening on (`from` = the first toast id that belongs to it). */
+type Outlet = { id: string; from: number }
+type Snapshot = { toasts: readonly ToastRecord[]; outlets: readonly Outlet[] }
 type ToastStore = {
   subscribe: (listener: () => void) => () => void
-  getSnapshot: () => readonly ToastRecord[]
+  getSnapshot: () => Snapshot
   show: (options: ToastOptions) => number
   dismiss: (id: number) => void
+  dismissErrors: () => void
+  claim: (id: string) => () => void
 }
 
 const MAX_STACK = 2 // docs/02 §5.4.5: at most two stacked, newest on top
 const NONE: readonly ToastRecord[] = []
-const serverSnapshot = () => NONE
+const EMPTY: Snapshot = { toasts: NONE, outlets: [] }
+const serverSnapshot = () => EMPTY
+
+/** The sheet a toast belongs to, or undefined: then the page's `Toaster` shows it. */
+const outletOf = ({ outlets }: Snapshot, toast: ToastRecord) => outlets.findLast((o) => o.from <= toast.id)
+
+/** One count for all stores: a caller may still hold the id of a toast from the page before. */
+let nextId = 1
 
 function createToastStore(): ToastStore {
-  let toasts = NONE
-  let nextId = 1
+  let state = EMPTY
   const listeners = new Set<() => void>()
-  const emit = () => listeners.forEach((listener) => listener())
+  const set = (next: Partial<Snapshot>) => {
+    state = { ...state, ...next }
+    listeners.forEach((listener) => listener())
+  }
+  const keep = (test: (toast: ToastRecord) => boolean) => {
+    const toasts = state.toasts.filter(test)
+    if (toasts.length !== state.toasts.length) set({ toasts })
+  }
   return {
     subscribe: (listener) => {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    getSnapshot: () => toasts,
+    getSnapshot: () => state,
     show: ({ message, tone = 'neutral', action, duration }) => {
       if (typeof window === 'undefined') return 0 // toasts answer user actions; never on the server
       const id = nextId++
       const ms = duration ?? (tone === 'error' ? 8000 : action ? 6000 : 4000)
-      toasts = [...toasts, { id, message, tone, action, duration: ms }].slice(-MAX_STACK)
-      emit()
+      set({ toasts: [...state.toasts, { id, message, tone, action, duration: ms }].slice(-MAX_STACK) })
       return id
     },
-    dismiss: (id) => {
-      const next = toasts.filter((toast) => toast.id !== id)
-      if (next.length === toasts.length) return
-      toasts = next
-      emit()
+    dismiss: (id) => keep((toast) => toast.id !== id),
+    dismissErrors: () => keep((toast) => toast.tone !== 'error'),
+    claim: (id) => {
+      set({ outlets: [...state.outlets, { id, from: nextId }] })
+      return () => set({ outlets: state.outlets.filter((o) => o.id !== id) })
     },
   }
 }
@@ -77,10 +97,66 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return <ToastContext value={store}>{children}</ToastContext>
 }
 
-/** `show({ message, tone, action, duration })` returns the toast id; `dismiss(id)` removes it early. */
+/**
+ * `show({ message, tone, action, duration })` returns the toast id; `dismiss(id)` removes it early, `dismissErrors()`
+ * clears what the last attempt left before a new one.
+ */
 export function useToast() {
   const store = useContext(ToastContext)
-  return useMemo(() => ({ show: store.show, dismiss: store.dismiss }), [store])
+  return useMemo(() => ({ show: store.show, dismiss: store.dismiss, dismissErrors: store.dismissErrors }), [store])
+}
+
+/**
+ * What is said while a modal sheet is open, inside that sheet (docs/02 §5.4.6): a toast would lie under the top layer
+ * on an inert page. An error stays until the next attempt or until the sheet closes; the rest leaves after its time.
+ * What was read here is not said again on the page; what is said in the moment the sheet closes goes to the page.
+ */
+export function SheetMessages({ open, className }: { open: boolean; className?: string }) {
+  const store = useContext(ToastContext)
+  const state = useSyncExternalStore(store.subscribe, store.getSnapshot, serverSnapshot)
+  const id = useId()
+  const root = useRef<HTMLDivElement>(null)
+  const said = useRef(new Set<number>())
+
+  useEffect(() => {
+    if (!open) return
+    const ids = said.current
+    const release = store.claim(id)
+    return () => {
+      ids.forEach((said) => store.dismiss(said))
+      ids.clear()
+      release()
+    }
+  }, [open, store, id])
+
+  const mine = open ? state.toasts.filter((toast) => outletOf(state, toast)?.id === id) : NONE
+  const latest = mine.at(-1)
+  const replaced = mine.length > 1 ? mine[0]?.id : undefined
+  useEffect(() => {
+    if (replaced !== undefined) store.dismiss(replaced)
+  }, [replaced, store])
+  useEffect(() => {
+    if (!latest) return
+    said.current.add(latest.id)
+    root.current?.scrollIntoView?.({ block: 'nearest' })
+    if (latest.tone === 'error' || !Number.isFinite(latest.duration)) return
+    const timer = window.setTimeout(() => store.dismiss(latest.id), latest.duration)
+    return () => window.clearTimeout(timer)
+  }, [latest, store])
+
+  if (!latest) return null
+  return (
+    <div ref={root} className={className}>
+      <Notice
+        key={latest.id}
+        tone={latest.tone === 'error' ? 'danger' : latest.tone}
+        live={latest.tone === 'error' ? 'alert' : 'status'}
+        data-testid="sheet-message"
+      >
+        {latest.message}
+      </Notice>
+    </div>
+  )
 }
 
 type ToasterProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> & {
@@ -93,7 +169,8 @@ type ToasterProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> & {
 
 const PLACEMENT = {
   tabbar: 'bottom-[calc(var(--tabbar-h)+0.75rem)] md:left-[calc(var(--spacing-rail)+1.5rem)]',
-  actionbar: 'bottom-[calc(var(--spacing-actionbar)+var(--safe-bottom)+0.75rem)] md:left-6',
+  // --actionbar-h is the bar's measured height with its safe area (ActionBar): one button or two, one line or more
+  actionbar: 'bottom-[calc(var(--actionbar-h,calc(var(--spacing-actionbar)+var(--safe-bottom)))+0.75rem)] md:left-6',
   bottom: 'bottom-[calc(var(--safe-bottom)+0.75rem)] md:left-6',
 } as const
 const COLUMN = 'flex flex-col items-center gap-2 md:items-start'
@@ -104,8 +181,8 @@ const COLUMN = 'flex flex-col items-center gap-2 md:items-start'
  */
 export function Toaster({ placement = 'tabbar', className, ...rest }: ToasterProps) {
   const store = useContext(ToastContext)
-  const toasts = useSyncExternalStore(store.subscribe, store.getSnapshot, serverSnapshot)
-  const newestFirst = [...toasts].reverse()
+  const state = useSyncExternalStore(store.subscribe, store.getSnapshot, serverSnapshot)
+  const newestFirst = state.toasts.filter((toast) => !outletOf(state, toast)).reverse()
   const errors = newestFirst.filter((toast) => toast.tone === 'error')
   const others = newestFirst.filter((toast) => toast.tone !== 'error')
   const errorsOnTop = (errors[0]?.id ?? 0) > (others[0]?.id ?? 0)
@@ -116,7 +193,8 @@ export function Toaster({ placement = 'tabbar', className, ...rest }: ToasterPro
     <div
       data-testid="toaster"
       className={cn(
-        'pointer-events-none fixed inset-x-6 z-(--z-toast) mx-auto flex max-w-85.5 flex-col max-[359px]:inset-x-4',
+        // container: with large text the message goes under its icon and close button
+        'pointer-events-none fixed inset-x-[24px] z-(--z-toast) mx-auto flex max-w-85.5 flex-col max-md:@container max-[359px]:inset-x-[16px]',
         'md:right-auto md:bottom-6 md:mx-0',
         PLACEMENT[placement],
         className,
@@ -140,7 +218,7 @@ export function Toaster({ placement = 'tabbar', className, ...rest }: ToasterPro
 const ACTION =
   '-my-3 inline-flex min-h-11 shrink-0 items-center text-label font-semibold text-white underline-offset-4 hover:underline focus-visible:underline'
 
-/** The ink pill; its timer pauses while it is hovered or holds focus. */
+/** The ink pill; its timer pauses while a mouse is over it or it holds focus. */
 function ToastView({ toast, onDismiss }: { toast: ToastRecord; onDismiss: (id: number) => void }) {
   const t = useTranslations('ui')
   const [hovered, setHovered] = useState(false)
@@ -159,13 +237,13 @@ function ToastView({ toast, onDismiss }: { toast: ToastRecord; onDismiss: (id: n
       data-testid="toast"
       data-tone={tone}
       data-surface="ink"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onPointerEnter={(event) => setHovered(event.pointerType === 'mouse')} // a tap would hold it for good
+      onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={(event: FocusEvent<HTMLDivElement>) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false)
       }}
-      className="pointer-events-auto flex min-h-12 w-fit max-w-full items-center gap-3 rounded-pill bg-ink px-5 py-3 text-label text-white shadow-toast motion-safe:animate-fade-in"
+      className="pointer-events-auto flex min-h-12 w-fit max-w-full items-center gap-3 rounded-pill bg-ink px-5 py-3 text-label text-white shadow-toast motion-safe:animate-fade-in @max-[16rem]:flex-wrap @max-[16rem]:px-4"
     >
       {tone !== 'neutral' && (
         <span
@@ -178,7 +256,7 @@ function ToastView({ toast, onDismiss }: { toast: ToastRecord; onDismiss: (id: n
           <Glyph name={tone === 'success' ? 'check' : 'close'} size={16} />
         </span>
       )}
-      <p className="min-w-0">{message}</p>
+      <p className="min-w-0 @max-[16rem]:order-last @max-[16rem]:basis-full">{message}</p>
       {action && (
         <button
           type="button"
@@ -197,7 +275,7 @@ function ToastView({ toast, onDismiss }: { toast: ToastRecord; onDismiss: (id: n
           label={t('close')}
           variant="ink"
           size="sm"
-          className="-my-3 -mr-3"
+          className="-my-3 -mr-3 @max-[16rem]:ml-auto"
           onClick={() => onDismiss(id)}
         />
       )}

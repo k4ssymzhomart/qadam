@@ -30,6 +30,18 @@ for (const role of ROLES) {
   })
 }
 
+test('rail labels stay inside the rail', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`/dev/ui/shells?role=student&path=${encodeURIComponent('/home')}`)
+  const rail = page.getByTestId('rail')
+  const box = (await rail.boundingBox())!
+  for (const label of await rail.locator('li span:not([aria-hidden])').all()) {
+    const b = (await label.boundingBox())!
+    expect(b.x).toBeGreaterThanOrEqual(box.x)
+    expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width)
+  }
+})
+
 test('the rail language menu opens to the right of the rail, inside the viewport', async ({ page }) => {
   for (const size of [
     { width: 768, height: 1024 },

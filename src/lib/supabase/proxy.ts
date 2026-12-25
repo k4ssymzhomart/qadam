@@ -2,6 +2,7 @@
 // Session refresh and the signed-out redirect only; layouts, Server Actions, Route Handlers and RLS authorise.
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { PAGE_HEADER } from '@/lib/auth/routes'
 
 const PUBLIC = ['/', '/explore', '/verify', '/go', '/coupon', '/login', '/signup', '/auth', '/privacy', '/terms', '/offline', '/dev', '/api']
 const isPublic = (p: string) => PUBLIC.some((x) => p === x || (x !== '/' && p.startsWith(x + '/')))
@@ -9,7 +10,14 @@ const isPublic = (p: string) => PUBLIC.some((x) => p === x || (x !== '/' && p.st
 // docs/03 §18.9: /me and /coupon responses never leak a referrer or land in a shared cache, redirects included.
 const isPrivatePath = (p: string) => p === '/me' || p.startsWith('/me/') || p.startsWith('/coupon/')
 
+/**
+ * A Server Action posts to the page it was pressed on and cannot read a redirect from here: the page would only say
+ * «try again». Such a request goes through, and the action itself sends a signed-out person to /login (viewer.ts).
+ */
+const isServerAction = (request: NextRequest) => request.method === 'POST' && request.headers.has('next-action')
+
 export async function updateSession(request: NextRequest) {
+  request.headers.set(PAGE_HEADER, request.nextUrl.pathname) // always ours, never the browser's
   let response = NextResponse.next({ request })
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -30,7 +38,7 @@ export async function updateSession(request: NextRequest) {
   )
   // No code between createServerClient and getClaims() (random sign-outs otherwise).
   const { data } = await supabase.auth.getClaims()
-  if (!data?.claims && !isPublic(request.nextUrl.pathname)) {
+  if (!data?.claims && !isPublic(request.nextUrl.pathname) && !isServerAction(request)) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.search = ''

@@ -5,12 +5,15 @@ import { Art } from '@/components/ui/art'
 import { Avatar, AvatarStack } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { CARD_LINK, Card } from '@/components/ui/card'
+import { DataTable } from '@/components/ui/data-table'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Glyph } from '@/components/ui/glyph'
 import { ListRow } from '@/components/ui/list-row'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { Ring } from '@/components/ui/ring'
 import { SectionHeader } from '@/components/ui/section-header'
 import { SettingsSection } from '@/components/ui/settings-section'
+import { StatTile } from '@/components/ui/stat-tile'
 import { StatusPill, type StatusPillProps } from '@/components/ui/status-pill'
 import { SummaryCard } from '@/components/ui/summary-card'
 import { Tag } from '@/components/ui/tag'
@@ -20,6 +23,11 @@ import type { ArtName } from '@/config/art'
 import { cn } from '@/lib/cn'
 
 // /dev/ui · display components (docs/02 §5.6.1–§5.6.13). Sample copy is hard-coded here only (dev, 404 in production).
+
+const SCHOOLS = [
+  { id: 'binom', name: 'Школа BINOM', city: 'Астана', students: 640 },
+  { id: 'lyceum', name: 'Лицей № 5', city: 'Алматы', students: 1240 },
+]
 
 function Gallery({ id, name, children }: { id: string; name: string; children: ReactNode }) {
   return (
@@ -569,6 +577,53 @@ export function DisplaySection() {
           <Demo caption="size={40}, загружено 4 из 12">
             <AvatarStack people={TEAM.slice(0, 4)} total={12} size={40} />
           </Demo>
+        </div>
+      </Gallery>
+
+      <Gallery id="stat-tile" name="StatTile">
+        <div className="grid gap-4 md:grid-cols-2">
+          <StatTile value="1 240" label="Ученики" delta="+12 за неделю" art="gradcap" />
+          <Card tone="violet" padding={24}>
+            <StatTile value={24} label="Часы волонтёрства" onViolet />
+          </Card>
+        </div>
+      </Gallery>
+
+      <Gallery id="data-table" name="DataTable">
+        <div className="flex flex-col gap-4 rounded-card bg-mist p-4">
+          <DataTable
+            caption="Школы"
+            rows={SCHOOLS}
+            rowKey={(r) => r.id}
+            empty={null}
+            columns={[
+              {
+                key: 'name',
+                header: 'Название',
+                rowHeader: true,
+                cell: (r) => <TextLink href="#data-table">{r.name}</TextLink>,
+              },
+              { key: 'city', header: 'Город', cell: (r) => r.city },
+              { key: 'students', header: 'Ученики', numeric: true, cell: (r) => r.students },
+              {
+                key: 'actions',
+                header: 'Действия',
+                actions: true,
+                cell: () => (
+                  <Button variant="ghost" size="sm">
+                    Изменить
+                  </Button>
+                ),
+              },
+            ]}
+          />
+          <DataTable
+            caption="Пустая таблица"
+            rows={[]}
+            rowKey={String}
+            columns={[]}
+            empty={<EmptyState size="section" art="envelope" title="Кодов ещё нет" />}
+          />
         </div>
       </Gallery>
     </div>

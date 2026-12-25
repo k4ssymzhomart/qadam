@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderWithIntl } from './render'
 
 // A failed setLocale (network drop mid-request) must not replace the page with the error screen.
-vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ refresh: () => {} }) }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
+  useRouter: () => ({ refresh: () => {} }),
+  unstable_rethrow: () => {},
+}))
 vi.mock('@/features/profile/actions', () => ({ setLocale: () => Promise.reject(new TypeError('Failed to fetch')) }))
 
 const { LanguageSwitcher } = await import('@/components/shell/language-switcher')

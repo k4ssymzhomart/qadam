@@ -73,7 +73,13 @@ export async function LegalDocument({ doc }: { doc: 'policy' | 'terms' }) {
           </h2>
           <Body text={tx(`sections.${id}.body`, values)} />
           {doc === 'policy' && id === 'whoSees' && (
-            <div className="-mx-page overflow-x-auto px-page md:mx-0 md:px-0">
+            // Wider than a phone: with the focus on it the arrow keys scroll it (WebKit does not do that by itself)
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={tt('caption', values)}
+              className="-mx-page overflow-x-auto px-page focus-visible:-outline-offset-2 md:mx-0 md:px-0"
+            >
               <table
                 data-testid="privacy-who-sees"
                 className="w-full min-w-[34rem] border-collapse text-left text-label"

@@ -7,6 +7,12 @@ test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || isMobile,
 const WIDTHS = [320, 390, 768, 1440]
 const PAGES = [
   '/',
+  '/login',
+  '/login?view=reset',
+  '/signup',
+  '/signup?role=student',
+  '/signup?role=committee',
+  '/explore',
   '/dev/ui',
   ...ROLES.map((r) => `/dev/ui/shells?role=${r}&path=${encodeURIComponent(SAMPLE[r].path)}`),
 ]

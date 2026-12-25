@@ -13,8 +13,10 @@ type AppHeaderProps = {
   /** The page title: the large `h1` under root and pushed bars, the header's name in focused flows. */
   title: string
   tone?: 'white' | 'violet'
-  /** pushed / focused: an href, or `true` for history back */
-  back?: string | true
+  /** The page turns mist from 1200 px (§6.6): so does the bar */
+  onMist?: boolean
+  /** pushed / focused: an href, `true` for history back, a handler inside a flow, or `false` for no button */
+  back?: string | boolean | (() => void)
   /** focused: close instead of back */
   close?: string
   /** pushed: ≤ 2 IconButtons */
@@ -23,6 +25,8 @@ type AppHeaderProps = {
   showSearch?: boolean
   /** root: the bell shows the unread dot */
   bellBadge?: boolean
+  /** root: a settings IconButton in place of the language pill (Profile, docs/02 §7.14) */
+  settings?: { href: string; label: string }
   /** root from 768 px: page actions beside the title */
   desktopActions?: ReactNode
   /** hero roots (Home, Profile): the h1 sits in the words block instead */
@@ -38,11 +42,13 @@ export function AppHeader({
   variant,
   title,
   tone = 'white',
+  onMist,
   back,
   close,
   actions,
   showSearch,
   bellBadge,
+  settings,
   desktopActions,
   hideTitle,
   progress,
@@ -74,9 +80,14 @@ export function AppHeader({
 
   const onViolet = tone === 'violet' && !scrolled
   const glyphVariant = onViolet ? 'onViolet' : 'plain'
-  const backButton = (href: string | true | undefined, glyph: 'back' | 'close', label: string) =>
-    href === true ? (
-      <IconButton glyph={glyph} label={label} variant={glyphVariant} onClick={() => router.back()} />
+  const backButton = (href: AppHeaderProps['back'], glyph: 'back' | 'close', label: string) =>
+    href === true || typeof href === 'function' ? (
+      <IconButton
+        glyph={glyph}
+        label={label}
+        variant={glyphVariant}
+        onClick={() => (href === true ? router.back() : href())}
+      />
     ) : href ? (
       <IconButton glyph={glyph} label={label} variant={glyphVariant} href={href} />
     ) : null
@@ -88,8 +99,9 @@ export function AppHeader({
         aria-label={variant === 'focused' ? title : undefined}
         data-surface={onViolet ? 'violet' : undefined}
         className={cn(
-          'sticky top-0 z-(--z-sticky) flex min-h-header items-center gap-2 px-3 pt-(--safe-top) transition-colors duration-(--dur-fast)',
+          '@container sticky top-0 z-(--z-sticky) flex min-h-header items-center gap-2 px-3 pt-(--safe-top) transition-colors duration-(--dur-fast)',
           onViolet ? 'bg-transparent text-white' : 'bg-white text-ink',
+          onMist && 'lg:bg-mist',
           scrolled && !onViolet && 'border-b border-line',
           variant === 'root' && 'md:hidden',
         )}
@@ -106,7 +118,11 @@ export function AppHeader({
                 variant={glyphVariant}
                 href="/notifications"
               />
-              <LanguageSwitcher variant="compact" tone={onViolet ? 'onViolet' : 'onWhite'} />
+              {settings ? (
+                <IconButton glyph="settings" label={settings.label} variant={glyphVariant} href={settings.href} />
+              ) : (
+                <LanguageSwitcher variant="compact" tone={onViolet ? 'onViolet' : 'onWhite'} />
+              )}
             </div>
           </>
         )}
@@ -141,7 +157,7 @@ export function AppHeader({
       </header>
       {variant !== 'focused' && !hideTitle && (
         <div className="flex items-end justify-between gap-4 px-page pb-2 pt-2 md:pt-8 lg:px-page-lg lg:pt-10">
-          <h1 ref={titleRef} className="text-title lg:text-title-xl">
+          <h1 ref={titleRef} className="min-w-0 text-title lg:text-title-xl">
             {title}
           </h1>
           {variant === 'root' && desktopActions && (

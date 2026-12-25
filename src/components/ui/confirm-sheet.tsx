@@ -39,6 +39,7 @@ export function ConfirmSheet({
   const [pending, setPending] = useState(false)
 
   async function confirm() {
+    if (pending || !rest.open) return // a second tap while the sheet slides out
     setPending(true)
     try {
       await onConfirm()

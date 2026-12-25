@@ -1,8 +1,10 @@
 'use client'
 import { useTranslations } from 'next-intl'
-import { useId, useMemo, useState, type ReactNode } from 'react'
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { ArtName } from '@/config/art'
 import { cn } from '@/lib/cn'
+import { searchWords } from '@/lib/search-words'
 import { Glyph } from './glyph'
 import { OptionRow } from './option-row'
 import { SearchField } from './search-field'
@@ -46,12 +48,32 @@ export function SelectField({
   const t = useTranslations('ui')
   const id = useId()
   const [open, setOpen] = useState(false)
+  const [used, setUsed] = useState(false)
   const [query, setQuery] = useState('')
   const selected = options.find((o) => o.value === value)
   const filtered = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase()
-    return q ? options.filter((o) => o.label.toLocaleLowerCase().includes(q)) : options
+    const words = searchWords(query.toLocaleLowerCase())
+    return options.filter((o) => words.every((word) => o.label.toLocaleLowerCase().includes(word)))
   }, [options, query])
+  const field = useRef<HTMLButtonElement>(null)
+  const byArrow = useRef(false)
+  /** Reached with the arrow keys and not confirmed yet: Esc leaves the field as it was. */
+  const [marked, setMarked] = useState<string>()
+  const choose = (next: string) => {
+    if (!open) return // a second tap while the list slides out
+    onChange(next)
+    setMarked(next)
+    setOpen(false)
+    setQuery('')
+  }
+  // The arrow keys of a radio group choose as they move, so they must not close the list; Enter and Space confirm.
+  function onListKey(e: KeyboardEvent<HTMLElement>) {
+    byArrow.current = e.key.startsWith('Arrow')
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    if (!(e.target instanceof HTMLInputElement)) return
+    e.preventDefault()
+    choose(e.target.value)
+  }
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
 
   return (
@@ -61,12 +83,18 @@ export function SelectField({
         {optional && ` ${t('optional')}`}
       </span>
       <button
+        ref={field}
         type="button"
         aria-haspopup="dialog"
         aria-labelledby={`${id}-label ${id}-value`}
         aria-describedby={describedBy}
+        data-invalid={error ? true : undefined}
         disabled={disabled}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setUsed(true)
+          setMarked(undefined)
+          setOpen(true)
+        }}
         className={cn(
           'flex min-h-14 w-full items-center justify-between gap-3 rounded-field bg-mist px-4 text-left text-body',
           'disabled:opacity-50 contrast-more:ring-1 contrast-more:ring-gray contrast-more:ring-inset',
@@ -74,7 +102,7 @@ export function SelectField({
         )}
         {...rest}
       >
-        <span id={`${id}-value`} className={cn('min-w-0 flex-1', !selected && 'text-gray')}>
+        <span id={`${id}-value`} className={cn('min-w-0 flex-1 wrap-break-word', !selected && 'text-muted')}>
           {selected?.label ?? placeholder}
         </span>
         <Glyph name="chevron-down" size={20} className="shrink-0 text-gray" />
@@ -92,41 +120,47 @@ export function SelectField({
           </p>
         )
       )}
-      <Sheet
-        open={open}
-        onClose={() => setOpen(false)}
-        title={label}
-        size={options.length >= SEARCH_FROM ? 'tall' : 'auto'}
-      >
-        {options.length >= SEARCH_FROM && (
-          <SearchField
-            value={query}
-            onChange={setQuery}
-            resultCount={query ? filtered.length : undefined}
-            placeholder={t('search')}
-          />
+      {/* In <body>: the search is a form of its own, and a form must not sit inside the form this field belongs to */}
+      {used &&
+        createPortal(
+          <div className="contents" onSubmit={(e) => e.stopPropagation()}>
+            <Sheet
+              open={open}
+              onClose={() => setOpen(false)}
+              onAfterClose={() => field.current?.focus()} // Safari gives a tapped button no focus to return to
+              title={label}
+              size={options.length >= SEARCH_FROM ? 'tall' : 'auto'}
+            >
+              {options.length >= SEARCH_FROM && (
+                <SearchField
+                  value={query}
+                  onChange={setQuery}
+                  resultCount={query ? filtered.length : undefined}
+                  placeholder={t('search')}
+                />
+              )}
+              {filtered.length === 0 && <p className="py-2 text-body text-muted">{t('nothingFound')}</p>}
+              <fieldset className="flex flex-col gap-2" onKeyDown={onListKey} onKeyUp={() => (byArrow.current = false)}>
+                <legend className="sr-only">{label}</legend>
+                {filtered.map((o) => (
+                  <OptionRow
+                    key={o.value}
+                    type="radio"
+                    name={`${id}-options`}
+                    label={o.label}
+                    description={o.description}
+                    art={o.art}
+                    inputValue={o.value}
+                    checked={o.value === (marked ?? value)}
+                    onChange={() => open && setMarked(o.value)}
+                    onClick={() => !byArrow.current && choose(o.value)}
+                  />
+                ))}
+              </fieldset>
+            </Sheet>
+          </div>,
+          document.body,
         )}
-        <fieldset className="flex flex-col gap-2">
-          <legend className="sr-only">{label}</legend>
-          {filtered.map((o) => (
-            <OptionRow
-              key={o.value}
-              type="radio"
-              name={`${id}-options`}
-              label={o.label}
-              description={o.description}
-              art={o.art}
-              inputValue={o.value}
-              checked={o.value === value}
-              onChange={() => {
-                onChange(o.value)
-                setOpen(false)
-                setQuery('')
-              }}
-            />
-          ))}
-        </fieldset>
-      </Sheet>
     </div>
   )
 }
