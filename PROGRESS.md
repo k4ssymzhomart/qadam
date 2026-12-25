@@ -55,7 +55,7 @@ Posted 2026-12-15. The agent runs no hosted step until the matching block is tic
 - **One hosted database.** The free Supabase plan allows two active projects and the owner's «uki» uses one, so `qadam-prod` (ref `jkjkmvxjhqndsfmoelkf`) serves the previews **and** the live site (the fallback of P1 §0.3; the owner agreed). Consequences: no demo seed there, STOP B and STOP C are one step, and test sign-ups on a preview are real rows to delete before launch.
 - **Migrations:** 19 of 19 applied on 2026-12-25 after the owner's approval. The owner's network drops encrypted Postgres connections (ports 5432 and 6543 reset during the TLS handshake), so `supabase db push` and `migration list` cannot run from it. Used instead: `pnpm exec supabase db query --yes --remote=<ref> -f <file>`, which goes over HTTPS, one transaction per file together with its `supabase_migrations.schema_migrations` row. From another network `db push` works as usual and finds nothing to do.
 - **Check after the load:** 2,880 facts (functions, grants per role and column, policies, triggers, constraints, indexes, enums, buckets, history) are identical on the local and the hosted database; security advisors show the expected lints only; `lower('ҚАДАМ') = 'қадам'` holds.
-- **Vercel:** production address `https://qadam-gamma-seven.vercel.app` (`qadam.vercel.app` is taken). Nothing is deployed to production. Protection covers every `vercel.app` address, production included: open production in the project's settings at launch, or visitors meet a Vercel login. Vercel treats a project's first deployment as production, whatever the branch: one such build was started by mistake on 2026-12-24 and cancelled before it finished.
+- **Vercel:** production address `https://qadam-gamma-seven.vercel.app` (`qadam.vercel.app` is taken). Nothing is deployed to production. Protection covers every `vercel.app` address, production included: open production in the project's settings at launch, or visitors meet a Vercel login. Vercel treats a project's first deployment as production, whatever the branch: one such build was started by mistake on 2026-12-24 and cancelled before it finished. The next push (`cbac3ec`, 2026-12-25) built as a preview: `/explore` and `/login` answer 200 and the project shows no runtime errors.
 - **Pull requests:** 1 (`p1-foundation` → `main`) and 2 (`p2-auth-roles` → `p1-foundation`); the app and database jobs passed on both.
 
 ### Decisions
@@ -391,7 +391,7 @@ Branch `p3-volunteering`, cut from `p2-auth-roles` on 2026-12-25 (pull requests 
 - [ ] **F1.2** hours history on `/me` and the hours card on Home, pending separate, disputes and corrections (P3-S18, S19, S21).
 - [ ] Touched: **ROLE5** (P3-S15, S16), **F5.2** in-app bell and `/notifications` (P3-S22), **F6.3** `/me/qr` (P3-S11), **F4.1** certificate rows + `/me/certificates` (P3-S17, S20).
 - [ ] `20261217000100_volunteering_rules.sql` implements every Δ3 item 1–13 and gaps G1–G5 only; no Δ4–Δ7 work.
-- [ ] `pnpm db:test` green incl. `020-volunteering.sql` (15) and `021-volunteering-rules.sql` (63); advisors show only expected lints; `pnpm db:types` regenerated; seed runs on a fresh database.
+- [ ] `pnpm db:test` green incl. `020-volunteering.sql` (15) and `021-volunteering-rules.sql` (63, now 71 with G6); advisors show only expected lints; `pnpm db:types` regenerated; seed runs on a fresh database.
 - [ ] Every acceptance criterion in §4 passes; Vitest, Playwright (§9.4) and the manual QA (§9.5) are green.
 - [ ] `pnpm i18n:check` green; new KK strings listed in `messages/kk.review.md`.
 - [ ] Lighthouse mobile accessibility ≥ 95 on `/volunteer`, `/volunteer/[id]` and `/me/qr` (scores recorded in `PROGRESS.md`); DevTools › Application › Manifest still shows the app installable; if `@axe-core/playwright` is installed, zero critical or serious violations on those routes, otherwise a note for P7's audit in `PROGRESS.md`.
@@ -400,8 +400,8 @@ Branch `p3-volunteering`, cut from `p2-auth-roles` on 2026-12-25 (pull requests 
 - [ ] `PROGRESS.md` updated: what was built, the decisions of §0 and gaps G1–G5, the `created_by` limitation, the measured `/volunteer` bundle, known gaps (reminders, nudges and dispute escalation wait for P7; inbox cards for P5; guest pages for P4), how to demo (§2), and the §11 hand-off copied.
 
 ### Handed over by P1 and P2
-- [ ] `zxing-wasm` resolvable from the root, so that `scripts/copy-zxing-wasm.mjs` copies the decoder (P1).
-- [ ] `src/lib/polling.ts` · `usePolling` (P1).
+- [x] `zxing-wasm` resolvable from the root, so that `scripts/copy-zxing-wasm.mjs` copies the decoder (P1).
+- [x] `src/lib/polling.ts` · `usePolling` (P1).
 - [ ] `/volunteer` and `/scan` answer 404 until P3: the links on `/home` and the manifest shortcuts must work (P2).
 - [ ] `pickHomePill`: add rule 3, refine rule 1; keep `ConfirmSchoolCard` and `FinishProfileCard` (P2).
 - [ ] «Назначить координатора» for the curator (initiative scope) and `/scan` (P2).
@@ -411,8 +411,8 @@ Branch `p3-volunteering`, cut from `p2-auth-roles` on 2026-12-25 (pull requests 
 
 ### Work order (P3 §0)
 - [x] (1) Δ3 migration, seed, pgTAP
-- [ ] (2) pure modules + Vitest
-- [ ] (3) QR + scanner engine
+- [x] (2) pure modules + Vitest
+- [x] (3) QR + scanner engine
 - [ ] (4) feed, detail, join
 - [ ] (5) builder, proposals, approval
 - [ ] (6) attendance + confirmation
@@ -425,4 +425,11 @@ Branch `p3-volunteering`, cut from `p2-auth-roles` on 2026-12-25 (pull requests 
 - **Gap fills (P3 §5.5):** G1 cancelling an action cancels its registered and waiting signups; G2 notification payloads carry `position` (N-02), `name` (N-09), `hours` (N-08), `title` and `expires_at` (N-23); G3 `initiative_feed` adds `waitlist_enabled`, `grade_min`, `grade_max`, `off_campus`, `my_confirmed_at`, `my_waitlist_position`; G4 `initiative_signups.disputed_at` and `dispute_message`; G5 `mark_attendance` answers `invalid_token` without an identity for anyone who is not a verified student of the school.
 - **The Δ3 file is `20261225000100_volunteering_rules.sql`,** not `20261217000100_…` as docs/03 §6.7, docs/05 and the prompts name it. P2 added `20261224000100` and `20261224000200` after the canonical dates were fixed, and `20261224000100` redefines `grant_coordinator`: with the earlier name every fresh database would end up with P2's version instead of Δ3's, and the hosted database, which already has the 24 December files, would need an out-of-order push. The same holds for Δ4–Δ7: date each file after the newest migration, and start redefined functions from their latest definition.
 - `grant_coordinator` keeps P2's rule (a new or an expired grant notifies, a changed end date does not) inside the Δ3 body.
+- **G6 (found while building, P3-S24, N9): the meeting link is closed in the database.** The table grant let every student of the school read `initiatives.online_url` through the API, whatever the pages hide. The column left the `select` grant; `public.initiative_link(id)` returns it to registered and attending students, the proposer, the staff of the school and the admin. Consequence for later phases: `initiatives` has a column-level `select` grant now, so a new column needs its own `grant select (…)`, and `select('*')` on it fails.
+- **Join states the prompt leaves open:** after the end an unmarked registration reads «Акция прошла»; a mark taken back before the end counts as registered; a cancelled own signup counts as none; someone else's draft reads as closed.
+- **Hours:** the school year goes by the date of the action, not of the confirmation. Pending hours ignore the daily cap of 8, so they can be higher than what is booked later.
+- **The feed shows the viewer's own school only,** because `join_initiative` refuses everyone else.
+- **Editing a published action changes its hours only when its duration changes.** Coordinators chosen on a draft are not stored (no column); they are named on publishing.
+- **Walk-in picker:** staff see legal names, a student with a live grant sees the display names members of the school already see.
+- **Texts:** `notifications.membership_verified.body` is reworded («Школа подтвердила, что ты в ней учишься: {school}.»), because the sentence in docs/01 breaks the case of the school's name; `home.pill.scannerTitle` is P2's `home.title.scanner`; `public/sw.js` went to `qdm-v2`, because the offline page changed.
 
