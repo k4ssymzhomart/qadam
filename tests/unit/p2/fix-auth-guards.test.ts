@@ -49,18 +49,25 @@ const modules = {
   'src/features/analytics/actions.ts': await import('@/features/analytics/actions'),
   'src/features/attendance/actions.ts': await import('@/features/attendance/actions'),
   'src/features/auth/actions.ts': await import('@/features/auth/actions'),
+  'src/features/hackathons/actions.ts': await import('@/features/hackathons/actions'),
   'src/features/notifications/actions.ts': await import('@/features/notifications/actions'),
   'src/features/onboarding/actions.ts': await import('@/features/onboarding/actions'),
   'src/features/privacy/actions.ts': await import('@/features/privacy/actions'),
   'src/features/profile/actions.ts': await import('@/features/profile/actions'),
+  'src/features/reports/actions.ts': await import('@/features/reports/actions'),
+  'src/features/teams/actions.ts': await import('@/features/teams/actions'),
   'src/features/volunteer/actions.ts': await import('@/features/volunteer/actions'),
+  'src/features/works/actions.ts': await import('@/features/works/actions'),
 }
 
-/** For signed-out people too: signing in and out, the language, and events that say nothing without a session. */
+/**
+ * For signed-out people too: signing in and out, the language, events that say nothing without a session, and the files of
+ * the showcase.
+ */
 const OPEN = new Set(
   [
     'startGoogle sendEmailCode verifyEmailCode signInWithPassword signUpWithPassword resendConfirmation',
-    'requestPasswordReset signOut setLocale setPseudoLocale trackClientEvent pingActivity',
+    'requestPasswordReset signOut setLocale setPseudoLocale trackClientEvent pingActivity getPublicWorkFileUrl',
   ].flatMap((names) => names.split(' ')),
 )
 
@@ -104,13 +111,61 @@ const INPUT: Record<string, unknown> = {
   saveInitiative: { intent: 'draft' },
   decideProposal: { initiativeId: id, decision: 'approve', version: 'v1', grantOrganizer: false },
   cancelInitiative: { initiativeId: id, reason: 'Rain' },
-  deleteDraft: { initiativeId: id },
+  deleteDraft: { initiativeId: id, workId: id }, // of volunteer and of works
   grantInitiativeCoordinator: { initiativeId: id, userId: id },
   revokeCoordinatorGrant: { grantId: id },
   confirmAttendance: { initiativeId: id },
   setSignupHours: { signupId: id, hours: 2, reason: 'Left early' },
   adjustHours: { signupId: id, hours: 2, note: 'Left early' },
   raiseCapacity: { initiativeId: id },
+  saveWorkDraft: { type: 'project', title: 'Clean water' },
+  attachWorkFile: {
+    workId: id,
+    storagePath: `${id}/${id}.pdf`,
+    fileName: 'Report.pdf',
+    mimeType: 'application/pdf',
+    sizeBytes: 1,
+    sortOrder: 1,
+  },
+  renameWorkFile: { fileId: id, fileName: 'Report' },
+  reorderWorkFiles: { workId: id, orderedIds: [id] },
+  removeWorkFile: { fileId: id },
+  setWorkCover: { workId: id, coverPath: null },
+  getWorkFileUrl: { workId: id, fileId: id },
+  submitWork: { workId: id, noSurnameConfirmed: false },
+  withdrawWork: { workId: id },
+  setWorkPrivacy: { workId: id, visibility: 'school' },
+  createReport: { targetType: 'work', targetId: id, reason: 'spam' },
+  createTeamCall: { name: 'AB', about: '', roles: [{ preset: 'designer', slots: 1 }], context: 'work' },
+  updateTeamRoles: { teamId: id, roles: [] },
+  setRecruiting: { teamId: id, isRecruiting: false },
+  applyToTeam: { teamId: id },
+  withdrawApplication: { applicationId: id },
+  decideApplication: { applicationId: id, accept: true },
+  leaveTeam: { teamId: id },
+  removeMember: { teamId: id, userId: id },
+  transferLead: { teamId: id, newOwnerId: id },
+  saveHackathon: {
+    title: 'Hack',
+    summary: '',
+    description: '',
+    registrationOpensAt: '',
+    registrationClosesAt: '',
+    startsAt: '2030-01-01T10:00',
+    endsAt: '2030-01-02T10:00',
+    submissionDeadline: '',
+    minTeamSize: 2,
+    maxTeamSize: 5,
+    maxTeams: null,
+    partnerId: null,
+    visibility: 'school',
+  },
+  deleteHackathon: { id },
+  setHackathonStatus: { hackathonId: id, status: 'in_progress' },
+  registerTeam: { hackathonId: id, teamId: id },
+  unregisterTeam: { hackathonId: id, teamId: id },
+  ensureMaterialsWork: { hackathonId: id, teamId: id },
+  submitFinalMaterials: { hackathonId: id, teamId: id, workId: id, noSurnameConfirmed: true },
 }
 
 const walk = (dir: string): string[] =>
@@ -147,5 +202,11 @@ describe('Server Actions without a session', () => {
     await modules['src/features/analytics/actions.ts'].trackClientEvent('app_opened', {}, false)
     expect(await modules['src/features/profile/actions.ts'].setLocale('kk')).toEqual({ ok: true, data: undefined })
     expect(touched).toEqual([])
+  })
+
+  it('a file of the showcase is asked for with `showcase_work` and nothing else', async () => {
+    const { getPublicWorkFileUrl } = modules['src/features/works/actions.ts']
+    await expect(getPublicWorkFileUrl({ workId: id, fileId: id })).rejects.toThrow('rpc showcase_work')
+    expect(touched).toEqual(['rpc showcase_work'])
   })
 })
