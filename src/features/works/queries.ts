@@ -5,6 +5,7 @@ import 'server-only'
 import { getTranslations } from 'next-intl/server'
 import { cache } from 'react'
 import { isArtName } from '@/config/art'
+import { takesMaterials } from '@/features/hackathons/state'
 import { isComplete } from '@/features/teams/queries'
 import { getCurators } from '@/features/volunteer/queries'
 import type { Locale } from '@/i18n/locales'
@@ -12,6 +13,7 @@ import type { Viewer } from '@/lib/auth/viewer'
 import { capitalizeFirst, formatFileSize, formatShortDate, formatShortDateWithYear } from '@/lib/dates'
 import { formatGrade } from '@/lib/grade'
 import { createClient } from '@/lib/supabase/server'
+import { DRAFT_COLUMNS, draftOf } from './draft-row'
 import { WORKS_PAGE, type ProjectsState } from './feed-state'
 import { fileKind, fileTypeLabel } from './files'
 import { readWorkLinks } from './links'
@@ -243,6 +245,22 @@ export async function getWorksFeed(
 export const getMyWorks = async (viewer: Viewer, locale: Locale, limit: number): Promise<WorkCardItem[]> =>
   toMineCards(viewer, (await readMine(viewer)).slice(0, limit), locale)
 
+/** My works that could still look for people (P4-S9): editable, not anonymous and without a team */
+export async function getCallWorks(viewer: Viewer): Promise<{ id: string; title: string }[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('works')
+    .select('id, title')
+    .eq('author_id', viewer.id)
+    .in('status', ['draft', 'needs_revision'])
+    .neq('author_display', 'anonymous')
+    .is('team_id', null)
+    .order('updated_at', { ascending: false })
+    .limit(LIST)
+  check('works.call', error)
+  return data!
+}
+
 export type WorkSteps = {
   /** A work that a teacher has returned, mine or of my team */
   needsRevision: { id: string } | null
@@ -334,8 +352,9 @@ type MaskedWork = StoredWork & {
   reviews: Review[] | null
 }
 
-const ROW = `author_id, reviewer_id, revision_count, is_hidden, created_at, submitted_at,
-  schools(name_ru, name_kk, name_en), hackathons!works_hackathon_id_fkey(id, title),
+const ROW = `author_id, reviewer_id, revision_count, is_hidden, created_at, submitted_at, ${DRAFT_COLUMNS},
+  schools(name_ru, name_kk, name_en),
+  hackathons!works_hackathon_id_fkey(id, title, status, submission_deadline, ends_at),
   teams!works_team_id_fkey(id, name, owner_id,
     team_members(user_id, is_lead, joined_at, profiles(display_name, avatar_preset)))` as const
 
@@ -351,6 +370,12 @@ async function readWork(supabase: Client, id: string): Promise<{ work: MaskedWor
   const [{ data, error }, row] = await Promise.all([supabase.rpc('get_work', { p_work_id: id }), readRow(supabase, id)])
   check('works.work', error)
   return { work: data as MaskedWork | null, row }
+}
+
+/** `open`: it takes materials now, on its own page and from the lead only (P4-S15). */
+function hackathonOf(row: Row['hackathons']): OwnWork['hackathon'] {
+  if (!row) return null
+  return { id: row.id, title: row.title, open: takesMaterials(row) }
 }
 
 /** Handed in to its hackathon (G5). The table does not show which work a team has handed in (G6). */
@@ -434,7 +459,7 @@ async function readOwn(supabase: Client, viewer: Viewer, work: MaskedWork, row: 
     feedback: feedbackOf(reviews, locale),
     hidden: row.is_hidden ? { reason } : null,
     team: row.teams && teamOf(row.teams),
-    hackathon: row.hackathons,
+    hackathon: hackathonOf(row.hackathons),
     final,
     hasCertificate: (certificate.count ?? 0) > 0,
   }
@@ -551,21 +576,26 @@ export async function getWorkForm(
         authorDisplay: me.data?.author_display_default ?? 'pseudonym',
         reviewerId: null,
       },
+      version: null,
       status: null,
       files: [],
       hasCover: false,
       signature,
+      author: null,
       team: null,
       hackathon,
+      handInAt: null,
       reviewers,
       usedBytes,
       round: 1,
+      feedback: null,
       final: false,
     }
   }
 
   const { work, row } = saved
   if (!work?.is_mine || !row) return null
+  const place = hackathonOf(row.hackathons)
   const [content, final] = await Promise.all([
     readContent(supabase, work, locale),
     isFinal(supabase, work.id, row.hackathons),
@@ -573,26 +603,23 @@ export async function getWorkForm(
   return {
     values: {
       id: work.id,
-      type: work.type,
-      title: work.title,
-      description: content.description,
-      subject: work.subject ?? '',
-      tags: work.tags,
-      links: content.links,
-      visibility: work.visibility,
-      authorDisplay: work.author_display,
+      ...draftOf(row),
       // Whoever has left the school is no choice any more.
       reviewerId: reviewers.find((one) => one.id === row.reviewer_id)?.id ?? null,
     },
+    version: row.updated_at,
     status: work.status,
     files: content.files.map((file, i) => ({ ...file, sizeBytes: work.files[i]!.size_bytes })),
     hasCover: work.cover_path !== null,
     signature: row.author_id === viewer.id ? signature : null,
+    author: content.author,
     team: row.teams && { id: row.teams.id, name: row.teams.name },
-    hackathon: row.hackathons,
+    hackathon: place && { id: place.id, title: place.title },
+    handInAt: place?.open && row.teams ? place.id : null,
     reviewers,
     usedBytes,
     round: row.revision_count + 1,
+    feedback: feedbackOf(work.reviews ?? [], locale),
     final,
   }
 }

@@ -18,6 +18,10 @@ import { fits, tidyLine, tidyText } from './text'
 import type { AuthorDisplay, WorkLink, WorkType, WorkVisibility } from './types'
 
 const id = z.uuid()
+/** `updated_at` of a work, letter by letter as the database has written it: with it the browser says what it has seen */
+export const draftVersion = z.iso.datetime({ offset: true })
+/** The answer to somebody who sends a draft that has changed since they have seen it */
+export const DRAFT_CHANGED = 'projects.builder.draftChanged'
 /** The form holds null for «none»; the actions only ask whether it is there. */
 const optionalId = id.nullish().transform((v) => v ?? undefined)
 const visibility = z.enum(['private', 'school', 'public']) satisfies z.ZodType<WorkVisibility>
@@ -53,6 +57,7 @@ const wrongTags = (tags: readonly string[]) => {
   return (tidy.length > WORK_TAGS_MAX || tidy.some((t) => t.length > WORK_TAG_MAX)) && 'projects.builder.errTags'
 }
 const wrongLinks = (links: readonly LinkInput[]) => {
+  if (links.length > 5 * WORK_LINKS_MAX) return 'projects.builder.linksMax' // no form sends so many: they are not read
   if (links.some(({ url }) => !parseWorkLink(url))) return 'projects.builder.linkHttps'
   return tidyLinks(links).length > WORK_LINKS_MAX && 'projects.builder.linksMax'
 }
@@ -116,13 +121,15 @@ export const checkMaterials = (
 
 /**
  * `saveWorkDraft`. Only the type and the title have to be right: everything else may wait until the work is sent. A field
- * that is missing stays as it is in the database, an empty one is emptied. WorkFormValues go in as they are.
+ * that is missing stays as it is in the database, an empty one is emptied; a new work has no title yet that could stay.
+ * WorkFormValues go in as they are. Whoever saves an old work says which version of it they have seen.
  */
 export const workDraftSchema = z
   .object({
     id: optionalId,
+    version: draftVersion.nullish().transform((v) => v ?? undefined),
     type: (z.enum(['project', 'research']) satisfies z.ZodType<WorkType>).nullish(),
-    title: z.string(),
+    title: z.string().optional(),
     description: z.string().nullish(),
     subject: z.string().nullish(),
     tags: z.array(z.string()).optional(),
@@ -136,8 +143,9 @@ export const workDraftSchema = z
     addErrors(
       ctx,
       errorsOf({
-        type: !v.type && 'projects.builder.errType',
-        title: wrongTitle(v.title),
+        version: v.id !== undefined && !v.version && 'errors.invalid_input',
+        type: !v.type && (v.type === null || !v.id) && 'projects.builder.errType',
+        title: (v.title !== undefined || !v.id) && wrongTitle(v.title ?? ''),
         description: wrongDescription(v.description ?? '', 0),
         subject: Boolean(v.subject?.trim()) && !workSubject(v.subject!) && 'projects.builder.errSubject',
         tags: wrongTags(v.tags ?? []),
@@ -147,8 +155,8 @@ export const workDraftSchema = z
   )
   .transform((v) => ({
     ...v,
-    type: v.type!,
-    title: tidyLine(v.title),
+    type: v.type ?? undefined,
+    title: v.title === undefined ? undefined : tidyLine(v.title),
     description: v.description === undefined ? undefined : tidyText(v.description ?? '') || null,
     subject: v.subject === undefined ? undefined : workSubject(v.subject),
     tags: v.tags && tidyTags(v.tags),
@@ -200,7 +208,12 @@ export const workFileUrlSchema = z.object({ workId: id, fileId: id, download: z.
 
 export const workIdSchema = z.object({ workId: id })
 /** `reviewerId` empty: any teacher of the school */
-export const submitWorkSchema = z.object({ workId: id, reviewerId: optionalId, noSurnameConfirmed: z.boolean() })
+export const submitWorkSchema = z.object({
+  workId: id,
+  version: draftVersion,
+  reviewerId: optionalId,
+  noSurnameConfirmed: z.boolean(),
+})
 /** `noSurnameConfirmed`: the box that appears when the name is about to be hidden on a work with files */
 export const workPrivacySchema = z
   .object({

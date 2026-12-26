@@ -226,6 +226,12 @@ describe('sanitizeFileName', () => {
     expect(emoji.endsWith('😀.png')).toBe(true)
   })
 
+  it('does not read a name of any length to its end', () => {
+    const start = performance.now()
+    expect(sanitizeFileName(`a${'.'.repeat(200_000)}b`, 'pdf')).toMatch(/^a.*\.pdf$/)
+    expect(performance.now() - start).toBeLessThan(500)
+  })
+
   it('gives a photo that became a JPEG the extension .jpg', () => {
     expect(sanitizeFileName('Схема.png', 'jpg')).toBe('Схема.jpg')
     expect(sanitizeFileName('IMG_0001.jpeg', 'jpg')).toBe('IMG_0001.jpg')

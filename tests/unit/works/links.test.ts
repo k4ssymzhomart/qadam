@@ -45,6 +45,13 @@ describe('parseWorkLink', () => {
     expect(parseWorkLink(`https://example.org/${'a'.repeat(3000)}`)).toBeNull()
   })
 
+  it('gives up on a long text at once', () => {
+    const start = performance.now()
+    expect(parseWorkLink(`a${' '.repeat(200_000)}b`)).toBeNull()
+    expect(parseWorkLink(`a${'\u200D'.repeat(200_000)}b`)).toBeNull()
+    expect(performance.now() - start).toBeLessThan(500)
+  })
+
   it('does not mind spaces around the address or a capital scheme', () => {
     expect(parseWorkLink('  https://youtu.be/x \n')?.url).toBe('https://youtu.be/x')
     expect(parseWorkLink('\u00A0https://youtu.be/x\u200B')?.url).toBe('https://youtu.be/x')

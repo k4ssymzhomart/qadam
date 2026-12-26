@@ -22,7 +22,8 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async ({ locale, namespace }: { locale: Locale; namespace: 'projects' }) =>
     createTranslator({ locale, namespace, messages: { ru, kk, en }[locale] as typeof ru }),
 }))
-const { getMyWorks, getWorkForm, getWorkPage, getWorksFeed, getWorkSteps } = await import('@/features/works/queries')
+const { getCallWorks, getMyWorks, getWorkForm, getWorkPage, getWorksFeed, getWorkSteps } =
+  await import('@/features/works/queries')
 
 const id = '50000000-0000-4000-a000-000000000001'
 const who = (change: object = {}) =>
@@ -439,6 +440,21 @@ describe('Мои', () => {
   })
 })
 
+describe('getCallWorks', () => {
+  it('offers my own works that can still be changed, are not anonymous and have no team', async () => {
+    tables({ works: { data: [{ id: 'w-1', title: 'Умная теплица' }] } })
+    expect(await getCallWorks(student)).toEqual([{ id: 'w-1', title: 'Умная теплица' }])
+    expect(asked('works').map(({ filters }) => filters)).toEqual([
+      { author_id: 'me', status: ['draft', 'needs_revision'], 'author_display!': 'anonymous', team_id: null },
+    ])
+  })
+
+  it('throws when the database fails', async () => {
+    tables({ works: refused('timeout', '57014') })
+    await expect(getCallWorks(student)).rejects.toThrow('57014')
+  })
+})
+
 describe('getWorkSteps', () => {
   it('names the work that was returned last, my newest draft and how many were accepted', async () => {
     const team = { author_id: 'friend', team_id: 't', teams: members('friend', 'me') }
@@ -524,6 +540,25 @@ const stored = (change: object = {}) => ({
   schools: { name_ru: 'Школа BINOM', name_kk: 'BINOM мектебі', name_en: null },
   hackathons: null as object | null,
   teams: null as object | null,
+  type: 'research',
+  title: 'Качество воды',
+  summary: 'Коротко',
+  body: 'Мы взяли пробы.',
+  subject: 'chemistry',
+  tags: ['вода'],
+  links: [{ url: 'https://youtu.be/abc', label: 'Сайт Омаровой' }, { url: 'http://unsafe.test' }],
+  visibility: 'school',
+  author_display: 'pseudonym',
+  updated_at: '2026-12-16T07:00:00.123456+00:00',
+  ...change,
+})
+const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString()
+const hackathon = (change: object = {}) => ({
+  id: 'hack',
+  title: 'BINOM Hack',
+  status: 'in_progress',
+  submission_deadline: null as string | null,
+  ends_at: ago(-1),
   ...change,
 })
 const review = (day: number, change: object = {}) => ({
@@ -766,12 +801,23 @@ describe('the part of the author and the team', () => {
   })
 
   it('knows the final materials of a hackathon from its function', async () => {
-    const hackathons = { id: 'hack', title: 'BINOM Hack' }
+    const hackathons = hackathon({ status: 'judging' })
     const handed = (work_id: string) => ({ hackathon_submissions: { data: [{ team_id: 'team', work_id }] } })
     const final = await ownPage({}, { hackathons }, {}, handed(id))
-    expect([final.hackathon, final.final]).toEqual([hackathons, true])
+    expect([final.hackathon, final.final]).toEqual([{ id: 'hack', title: 'BINOM Hack', open: false }, true])
     expect(db.rpc).toHaveBeenCalledWith('hackathon_submissions', { p_hackathon_id: 'hack' })
     expect((await ownPage({}, { hackathons }, {}, handed('another work'))).final).toBe(false)
+  })
+
+  it.each([
+    ['while it runs', { status: 'in_progress' }, true],
+    ['until its deadline, not until its end', { status: 'in_progress', submission_deadline: ago(1) }, false],
+    ['until its end, when it has no deadline', { status: 'in_progress', ends_at: ago(1) }, false],
+    ['not before it has begun', { status: 'registration_open' }, false],
+    ['not once the results are being prepared', { status: 'judging' }, false],
+  ])('knows that the hackathon takes materials %s', async (_name, change, open) => {
+    const rest = { hackathon_submissions: { data: [] } }
+    expect((await ownPage({}, { hackathons: hackathon(change) }, {}, rest)).hackathon?.open).toBe(open)
   })
 })
 
@@ -828,15 +874,19 @@ describe('getWorkForm', () => {
         authorDisplay: 'anonymous',
         reviewerId: null,
       },
+      version: null,
       status: null,
       files: [],
       hasCover: false,
       signature: { pseudonym: 'Star-9', name: 'Аружан С.', young: false },
+      author: null,
       team: null,
       hackathon: null,
+      handInAt: null,
       reviewers: [{ id: 'teacher', name: 'Гульнара С.', meta: 'Биология' }],
       usedBytes: 1234,
       round: 1,
+      feedback: null,
       final: false,
     })
     expect(asked('profile_private')[0]!.filters).toEqual({ user_id: 'me' })
@@ -871,9 +921,7 @@ describe('getWorkForm', () => {
 
   it('opens my work as it is saved', async () => {
     const files = masked().files.map((file) => ({ ...file, file_name: `Отчёт ${file.position}.pdf` }))
-    const found = await form(masked({ is_mine: true, status: 'needs_revision', subject: 'chemistry', files }), {
-      revision_count: 2,
-    })
+    const found = await form(masked({ is_mine: true, status: 'needs_revision', files }), { revision_count: 2 })
     expect(found).toMatchObject({
       values: {
         id,
@@ -887,6 +935,7 @@ describe('getWorkForm', () => {
         authorDisplay: 'pseudonym',
         reviewerId: 'teacher',
       },
+      version: '2026-12-16T07:00:00.123456+00:00',
       status: 'needs_revision',
       hasCover: true,
       signature: { pseudonym: 'Star-9' },
@@ -900,6 +949,14 @@ describe('getWorkForm', () => {
     expect(JSON.stringify(found)).not.toContain('-path')
   })
 
+  it('takes the texts and their version from one read: a teammate may save between two of them', async () => {
+    const now = { title: 'Качество воды в Есиле', body: null, updated_at: '2026-12-16T07:00:01+00:00' }
+    expect(await form(masked({ is_mine: true, status: 'draft' }), now)).toMatchObject({
+      values: { title: 'Качество воды в Есиле', description: 'Коротко' },
+      version: '2026-12-16T07:00:01+00:00',
+    })
+  })
+
   it('leaves the signature to the author when a teammate writes', async () => {
     const teams = { id: 'team', name: 'Smart Astana', owner_id: 'friend', team_members: [] }
     const found = await form(masked({ is_mine: true, status: 'draft' }), { author_id: 'friend', teams })
@@ -907,18 +964,35 @@ describe('getWorkForm', () => {
     expect(JSON.stringify(found)).not.toContain('friend')
   })
 
+  it('brings what the teacher has said last, and the name on the work', async () => {
+    const reviews = [review(18, { decision: 'needs_revision', comment: 'Нет раздела о целях.' })]
+    const found = await form(masked({ is_mine: true, status: 'needs_revision', author_label: 'Star-9', reviews }))
+    expect(found).toMatchObject({
+      author: 'Star-9',
+      feedback: { decision: 'needs_revision', reviewer: 'Гульнара С.', comment: 'Нет раздела о целях.' },
+    })
+    expect(await form(masked({ is_mine: true, reviews: null }))).toMatchObject({ feedback: null })
+  })
+
   it('forgets a teacher who is no choice any more, and keeps a subject of its own', async () => {
-    const found = await form(masked({ is_mine: true, subject: 'Робототехника' }), { reviewer_id: 'who has left' })
+    const found = await form(masked({ is_mine: true }), { reviewer_id: 'who has left', subject: 'Робототехника' })
     expect(found!.values).toMatchObject({ reviewerId: null, subject: 'Робототехника' })
   })
 
   it('knows what was handed in to a hackathon', async () => {
-    const hackathons = { id: 'hack', title: 'BINOM Hack' }
     const rest = { hackathon_submissions: { data: [{ team_id: 'team', work_id: id }] } }
-    expect(await form(masked({ is_mine: true }), { hackathons }, { rest })).toMatchObject({
-      hackathon: hackathons,
-      final: true,
-    })
+    const found = await form(masked({ is_mine: true }), { hackathons: hackathon() }, { rest })
+    expect(found?.hackathon).toEqual({ id: 'hack', title: 'BINOM Hack' })
+    expect(found?.final).toBe(true)
+  })
+
+  it('knows where a team hands its work in while the hackathon runs', async () => {
+    const teams = { id: 'team', name: 'Smart Astana', owner_id: 'friend', team_members: [] }
+    const rest = { hackathon_submissions: { data: [] } }
+    const at = async (change: object) => (await form(masked({ is_mine: true, status: 'draft' }), change, { rest }))!
+    expect((await at({ teams, hackathons: hackathon() })).handInAt).toBe('hack')
+    expect((await at({ teams, hackathons: hackathon({ status: 'judging' }) })).handInAt).toBeNull()
+    expect((await at({ hackathons: hackathon() })).handInAt).toBeNull() // nobody has a team yet
   })
 
   it('is closed for everybody else, also for those who may read the row', async () => {

@@ -13,7 +13,10 @@ const file1 = '60000000-0000-4000-a000-000000000001'
 const file2 = '60000000-0000-4000-a000-000000000002'
 const file3 = '60000000-0000-4000-a000-000000000003'
 const pathOf = (file: string, ext = 'pdf') => `${id}/${file}.${ext}`
-const student = { id: me, role: 'student', schoolId: 's', grade: 10, locale: 'ru' }
+const student = { id: me, role: 'student', schoolId: 's', grade: 10, locale: 'ru', isStudentMember: true }
+/** `updated_at` as PostgREST writes it: what the page has seen, and what somebody else has made of it since */
+const seen = '2026-12-10T04:59:00.123456+00:00'
+const since = '2026-12-10T04:59:30.5+00:00'
 let viewer: typeof student
 
 type Objects = Promise<{ data: { name: string }[] | null; error: Error | null }>
@@ -37,8 +40,8 @@ const client = {
 vi.mock('next/server', () => ({ after: (fn: () => unknown) => fn() }))
 vi.mock('next/cache', () => ({ refresh }))
 vi.mock('next/navigation', () => ({
-  redirect: (to: string) => {
-    throw new Error(`REDIRECT ${to}`)
+  redirect: (to: string, type = 'push') => {
+    throw new Error(`REDIRECT ${type} ${to}`)
   },
 }))
 vi.mock('@/features/analytics/track', () => ({ track }))
@@ -83,6 +86,8 @@ describe('saveWorkDraft', () => {
   const input = { type: 'project', title: 'Чистая вода' }
   const inserted = { 'works insert': { data: { id: other, updated_at: 'v1' } } }
   const updated = { 'works update': { data: [{ id, updated_at: 'v2' }] } }
+  /** The save of a draft that the browser knows */
+  const old = { id, version: seen, ...input }
 
   it('makes a draft of what the form has sent and re-renders nothing', async () => {
     database(inserted)
@@ -121,12 +126,80 @@ describe('saveWorkDraft', () => {
 
   it('a later save touches only the fields that came with it', async () => {
     database(updated)
-    const answer = await a.saveWorkDraft({ id, ...input, description: '' })
+    const answer = await a.saveWorkDraft({ ...old, description: '' })
     expect(answer).toEqual({ ok: true, data: { id, version: 'v2' } })
+    // Only on the version that the browser has seen
+    const filters = { id, updated_at: seen }
     expect(db.queries).toEqual([
-      { table: 'works', op: 'update', values: { ...input, body: null, summary: null }, filters: { id } },
+      { table: 'works', op: 'update', values: { ...input, body: null, summary: null }, filters },
     ])
     expect(Object.keys(values()[0] as object)).toEqual(['type', 'title', 'body', 'summary'])
+
+    await a.saveWorkDraft({ id, version: seen, tags: ['вода'] })
+    expect(values()[1]).toEqual({ tags: ['вода'] })
+  })
+
+  describe('others may have the same draft open', () => {
+    const row = {
+      status: 'draft',
+      team_id: team as string | null,
+      type: 'project',
+      title: 'Чистая вода',
+      summary: 'Их',
+      body: 'Их текст' as string | null,
+      subject: null,
+      tags: ['лёд'],
+      links: [{ url: 'https://youtu.be/x', label: 'Моё видео', kind: 'other' }],
+      visibility: 'school',
+      author_display: 'pseudonym',
+      updated_at: since,
+    }
+    const there = (change: Partial<typeof row> = {}) =>
+      database({ 'works update': { data: [] }, 'works select': { data: { ...row, ...change } } })
+
+    it('writes nothing over a newer version and says what the draft has now', async () => {
+      const newer = {
+        type: 'project',
+        title: 'Чистая вода',
+        description: 'Их текст',
+        subject: '',
+        tags: ['лёд'],
+        links: [{ url: 'https://youtu.be/x', label: 'youtu.be', kind: 'video' }],
+        visibility: 'school',
+        authorDisplay: 'pseudonym',
+      }
+      const answer = { ok: true, data: { id, version: since, newer } }
+      there()
+      expect(await a.saveWorkDraft({ ...old, description: 'Мой текст' })).toEqual(answer)
+      expect(db.queries.map(({ op, filters }) => [op, filters])).toEqual([
+        ['update', { id, updated_at: seen }],
+        ['select', { id }],
+      ])
+      // Whatever else is wrong with that save is said once it is written on the version of today
+      expect(await a.saveWorkDraft({ ...old, authorDisplay: 'anonymous' })).toEqual(answer)
+      expect(console.error).not.toHaveBeenCalled()
+    })
+
+    it('a save without a field only asks for a newer version', async () => {
+      there()
+      const ask = (version: string) => a.saveWorkDraft({ id, version })
+      expect(await ask(seen)).toMatchObject({ ok: true, data: { version: since, newer: { description: 'Их текст' } } })
+      expect(await ask(since)).toEqual({ ok: true, data: { id, version: since } })
+      expect(db.writes()).toEqual([])
+      there({ status: 'submitted' })
+      expect(errorOf(await ask(since))).toEqual(['errors.forbidden'])
+    })
+
+    it('needs to know which version the browser has seen', async () => {
+      for (const version of [undefined, null, 'yesterday'])
+        expect(errorOf(await a.saveWorkDraft({ ...old, version }))).toEqual(['errors.invalid_input', 'version'])
+      expect(db.queries).toEqual([])
+    })
+
+    it('no answer from the database is no refusal: the browser tries again', async () => {
+      database({ 'works update': { data: [] }, 'works select': refused('fetch failed', '') })
+      expect(errorOf(await a.saveWorkDraft(old))).toEqual(['errors.generic'])
+    })
   })
 
   it('a second attempt goes on with the draft whose answer got lost', async () => {
@@ -142,6 +215,7 @@ describe('saveWorkDraft', () => {
     drafts({ id, title, work_files: [] })
     expect(await a.saveWorkDraft(again)).toMatchObject({ data: { id } })
     expect(steps).toEqual(['select works', 'update works'])
+    expect(db.queries[1]!.filters).toEqual({ id }) // no answer has told the browser its version
     // Only mine, only a draft, only of the last minutes
     expect(db.queries[0]!.filters).toEqual({
       author_id: me,
@@ -157,7 +231,7 @@ describe('saveWorkDraft', () => {
 
   it('looks for no lost draft once the browser knows the id', async () => {
     database(updated)
-    await a.saveWorkDraft({ id, ...input, lostTitles: ['Чистая вода'] })
+    await a.saveWorkDraft({ ...old, lostTitles: ['Чистая вода'] })
     expect(steps).toEqual(['update works'])
   })
 
@@ -181,32 +255,37 @@ describe('saveWorkDraft', () => {
     expect(errorOf(await a.saveWorkDraft({ ...input, teamId: team, authorDisplay: 'anonymous' }))).toEqual(noAnonymous)
     expect(db.queries).toEqual([])
 
-    const kept = (row: object | null) => database({ 'works update': { data: [] }, 'works select': { data: row } })
+    const kept = (row: object) =>
+      database({ 'works update': { data: [] }, 'works select': { data: { ...row, updated_at: seen } } })
     kept({ status: 'draft', team_id: team, author_display: 'name' })
-    expect(errorOf(await a.saveWorkDraft({ id, ...input, authorDisplay: 'anonymous' }))).toEqual(noAnonymous)
-    expect(db.queries[0]!.filters).toEqual({ id, team_id: null })
+    expect(errorOf(await a.saveWorkDraft({ ...old, authorDisplay: 'anonymous' }))).toEqual(noAnonymous)
+    expect(db.queries[0]!.filters).toEqual({ id, updated_at: seen, team_id: null })
 
     kept({ status: 'needs_revision', team_id: null, author_display: 'anonymous' })
-    expect(errorOf(await a.saveWorkDraft({ id, ...input, teamId: team }))).toEqual([
+    expect(errorOf(await a.saveWorkDraft({ ...old, teamId: team }))).toEqual([
       'projects.builder.anonymousNoTeam',
       'teamId',
     ])
-    expect(db.queries[2]!.filters).toEqual({ id, 'author_display!': 'anonymous' })
+    expect(db.queries[2]!.filters).toEqual({ id, updated_at: seen, 'author_display!': 'anonymous' })
+
+    // Refused for another reason: nothing is said about the signature
+    kept({ status: 'draft', team_id: team, author_display: 'name' })
+    expect(errorOf(await a.saveWorkDraft(old))).toEqual(['errors.forbidden'])
   })
 
   it.each([
     ['somebody else', null],
-    ['a work that was sent', { status: 'submitted', team_id: team, author_display: 'name' }],
+    ['a work that was sent', { status: 'submitted', team_id: team, author_display: 'name', updated_at: since }],
   ])('refuses %s', async (_, row) => {
     database({ 'works update': { data: [] }, 'works select': { data: row } })
-    expect(errorOf(await a.saveWorkDraft({ id, ...input }))).toEqual(['errors.forbidden'])
+    expect(errorOf(await a.saveWorkDraft(old))).toEqual(['errors.forbidden'])
   })
 
   it('answers with the words for a refusal and logs nothing but its code', async () => {
     database({ 'works insert': refused('not_a_verified_student', '42501') })
     expect(errorOf(await a.saveWorkDraft(input))).toEqual(['errors.not_a_verified_student'])
     database({ 'works update': refused('new row violates check constraint "works_title_check"', '23514') })
-    expect(errorOf(await a.saveWorkDraft({ id, ...input }))).toEqual(['errors.invalid_input'])
+    expect(errorOf(await a.saveWorkDraft(old))).toEqual(['errors.invalid_input'])
     expect(vi.mocked(console.error).mock.calls).toEqual([
       [{ scope: 'works.create', code: '42501' }],
       [{ scope: 'works.save', code: '23514' }],
@@ -376,7 +455,7 @@ describe('submitWork', () => {
     author_id: me,
     type: 'project',
     title: 'Чистая вода',
-    body: 'я'.repeat(100),
+    body: 'я'.repeat(100) as string | null,
     subject: 'chemistry' as string | null,
     tags: ['вода'],
     links: [],
@@ -386,6 +465,7 @@ describe('submitWork', () => {
     hackathon_id: null as string | null,
     revision_count: 0,
     submitted_at: null as string | null,
+    updated_at: seen,
     work_files: [{ id: file1 }, { id: file2 }],
   }
   /** `sent`: the authors of the other works that this student sees and that were ever sent */
@@ -396,7 +476,7 @@ describe('submitWork', () => {
           ? { data: sent.map((author_id) => ({ author_id })) }
           : { data: work && { ...ready, ...work } },
     })
-  const send = (more: object = {}) => a.submitWork({ workId: id, noSurnameConfirmed: true, ...more })
+  const send = (more: object = {}) => a.submitWork({ workId: id, version: seen, noSurnameConfirmed: true, ...more })
 
   it('sends the work, wakes the teacher and counts the event with its listed properties only', async () => {
     saved({})
@@ -491,6 +571,22 @@ describe('submitWork', () => {
     expect(db.rpc).not.toHaveBeenCalled()
     expect(track).not.toHaveBeenCalled()
     expect(flushTelegram).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing that whoever sends it has not seen, and reads the page again', async () => {
+    saved({ updated_at: since, body: null }) // what is missing now is not said about the text on the page
+    expect(await send()).toEqual({ ok: false, error: { key: 'projects.builder.draftChanged', field: undefined } })
+    expect(refresh).toHaveBeenCalledOnce()
+    expect(db.rpc).not.toHaveBeenCalled()
+    expect(await send({ version: since })).toMatchObject({ error: { field: 'description' } })
+    expect(errorOf(await send({ version: undefined }))).toEqual(['errors.invalid_input', 'version'])
+  })
+
+  it('asks no teacher of a school that does not confirm the student any more', async () => {
+    viewer = { ...student, isStudentMember: false }
+    saved({})
+    expect(errorOf(await send())).toEqual(['errors.not_a_verified_student'])
+    expect(db.rpc).not.toHaveBeenCalled()
   })
 
   it('a page that is older than the decision of the teacher is read again', async () => {
@@ -606,10 +702,20 @@ describe('setWorkPrivacy', () => {
 })
 
 describe('deleteDraft', () => {
-  const draft = { author_id: me, status: 'draft', cover_path: pathOf(file2, 'jpg') }
-  const all = { 'works select': { data: draft }, 'works delete': { data: [{ id }] } }
+  const draft = {
+    author_id: me,
+    status: 'draft',
+    hackathon_id: null as string | null,
+    teams: null as object | null,
+    hackathons: null as object | null,
+  }
+  const all = {
+    'works select': { data: draft },
+    'works update': { data: [{ id }] },
+    'works delete': { data: [{ id }] },
+  }
   const drop = () => a.deleteDraft({ workId: id })
-  const mineAgain = 'REDIRECT /projects?seg=works&chip=mine'
+  const mineAgain = 'REDIRECT replace /projects?seg=works&chip=mine'
   beforeEach(() =>
     list.mockImplementation(async () => {
       steps.push('list objects')
@@ -620,25 +726,27 @@ describe('deleteDraft', () => {
   it('takes the objects before the row of the work: without it Storage would let nobody take them', async () => {
     database(all)
     await expect(drop()).rejects.toThrow(mineAgain)
+    expect(refresh).toHaveBeenCalledOnce() // the lists behind it were read with the draft
     expect(steps).toEqual([
       'select works',
       'list objects',
-      'delete work_files',
       'update works',
+      'delete work_files',
       'remove objects',
       'delete works',
     ])
+    expect(db.writes()[0]!.values).toEqual({ cover_path: null })
     expect(list).toHaveBeenCalledWith(id, { limit: 1000 })
     expect(remove).toHaveBeenCalledWith([pathOf(file1), pathOf(file2, 'jpg')])
     // Sent in another tab a moment ago, it is no draft any more.
     expect(db.queries.at(-1)!.filters).toEqual({ id, status: 'draft' })
   })
 
-  it('without files and a cover only the row goes', async () => {
-    database({ ...all, 'works select': { data: { ...draft, cover_path: null } } })
+  it('asks Storage for nothing when there are no objects', async () => {
+    database(all)
     list.mockResolvedValue({ data: [], error: null })
     await expect(drop()).rejects.toThrow(mineAgain)
-    expect(steps).toEqual(['select works', 'delete work_files', 'delete works'])
+    expect(remove).not.toHaveBeenCalled()
   })
 
   it('a second tap leads to the same place', async () => {
@@ -655,6 +763,51 @@ describe('deleteDraft', () => {
     expect(errorOf(await drop())).toEqual([key])
     expect(steps).toEqual(['select works'])
     expect(refresh).toHaveBeenCalledTimes(refreshed)
+  })
+
+  describe('what a team collects for a hackathon', () => {
+    const hour = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString()
+    const materials = (running: object = {}, registered: string | null = hackathon) =>
+      database({
+        ...all,
+        'works select': {
+          data: {
+            ...draft,
+            hackathon_id: hackathon,
+            teams: { hackathon_teams: registered && { hackathon_id: registered } },
+            hackathons: { status: 'in_progress', submission_deadline: null, ends_at: hour(1), ...running },
+          },
+        },
+      })
+
+    it('stays while the hackathon takes it, also for its author, who has only opened it first', async () => {
+      for (const running of [{}, { submission_deadline: hour(1), ends_at: hour(2) }]) {
+        materials(running)
+        expect(errorOf(await drop())).toEqual(['errors.forbidden'])
+      }
+      expect(db.writes()).toEqual([])
+      expect(list).not.toHaveBeenCalled()
+      expect(refresh).toHaveBeenCalledTimes(2) // the menu of the page still offers it
+    })
+
+    it.each([
+      ['the time is over', () => materials({ submission_deadline: hour(-1), ends_at: hour(2) })],
+      ['the hackathon has not begun', () => materials({ status: 'registration_open' })],
+      ['the team is not in it any more', () => materials({}, null)],
+      ['the team is in another one', () => materials({}, other)],
+    ])('goes when %s', async (_, given) => {
+      given()
+      await expect(drop()).rejects.toThrow(mineAgain)
+    })
+  })
+
+  it('a refusal of the database costs nothing', async () => {
+    database({ ...all, 'works update': { data: [] } })
+    expect(errorOf(await drop())).toEqual(['errors.forbidden'])
+    expect(steps).toEqual(['select works', 'list objects', 'update works'])
+    database({ ...all, 'works update': refused('forbidden', '42501') })
+    expect(errorOf(await drop())).toEqual(['errors.forbidden'])
+    expect(steps).not.toContain('delete work_files')
   })
 
   it('when Storage does not answer nothing has happened yet', async () => {

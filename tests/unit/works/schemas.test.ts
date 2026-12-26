@@ -24,6 +24,7 @@ import type { WorkFormValues } from '@/features/works/types'
 const work = '50000000-0000-4000-a000-000000000001'
 const other = '50000000-0000-4000-a000-000000000002'
 const n = (length: number) => 'я'.repeat(length)
+const version = '2026-12-10T04:59:00.123456+00:00'
 
 const draft = { type: 'research', title: 'Качество воды' } as const
 /** Message keys by field, {} when the draft can be saved */
@@ -96,6 +97,8 @@ describe('workDraftSchema', () => {
     const links = (count: number) => Array.from({ length: count }, (_, i) => ({ url: `https://example.org/${i}` }))
     expect(refused({ links: links(10) })).toEqual({})
     expect(refused({ links: links(11) })).toEqual({ links: 'projects.builder.linksMax' })
+    // Far too many are not read one by one
+    expect(refused({ links: Array(5000).fill({ url: 'http://' }) })).toEqual({ links: 'projects.builder.linksMax' })
     expect(refused({ links: [{ url: 'http://example.org' }] })).toEqual({ links: 'projects.builder.linkHttps' })
     expect(refused({ links: [{ url: 'javascript:alert(1)' }] })).toEqual({ links: 'projects.builder.linkHttps' })
   })
@@ -132,7 +135,7 @@ describe('workDraftSchema', () => {
       visibility: 'school',
       authorDisplay: 'pseudonym',
     })
-    expect(workDraftSchema.parse({ ...values, id: work }).id).toBe(work)
+    expect(workDraftSchema.parse({ ...values, id: work, version }).id).toBe(work)
   })
 
   it('drops what a student may not set', () => {
@@ -148,9 +151,28 @@ describe('workDraftSchema', () => {
     })
   })
 
+  it('keeps the title and the type of a draft when they do not come with the save', () => {
+    const later = (change: object) => {
+      const result = workDraftSchema.safeParse({ id: work, version, ...change })
+      return result.success ? result.data : Object.keys(fieldErrors(result.error))
+    }
+    expect(later({ description: 'Цель' })).toEqual({ id: work, version, description: 'Цель' })
+    // Emptied is not missing
+    expect(later({ title: '', type: null })).toEqual(['type', 'title'])
+    expect(refused({ title: undefined })).toEqual({ title: 'projects.builder.errTitle' })
+  })
+
+  it('wants to know the version of a work that is there already, as the database writes it', () => {
+    for (const time of ['.123456+00:00', '.5+00:00', '+00:00', '.1+05:00'])
+      expect(refused({ id: work, version: `2026-12-10T04:59:00${time}` })).toEqual({})
+    for (const none of [undefined, null, '', '2026-12-10'])
+      expect(refused({ id: work, version: none })).toEqual({ version: 'errors.invalid_input' })
+    for (const none of [undefined, null]) expect(refused({ version: none })).toEqual({})
+  })
+
   it('refuses ids that are none', () => {
     for (const field of ['id', 'teamId', 'hackathonId'])
-      expect(refused({ [field]: '1' })).toEqual({ [field]: 'errors.invalid_input' })
+      expect(refused({ version, [field]: '1' })).toEqual({ [field]: 'errors.invalid_input' })
     expect(refused({ type: 'poem' })).toEqual({ type: 'errors.invalid_input' })
   })
 })
@@ -341,17 +363,12 @@ describe('the files of a work', () => {
 
 describe('the small inputs', () => {
   it('sends a work, with or without a teacher', () => {
-    expect(submitWorkSchema.parse({ workId: work, noSurnameConfirmed: true })).toEqual({
-      workId: work,
-      noSurnameConfirmed: true,
-    })
-    expect(
-      submitWorkSchema.parse({ workId: work, reviewerId: null, noSurnameConfirmed: false }).reviewerId,
-    ).toBeUndefined()
-    expect(submitWorkSchema.parse({ workId: work, reviewerId: other, noSurnameConfirmed: false }).reviewerId).toBe(
-      other,
-    )
-    expect(submitWorkSchema.safeParse({ workId: work, noSurnameConfirmed: 'yes' }).success).toBe(false)
+    const sent = { workId: work, version, noSurnameConfirmed: true }
+    expect(submitWorkSchema.parse(sent)).toEqual(sent)
+    expect(submitWorkSchema.parse({ ...sent, reviewerId: null }).reviewerId).toBeUndefined()
+    expect(submitWorkSchema.parse({ ...sent, reviewerId: other }).reviewerId).toBe(other)
+    for (const wrong of [{ noSurnameConfirmed: 'yes' }, { version: undefined }, { version: 'v1' }])
+      expect(submitWorkSchema.safeParse({ ...sent, ...wrong }).success).toBe(false)
   })
 
   it('changes the visibility, the signature or both, but not nothing', () => {

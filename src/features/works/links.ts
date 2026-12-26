@@ -13,6 +13,7 @@ const kindOf = (host: string): WorkLinkKind => (isOn(host, VIDEO) ? 'video' : is
 
 /** null for everything that is not an https address of a site */
 export function parseWorkLink(input: string): WorkLink | null {
+  if (input.length > 2 * URL_MAX) return null // before the pattern, whose time grows with the square of the length
   const text = input.replace(/^[\s\p{Cf}]+|[\s\p{Cf}]+$/gu, '')
   if (!/^https:\/\/[^/]/i.test(text) || text.length > URL_MAX || !URL.canParse(text)) return null
   const url = new URL(text)

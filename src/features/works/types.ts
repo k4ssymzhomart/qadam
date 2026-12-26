@@ -74,7 +74,8 @@ export type OwnWork = {
   /** Hidden by the school; `reason` is null when the notification is gone */
   hidden: { reason: string | null } | null
   team: { id: string; name: string; members: { name: string; avatar: ArtName | null }[]; total: number } | null
-  hackathon: { id: string; title: string } | null
+  /** `open`: it takes materials now, and the team hands them in on the page of the hackathon */
+  hackathon: { id: string; title: string; open: boolean } | null
   /** Handed in to a hackathon: it can no longer be withdrawn (P4, G5) */
   final: boolean
   /** A certificate of the defence is mine */
@@ -123,16 +124,24 @@ export type WorkFormValues = {
 }
 export type WorkForm = {
   values: WorkFormValues
+  /** `updated_at` of the row that `values` come from; null without one */
+  version: string | null
   status: WorkStatus | null
   files: EditableFile[]
   hasCover: boolean
   /** Signature options. null for a teammate: only the author signs. `young`: grades 5–8 or no grade yet. */
   signature: { pseudonym: string; name: string; young: boolean } | null
+  /** As the readers of the work see it, for a teammate */
+  author: string | null
   team: { id: string; name: string } | null
   hackathon: { id: string; title: string } | null
+  /** The hackathon that takes this work of a team now: it is handed in there and not sent to a teacher */
+  handInAt: string | null
   reviewers: { id: string; name: string; meta: string | null }[]
   /** What all my files take, for the 100 MB limit */
   usedBytes: number
   round: number
+  /** What the teacher has said last, for whoever works on it now */
+  feedback: WorkFeedback | null
   final: boolean
 }

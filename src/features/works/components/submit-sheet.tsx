@@ -1,5 +1,6 @@
 'use client'
 import { useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Sheet } from '@/components/ui/sheet'
 import { REVIEW_TURNAROUND_FALLBACK_DAYS } from '@/config/limits'
@@ -15,10 +16,21 @@ type SubmitSheetProps = {
   /** The sheet stays open and cannot be closed while it sends */
   pending: boolean
   onConfirm: () => void
+  /** What the student still has to confirm here, below the rest */
+  children?: ReactNode
 }
 
 /** «Отправить на проверку?»: who reads the work and how long it usually takes (P4-S5). */
-export function SubmitSheet({ open, onClose, onAfterClose, reviewer, again, pending, onConfirm }: SubmitSheetProps) {
+export function SubmitSheet({
+  open,
+  onClose,
+  onAfterClose,
+  reviewer,
+  again,
+  pending,
+  onConfirm,
+  children,
+}: SubmitSheetProps) {
   const t = useTranslations('projects')
   const tUi = useTranslations('ui')
   return (
@@ -48,6 +60,7 @@ export function SubmitSheet({ open, onClose, onAfterClose, reviewer, again, pend
       data-testid="submit-sheet"
     >
       <p className="text-body text-muted">{t('usuallyReviewed', { n: REVIEW_TURNAROUND_FALLBACK_DAYS })}</p>
+      {children}
     </Sheet>
   )
 }

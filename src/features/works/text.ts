@@ -15,5 +15,11 @@ export const tidyText = (text: string): string =>
 /** One line: a title, a name, a tag */
 export const tidyLine = (text: string): string => tidyText(text).replace(/\s+/g, ' ')
 
-/** An emoji is one character for the database and two for the counter of a field: this holds for both. */
-export const fits = (text: string, min: number, max: number): boolean => [...text].length >= min && text.length <= max
+/** What a font leaves out: fillers, joiners, direction marks; and the empty Braille cell */
+const BLANK = /[\p{Default_Ignorable_Code_Point}\u2800]/gu
+/**
+ * An emoji is one character for the database and two for the counter of a field: this holds for both. For the minimum only
+ * what can be seen counts.
+ */
+export const fits = (text: string, min: number, max: number): boolean =>
+  text.length <= max && [...text.replace(BLANK, '').trim()].length >= min

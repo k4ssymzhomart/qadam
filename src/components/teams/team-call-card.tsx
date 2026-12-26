@@ -40,7 +40,9 @@ export function TeamCallCard({ team, titleAs: Title = 'h3', as }: TeamCallCardPr
       <div className="flex items-start gap-3.5 @max-[14rem]:flex-col @max-[14rem]:hyphens-auto">
         <Art name="puzzle" size={40} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 @max-[14rem]:w-full">
-          <p className="text-small-strong text-violet-press">{state === 'closed' ? tProjects('team') : t('looking')}</p>
+          <p className="text-small-strong text-violet-press">
+            {state === 'closed' || team.looking === false ? tProjects('team') : t('looking')}
+          </p>
           <Title className="text-heading wrap-break-word">
             <Link href={href} className={CARD_LINK}>
               <span className="line-clamp-2 @max-[17rem]:line-clamp-3 @max-[14rem]:line-clamp-none">{name}</span>

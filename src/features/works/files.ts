@@ -115,6 +115,7 @@ const NAME_MAX = 200
  */
 export function sanitizeFileName(name: string, ext?: string): string {
   const visible = name
+    .slice(0, 5 * NAME_MAX) // the time of the patterns below grows with the square of the length
     .normalize('NFC') // a Mac writes «й» as «и» and a breve
     .replace(/\s+/g, ' ')
     .replace(/[\p{Cc}\p{Cf}]/gu, '')

@@ -8,11 +8,14 @@ import { after } from 'next/server'
 import { z } from 'zod'
 import { bucket } from '@/features/analytics/buckets'
 import { track } from '@/features/analytics/track'
+import { takesMaterials } from '@/features/hackathons/state'
 import { flushTelegram } from '@/features/notifications/telegram-fanout'
 import { requireViewer, type Viewer } from '@/lib/auth/viewer'
 import { dbError, type ActionResult, type AppError } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/supabase/types'
+import { DRAFT_COLUMNS, draftOf } from './draft-row'
+import type { SavedDraft } from './draft-saver'
 import { formError } from './field-errors'
 import { extFromMime, neutralFileName, sanitizeFileName } from './files'
 import { readWorkLinks } from './links'
@@ -93,10 +96,11 @@ async function lostDraft(supabase: Client, viewer: Viewer, titles: string[]): Pr
 }
 
 /**
- * Autosave of the builder and the editor. `version` is `updated_at` of the row: it grows with every save, so an answer with
- * an older one than the browser has seen says nothing about what is on the screen.
+ * Autosave of the builder and the editor. `version` is `updated_at` of the row, which grows with every change. A save that
+ * was written on an older one than the row has now writes nothing: teammates and other devices may have the same draft open
+ * (P4-S15), and the browser puts both together before it saves again.
  */
-export async function saveWorkDraft(input: unknown): Promise<ActionResult<{ id: string; version: string }>> {
+export async function saveWorkDraft(input: unknown): Promise<ActionResult<SavedDraft>> {
   const { stop, v, viewer, supabase } = await open(S.workDraftSchema, input)
   if (stop) return stop
   const columns = columnsOf(v)
@@ -117,23 +121,34 @@ export async function saveWorkDraft(input: unknown): Promise<ActionResult<{ id: 
     return error ? failed('create', error) : { ok: true, data: { id: data.id, version: data.updated_at } }
   }
 
-  // A work with a team is never anonymous (docs/01 §7.7): the people in it are known to each other
-  let update = supabase.from('works').update(columns).eq('id', id)
-  if (v.authorDisplay === 'anonymous') update = update.is('team_id', null)
-  if (v.teamId && !v.authorDisplay) update = update.neq('author_display', 'anonymous')
-  const { data, error } = await update.select('id, updated_at')
-  if (error) return failed('save', error)
-  const saved = data[0]
-  if (saved) return { ok: true, data: { id: saved.id, version: saved.updated_at } }
+  // Without a column the browser only asks whether there is a newer version
+  const asks = Object.keys(columns).length === 0
+  if (!asks) {
+    let update = supabase.from('works').update(columns).eq('id', id)
+    // A lost draft has none: nobody but this browser knows of it
+    if (v.version) update = update.eq('updated_at', v.version)
+    // A work with a team is never anonymous (docs/01 §7.7): the people in it are known to each other
+    if (v.authorDisplay === 'anonymous') update = update.is('team_id', null)
+    if (v.teamId && !v.authorDisplay) update = update.neq('author_display', 'anonymous')
+    const { data, error } = await update.select('id, updated_at')
+    if (error) return failed('save', error)
+    const saved = data[0]
+    if (saved) return { ok: true, data: { id: saved.id, version: saved.updated_at } }
+  }
 
-  const { data: row } = await supabase
+  const { data: row, error } = await supabase
     .from('works')
-    .select('status, team_id, author_display')
+    .select(`status, team_id, ${DRAFT_COLUMNS}`)
     .eq('id', id)
     .maybeSingle()
+  if (error) return failed('save.read', error)
   if (row && EDITABLE.includes(row.status)) {
-    if (row.team_id) return refuse('projects.builder.teamNoAnonymous', 'authorDisplay')
-    if (row.author_display === 'anonymous') return refuse('projects.builder.anonymousNoTeam', 'teamId')
+    const now = { id, version: row.updated_at }
+    if (v.version && v.version !== row.updated_at) return { ok: true, data: { ...now, newer: draftOf(row) } }
+    if (asks) return { ok: true, data: now }
+    if (v.authorDisplay === 'anonymous' && row.team_id)
+      return refuse('projects.builder.teamNoAnonymous', 'authorDisplay')
+    if (v.teamId && row.author_display === 'anonymous') return refuse('projects.builder.anonymousNoTeam', 'teamId')
   }
   return refuse('errors.forbidden')
 }
@@ -317,7 +332,7 @@ export async function submitWork(input: unknown): Promise<ActionResult<{ firstSu
       .from('works')
       .select(
         `author_id, type, title, body, subject, tags, links, status, visibility, author_display, hackathon_id,
-        revision_count, submitted_at, work_files(id)`,
+        revision_count, submitted_at, updated_at, work_files(id)`,
       )
       .eq('id', v.workId)
       .maybeSingle(),
@@ -327,6 +342,8 @@ export async function submitWork(input: unknown): Promise<ActionResult<{ firstSu
   if (error) return failed('submit.read', error)
   // Teachers read works that were sent; only students have works.
   if (!work || viewer.role !== 'student') return refuse('errors.forbidden')
+  // The own works stay with somebody whom the school does not confirm any more, but its teachers are not asked (docs/01 §4)
+  if (!viewer.isStudentMember) return refuse('errors.not_a_verified_student')
   // No work says who has sent it. Next to my own one only mine count: the team may have sent others without me.
   const mine = work.author_id === viewer.id
   const first = others.data?.every((sent) => mine && sent.author_id !== viewer.id) ?? false
@@ -336,6 +353,8 @@ export async function submitWork(input: unknown): Promise<ActionResult<{ firstSu
     return { ok: true, data: { firstSubmit: first } }
   }
   if (!EDITABLE.includes(work.status)) return outdated('errors.invalid_transition')
+  // A teammate has changed it: nobody sends what they have not seen
+  if (work.updated_at !== v.version) return outdated(S.DRAFT_CHANGED)
 
   const files = work.work_files.length
   const missing = S.checkWorkReady({
@@ -426,15 +445,20 @@ export async function setWorkPrivacy(input: unknown): Promise<ActionResult> {
 }
 
 /**
- * Only the author, only a draft. In this order, because Storage asks the work who may take its objects away: once the row
- * of the work is gone, they would stay for ever. Whatever fails on the way leaves a draft that can be edited or deleted.
+ * Only the author, only a draft, and not what a team collects for a hackathon that is running (P4-S15): its author is just
+ * whoever has opened the sheet first. The cover goes first: whoever may not write is refused there and loses nothing. The
+ * row goes last, because Storage asks the work who may take its objects away: without it they would stay for ever. Whatever
+ * fails on the way leaves a draft that can be edited or deleted.
  */
 export async function deleteDraft(input: unknown): Promise<ActionResult> {
   const { stop, v, viewer, supabase } = await open(S.workIdSchema, input)
   if (stop) return stop
   const { data: work, error } = await supabase
     .from('works')
-    .select('author_id, status, cover_path')
+    .select(
+      `author_id, status, hackathon_id, teams!works_team_id_fkey(hackathon_teams(hackathon_id)),
+      hackathons!works_hackathon_id_fkey(status, submission_deadline, ends_at)`,
+    )
     .eq('id', v.workId)
     .maybeSingle()
   if (error) return failed('delete.read', error)
@@ -442,16 +466,18 @@ export async function deleteDraft(input: unknown): Promise<ActionResult> {
   if (work) {
     if (work.author_id !== viewer.id) return refuse('errors.forbidden')
     if (work.status !== 'draft') return outdated('errors.invalid_transition')
+    const { hackathons: hackathon, teams: team } = work
+    if (hackathon && team?.hackathon_teams?.hackathon_id === work.hackathon_id && takesMaterials(hackathon))
+      return outdated('errors.forbidden')
     // The folder and not the rows: it also holds what an attempt before has left behind
     const { data: folder } = await supabase.storage.from(WORK_BUCKET).list(v.workId, { limit: 1000 })
     if (!folder) return refuse('errors.generic')
 
+    const cover = await supabase.from('works').update({ cover_path: null }).eq('id', v.workId).select('id')
+    if (cover.error) return failed('delete.cover', cover.error)
+    if (cover.data.length === 0) return outdated('errors.forbidden')
     const files = await supabase.from('work_files').delete().eq('work_id', v.workId)
     if (files.error) return failed('delete.files', files.error)
-    if (work.cover_path) {
-      const cover = await supabase.from('works').update({ cover_path: null }).eq('id', v.workId)
-      if (cover.error) return failed('delete.cover', cover.error)
-    }
     const objects = folder.map(({ name }) => `${v.workId}/${name}`)
     if (!(await removeObjects(supabase, objects))) return refuse('errors.generic')
 
@@ -459,6 +485,7 @@ export async function deleteDraft(input: unknown): Promise<ActionResult> {
     if (gone.error) return failed('delete', gone.error)
     if (gone.data.length === 0) return outdated('errors.invalid_transition')
   }
-  // Its own page is gone.
-  redirect('/projects?seg=works&chip=mine')
+  // The way back leads neither to its page nor to a list that still has it
+  refresh()
+  redirect('/projects?seg=works&chip=mine', 'replace')
 }

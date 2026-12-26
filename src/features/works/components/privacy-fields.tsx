@@ -43,11 +43,11 @@ export function VisibilityField({ value, onChange, reviewed }: VisibilityFieldPr
 type SignatureFieldProps = {
   value: AuthorDisplay
   onChange: (value: AuthorDisplay) => void
-  /** What the options read. A teammate has none: only the author signs, so do not show him the field. */
+  /** What the options read. A teammate has none: only the author signs, so do not show them the field. */
   signature: NonNullable<WorkForm['signature']>
   /** People join a team knowing whose it is: such a work cannot be anonymous */
   hasTeam: boolean
-  /** Where the work goes: on the open showcase the database gives grades 5–8 their pseudonym */
+  /** Where the work goes: on the open showcase the database hides the name of a student in grades 5–8 */
   visibility: WorkVisibility
 }
 
