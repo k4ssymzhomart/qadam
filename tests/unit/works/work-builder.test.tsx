@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Toaster, ToastProvider } from '@/components/ui/toast'
 import type { createTeamCall as CreateTeam } from '@/features/teams/actions'
@@ -15,6 +15,7 @@ import {
   GITHUB,
   hear,
   LONG,
+  ME,
   newWork,
   rowOf,
   TEACHER,
@@ -108,6 +109,16 @@ describe('the first steps', () => {
     expect(saveWorkDraft).not.toHaveBeenCalled()
   })
 
+  it('say only what is wrong with a link once one is typed', async () => {
+    await open(draftWork({ values: { links: [] } }), 'files')
+    await press('builder-next')
+    expect(screen.queryByText(ru.errors.file_or_link_required)).not.toBeNull()
+    files.wrong = 'projects.builder.linkHttps' // its field says it by itself
+    await press('builder-next')
+    expect(screen.queryByText(ru.errors.file_or_link_required)).toBeNull()
+    expect(title()).toBe(b.steps.files)
+  })
+
   it('begin the draft once, with «Далее» of the second one, and name it in the address', async () => {
     await open(newWork())
     await press('builder-type-research')
@@ -158,6 +169,12 @@ describe('the steps of a draft', () => {
     await press('builder-next')
     await at('team')
     expect(inputs().at(-1)).toMatchObject({ links: [GITHUB] })
+  })
+
+  it('do not stop somebody of a team for want of a file: another one may have added it', async () => {
+    await open(draftWork({ values: { links: [] }, withOthers: true }), 'files')
+    await press('builder-next')
+    await at('team')
   })
 
   it('save a link as soon as it is in the list, not 5 seconds later', async () => {
@@ -244,6 +261,22 @@ describe('sending', () => {
     expect(document.activeElement?.tagName).toBe('H1')
     expect(textOf(document.activeElement)).toBe(t.sent.title)
     expect(screen.queryByText(t.sent.firstTitle)).toBeNull()
+  })
+
+  it('goes to the teacher who was picked before a reload, and forgets the choice once it is sent', async () => {
+    await open(draftWork(), 'privacy')
+    await press('builder-reviewer')
+    fireEvent.click(screen.getByRole('radio', { name: /Елена П\./ }))
+    cleanup()
+
+    await open(draftWork(), 'check')
+    expect(textOf(by('work-builder'))).toContain('Елена П.')
+    await press('builder-submit')
+    expect(textOf(by('submit-sheet'))).toContain('Проверит: Елена П.')
+    await confirm()
+    await screen.findByTestId('work-sent')
+    expect(submitWork).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ reviewerId: TEACHER }))
+    expect(localStorage).toHaveLength(0)
   })
 
   it('celebrates the first one ever', async () => {
@@ -385,7 +418,7 @@ it('gives way to the page of the work when that can no longer be changed, and ke
   type('builder-title', 'Поздняя правка')
   await press('builder-next')
   await waitFor(() => expect(router.replace).toHaveBeenCalledExactlyOnceWith(`/projects/${WORK}`))
-  expect(localStorage.getItem(`qadam:work:${WORK}`)).toContain('Поздняя правка')
+  expect(localStorage.getItem(`qadam:work:${ME}:${WORK}`)).toContain('Поздняя правка')
 })
 
 describe('the way out', () => {
@@ -408,7 +441,7 @@ describe('the way out', () => {
     await press(screen.getByRole('button', { name: b.leaveWithoutSaving }))
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/projects'))
     expect(saveWorkDraft).not.toHaveBeenCalled()
-    expect(localStorage.getItem('qadam:work:new')).toBeNull()
+    expect(localStorage).toHaveLength(0)
   })
 
   it('«Сохранить и выйти» goes to the field that cannot be saved', async () => {

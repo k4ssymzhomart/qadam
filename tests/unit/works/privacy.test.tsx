@@ -143,6 +143,7 @@ const open = async (props: Partial<SheetProps> = {}) => {
   await press('work-privacy')
 }
 const isOpen = () => (by('privacy-sheet') as HTMLDialogElement).open
+const youngPublic = { visibility: 'public', signature: { ...me, young: true } } as const
 
 describe('PrivacySheet', () => {
   it('starts with what is saved and sends only what has changed', async () => {
@@ -186,6 +187,47 @@ describe('PrivacySheet', () => {
     },
   )
 
+  const ofAuthor = [t.noSurname, t.builder.noSurnameRequired] as const
+  const ofTeammate = [t.noSurnameAuthor, t.builder.noSurnameAuthorRequired] as const
+  it.each([
+    ['the author', { signature: { ...me, young: true } }, ofAuthor],
+    ['a teammate', { signature: null, hasTeam: true, young: true }, ofTeammate],
+  ])('from the school to everybody, grades 5–8: asks %s, too', async (_, props, [question, missing]) => {
+    await open(props)
+    expect(maybe('builder-no-surname')).toBeNull()
+    await press('builder-visibility-public')
+    await press('privacy-save')
+    expect(actions.setWorkPrivacy).not.toHaveBeenCalled()
+    expect(screen.getByLabelText(question)).toBe(by('builder-no-surname'))
+    expect(screen.getByText(missing)).not.toBeNull()
+
+    await press('builder-visibility-private') // the school may read the name
+    expect(maybe('builder-no-surname')).toBeNull()
+    await press('builder-visibility-public')
+    await press('builder-no-surname')
+    await press('privacy-save')
+    expect(actions.setWorkPrivacy.mock.calls).toEqual([
+      [{ workId: 'w-1', visibility: 'public', noSurnameConfirmed: true }],
+    ])
+  })
+
+  it('asks a teammate also when only the server knows of which grade the author is', async () => {
+    const refusal = { key: 'projects.builder.noSurnameAuthorRequired', field: 'noSurname' }
+    actions.setWorkPrivacy.mockResolvedValueOnce({ ok: false, error: refusal })
+    await open({ signature: null, hasTeam: true })
+    await press('builder-visibility-public')
+    await press('privacy-save')
+    expect(actions.setWorkPrivacy.mock.calls).toEqual([[{ workId: 'w-1', visibility: 'public' }]])
+    expect(screen.getAllByText(t.builder.noSurnameAuthorRequired)).toHaveLength(1)
+    await press('builder-no-surname')
+    await press('privacy-save')
+    expect(actions.setWorkPrivacy).toHaveBeenLastCalledWith({
+      workId: 'w-1',
+      visibility: 'public',
+      noSurnameConfirmed: true,
+    })
+  })
+
   it('asks after all when the server knows of a file that the page does not', async () => {
     const refusal = { key: 'projects.builder.noSurnameRequired', field: 'noSurname' }
     actions.setWorkPrivacy.mockResolvedValueOnce({ ok: false, error: refusal })
@@ -215,6 +257,8 @@ describe('PrivacySheet', () => {
     ['there are no files', { hasFiles: false }, 'pseudonym'],
     ['the name was not shown before', { authorDisplay: 'pseudonym' }, 'anonymous'],
     ['the name appears', { authorDisplay: 'anonymous' }, 'name'],
+    // Outsiders have not read it before either
+    ['it appears for the school', { ...youngPublic, authorDisplay: 'pseudonym' }, 'name'],
   ] as [string, Partial<SheetProps>, AuthorDisplay][])('does not ask about the files when %s', async (_, props, to) => {
     await open(props)
     await press(`builder-signature-${to}`)

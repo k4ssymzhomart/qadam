@@ -7,7 +7,7 @@ import type { saveWorkDraft as SaveDraft } from '@/features/works/actions'
 import ru from '../../../messages/ru.json'
 import { textOf } from '../p3/text-of'
 import { renderWithIntl } from '../render'
-import { draftWork, newWork, WORK } from './work-form'
+import { draftWork, ME, newWork, WORK } from './work-form'
 
 // Who gets which screen at /projects/new and /projects/[id]/edit (P4-S1, P4-S6), and what their hooks hear from the browser.
 vi.mock('next-intl/server', () => ({
@@ -36,6 +36,8 @@ const saveWorkDraft = vi.fn<typeof SaveDraft>()
 vi.mock('@/features/works/actions', () => ({ saveWorkDraft }))
 vi.mock('@/features/teams/actions', () => ({}))
 const getSession = vi.fn()
+const signedIn = (id: string | null) =>
+  getSession.mockResolvedValue({ data: { session: id && { user: { id } } }, error: null })
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ auth: { getSession } }) }))
 vi.mock('@/features/onboarding/components/confirm-school', () => ({
   ConfirmSchoolSheet: ({ open }: { open: boolean }) => <dialog open={open} data-testid="confirm-school" />,
@@ -58,7 +60,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   requireOnboarded.mockImplementation(async () => viewer)
   viewer = STUDENT
-  getSession.mockResolvedValue({ data: { session: {} }, error: null })
+  signedIn(ME)
   request = new Headers()
   localStorage.clear()
   getWorkForm.mockResolvedValue(newWork())
@@ -190,8 +192,11 @@ describe('what the browser says', () => {
     hidden.mockRestore()
   })
 
-  it('somebody has signed out in another tab: the text stays, and is saved once the account is back', async () => {
-    getSession.mockResolvedValue({ data: { session: null }, error: null })
+  it.each([
+    ['somebody has signed out', null],
+    ['somebody else has signed in', 'dana'],
+  ])('%s in another tab: the text stays, and is saved once the account is back', async (_, id) => {
+    signedIn(id)
     saveWorkDraft.mockResolvedValue({ ok: true, data: { id: WORK, version: 'v1' } })
     const { draft, saver } = type('Новое название')
     await act(async () => void (await saver.flush()))
@@ -200,7 +205,7 @@ describe('what the browser says', () => {
     expect(saveWorkDraft).not.toHaveBeenCalled() // it would lead to /login, which clears the device
 
     const look = () => act(async () => void document.dispatchEvent(new Event('visibilitychange')))
-    getSession.mockResolvedValue({ data: { session: {} }, error: null })
+    signedIn(ME)
     await look()
     expect([draft().save, draft().dirty]).toEqual(['saved', false])
     await look()

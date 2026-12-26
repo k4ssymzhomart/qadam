@@ -5,6 +5,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useEffectEvent,
   useId,
   useOptimistic,
   useRef,
@@ -37,7 +38,7 @@ function useProjects() {
 export const ON_MIST = 'lg:bg-white lg:hover:bg-lilac lg:active:bg-lilac'
 
 // «Хакатоны» has an address of its own, so the pressed tab leaves with the old page. The new one gives the keyboard its tab.
-let crossed = false
+let crossed: ProjectsState['seg'] | null = null
 
 /** The state of the works list with one thing changed; a new list starts at its first page. */
 const works = (state: ProjectsState, change: Partial<ProjectsState>): ProjectsState => ({
@@ -82,7 +83,7 @@ export function ProjectsControls({ state, found, children }: ProjectsControlsPro
       return
     }
     toTop.current = !stay
-    crossed = (next.seg === 'hackathons') !== (shown.seg === 'hackathons')
+    crossed = (next.seg === 'hackathons') === (state.seg === 'hackathons') ? null : next.seg
     start(() => {
       show(next)
       router[replace ? 'replace' : 'push'](address, { scroll: false })
@@ -98,13 +99,12 @@ export function ProjectsControls({ state, found, children }: ProjectsControlsPro
     if (list.current && list.current.getBoundingClientRect().top < 0) list.current.scrollIntoView()
   }, [address])
 
+  const seg = useEffectEvent(() => state.seg)
   useEffect(() => {
-    if (!crossed) return
-    crossed = false
-    list.current?.ownerDocument
-      .getElementById(list.current.getAttribute('aria-labelledby')!)
-      ?.focus({ preventScroll: true })
-  }, [])
+    const here = crossed === seg()
+    crossed = null
+    if (here) document.getElementById(`${panelId}-tab-${seg()}`)?.focus({ preventScroll: true })
+  }, [panelId])
 
   return (
     <ProjectsContext value={{ state: shown, go, pending }}>

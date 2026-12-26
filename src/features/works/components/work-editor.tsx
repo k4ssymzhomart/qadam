@@ -178,6 +178,7 @@ function EditWork({
     return work.send({
       onOk: (sent) => {
         if (again) {
+          setConfirming(false) // first: what is said in an open sheet goes with it
           toast.show({ message: t('sent.title') })
           return leave()
         }
@@ -312,7 +313,7 @@ function EditWork({
 /** With a teacher, or accepted: to read, and to change who sees it (P4-S4). */
 function LockedWork({ form, onWithdraw }: { form: WorkForm; onWithdraw: (event: MouseEvent<HTMLElement>) => void }) {
   const t = useTranslations('projects')
-  const { values, files, team, signature, author, reviewers, final } = form
+  const { values, files, team, signature, young, author, reviewers, final } = form
   const id = values.id!
   const status = form.status!
   const submitted = status === 'submitted'
@@ -343,6 +344,7 @@ function LockedWork({ form, onWithdraw }: { form: WorkForm; onWithdraw: (event: 
         <WorkPrivacy
           work={{ id, status, visibility: values.visibility, authorDisplay: values.authorDisplay, author }}
           signature={signature}
+          young={young}
           hasTeam={team !== null}
           hasFiles={files.length > 0}
         />

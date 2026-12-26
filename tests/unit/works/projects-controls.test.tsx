@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { useEffect, useState, type ComponentProps } from 'react'
+import { startTransition, use, useEffect, useState, type ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Toaster, ToastProvider } from '@/components/ui/toast'
 import { WORK_SUBJECTS } from '@/config/subjects'
@@ -10,7 +10,7 @@ import { renderWithIntl } from '../render'
 
 // Segments, chips and «Показать ещё» of /projects and /hackathons (P4 §6, P4-S8). What a list holds is tested with the
 // queries.
-let visit: (address: string) => void
+let visit: (address: string | Promise<string>) => void
 const router = {
   push: vi.fn((address: string) => visit(address)),
   replace: vi.fn((address: string) => visit(address)),
@@ -41,11 +41,11 @@ const { useKeepPlace } = await import('@/features/works/components/use-keep-plac
 const PAGE = 3
 /** The page: reads its state from the address, as the server does */
 function Page({ start, total }: { start: string; total: number }) {
-  const [address, setAddress] = useState(start)
+  const [address, setAddress] = useState<string | Promise<string>>(start)
   useEffect(() => {
     visit = setAddress
   }, [])
-  const url = new URL(address, 'https://q.test')
+  const url = new URL(typeof address === 'string' ? address : use(address), 'https://q.test')
   const hackathons = url.pathname === '/hackathons'
   const state = parseProjects(Object.fromEntries(url.searchParams), hackathons ? 'hackathons' : undefined)
   const shown = Math.min(state.page * PAGE, total)
@@ -125,6 +125,19 @@ describe('the segments', () => {
     expect(document.activeElement).toBe(by('projects-segment-hackathons'))
     tap('projects-segment-teams')
     expect(document.activeElement).toBe(by('projects-segment-teams'))
+  })
+
+  it('after a change of mind on the way there the next visit begins with no focus', async () => {
+    // The server is slow: until it answers the page stays
+    router.push.mockImplementationOnce(() => startTransition(() => visit(new Promise(() => {}))))
+    const { unmount } = show()
+    await act(async () => tap('projects-segment-hackathons'))
+    expect(by('projects-segment-hackathons').getAttribute('aria-selected')).toBe('true')
+    await act(async () => tap('projects-segment-works'))
+    expect(steps()).toEqual(['/hackathons', '/projects'])
+    unmount()
+    show()
+    expect(document.activeElement).toBe(document.body)
   })
 })
 

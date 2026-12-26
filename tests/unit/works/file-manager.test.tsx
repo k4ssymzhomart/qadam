@@ -8,7 +8,7 @@ import type { ActionResult } from '@/lib/errors'
 import ru from '../../../messages/ru.json'
 import { textOf } from '../p3/text-of'
 import { renderWithIntl } from '../render'
-import { createClient, FakeXhr, removeObjects, resetStorage, settle } from './fake-storage'
+import { createClient, FakeXhr, removeObjects, resetStorage, settle, VIEWER } from './fake-storage'
 
 // Files and links of a work as a student meets them (P4-S2): the words, the focus and what the page is told. How files
 // travel is the matter of file-queue.test.ts and upload.test.ts.
@@ -57,6 +57,7 @@ function Page(props: Partial<Props>) {
   return (
     <ToastProvider>
       <FileManager
+        viewerId={VIEWER}
         workId={WORK}
         ensureWork={async () => WORK}
         files={[]}
@@ -389,11 +390,91 @@ describe('the cover', () => {
     expect(document.activeElement).toBe(chooseButton())
   })
 
-  it('is not offered where a work has none', async () => {
+  it('is not made where a work needs none, but one that is there can be taken away', async () => {
     show({ files: [saved('photo', 'photo.jpg')], hasCover: true, coverable: false })
-    expect(screen.queryByTestId('file-has-cover')).toBeNull()
     await press(within(rows()[0]!).getByTestId('file-menu'))
     expect(screen.queryByTestId('file-cover')).toBeNull()
+    await press(within(by('file-has-cover')).getByRole('button', { name: b.removeCover }))
+    expect(actions.setWorkCover).toHaveBeenCalledWith({ workId: WORK, coverPath: null })
+  })
+})
+
+// R3: the cover is a picture of its own, so deleting its photo does not take it away by itself
+describe('the cover of a photo that is deleted', () => {
+  const PHOTOS = [saved('photo', 'photo.jpg'), saved('other', 'other.jpg')]
+  const question = () => by('confirm-sheet-confirm').closest('dialog')!
+  const noQuestion = () => waitFor(() => expect(screen.queryByTestId('confirm-sheet-confirm')).toBeNull())
+  const tick = () => screen.queryByTestId('file-delete-cover') as HTMLInputElement | null
+  const NONE = { workId: WORK, coverPath: null }
+
+  it('goes too when it was made from it, and the question says so', async () => {
+    show({ files: PHOTOS })
+    vi.stubGlobal('fetch', async () => ({ ok: true, blob: async () => new Blob(['jpeg']) }))
+    actions.getWorkFileUrl.mockResolvedValue({ ok: true, data: { url: 'https://storage.test/x' } })
+    await choose(0, 'file-cover')
+    await answer(0)
+    await choose(0, 'file-delete')
+    expect(textOf(question())).toContain(named(t.removeWithCover, 'photo.jpg'))
+    expect(tick()).toBeNull()
+    await press(by('confirm-sheet-confirm'))
+    expect(actions.setWorkCover).toHaveBeenLastCalledWith(NONE)
+    expect(rows()).toHaveLength(1)
+    expect(screen.queryByTestId('file-has-cover')).toBeNull()
+    expect(onChange.mock.lastCall![0]).toMatchObject({ files: [{ id: 'other' }], hasCover: false, busy: false })
+  })
+
+  it('of an earlier visit goes with the last picture', async () => {
+    show({ files: [saved('a'), PHOTOS[0]!], hasCover: true })
+    await choose(0, 'file-delete')
+    expect(textOf(question())).not.toMatch(/обложк/i) // it was not made from a document
+    await press(by('confirm-sheet-cancel'))
+    await noQuestion()
+    await choose(1, 'file-delete')
+    expect(textOf(question())).toContain(named(t.removeWithCover, 'photo.jpg'))
+    await press(by('confirm-sheet-confirm'))
+    expect(actions.setWorkCover).toHaveBeenCalledWith(NONE)
+    expect(screen.queryByTestId('file-has-cover')).toBeNull()
+  })
+
+  it.each([
+    ['stays with another picture', false],
+    ['goes when somebody wants it', true],
+  ])('of an earlier visit %s, and the question says it', async (_, wanted) => {
+    show({ files: PHOTOS, hasCover: true })
+    await choose(1, 'file-delete')
+    fireEvent.click(tick()!)
+    await press(by('confirm-sheet-cancel'))
+    await noQuestion()
+    await choose(0, 'file-delete') // starts anew
+    expect(textOf(question())).toContain(named(t.removeBody, 'photo.jpg'))
+    expect(textOf(question())).toContain(t.coverStays)
+    expect(tick()!.checked).toBe(false)
+    if (wanted) fireEvent.click(tick()!)
+    await press(by('confirm-sheet-confirm'))
+    expect(rows()).toHaveLength(1)
+    expect(actions.setWorkCover.mock.calls).toEqual(wanted ? [[NONE]] : [])
+    expect(screen.queryByTestId('file-has-cover') === null).toBe(wanted)
+  })
+
+  it('is what the page shows when only the photo could be deleted', async () => {
+    actions.setWorkCover.mockResolvedValueOnce(no('errors.generic'))
+    show({ files: [PHOTOS[0]!], hasCover: true })
+    await choose(0, 'file-delete')
+    await press(by('confirm-sheet-confirm'))
+    expect(rows()).toHaveLength(0)
+    expect(within(by('toaster')).getByText(t.coverLeft)).not.toBeNull()
+    expect(screen.queryByText(t.removed)).toBeNull()
+    await noQuestion()
+    await press(within(by('file-has-cover')).getByRole('button', { name: b.removeCover }))
+    expect(actions.setWorkCover).toHaveBeenCalledTimes(2)
+    expect(screen.queryByTestId('file-has-cover')).toBeNull()
+  })
+
+  it('is asked about outside the form of a step, which Enter in a checkbox would send', async () => {
+    const Step = ({ children }: { children: ReactNode }) => <form>{children}</form>
+    show({ files: PHOTOS, hasCover: true }, { wrapper: Step })
+    await choose(0, 'file-delete')
+    expect(tick()!.form).toBeNull()
   })
 })
 

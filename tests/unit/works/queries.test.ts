@@ -276,22 +276,24 @@ describe('a subject', () => {
   })
 })
 
+const role = (title: string, sort_order: number, change: object = {}) => ({
+  title,
+  slots: 2,
+  filled_count: 1,
+  is_open: true,
+  sort_order,
+  ...change,
+})
+/** One that looks for an editor first */
+const team = (change: object = {}) => ({
+  id: 'team',
+  team_roles: [role('дизайнер', 2), role('editor', 1)],
+  team_members: [{ user_id: 'lead' }],
+  hackathon_teams: null,
+  ...change,
+})
+
 describe('«Ищут: …»', () => {
-  const role = (title: string, sort_order: number, change: object = {}) => ({
-    title,
-    slots: 2,
-    filled_count: 1,
-    is_open: true,
-    sort_order,
-    ...change,
-  })
-  const team = (change: object = {}) => ({
-    id: 'team',
-    team_roles: [role('дизайнер', 2), role('editor', 1)],
-    team_members: [{ user_id: 'lead' }],
-    hackathon_teams: null,
-    ...change,
-  })
   const wanted = async (found: object[]) => {
     listed([row(0, { team_id: 'team' }), row(1)])
     tables({ teams: { data: found } })
@@ -503,6 +505,7 @@ const masked = (change: object = {}) => ({
   visibility: 'school',
   author_display: 'pseudonym',
   author_id: null as string | null,
+  team_id: null as string | null,
   author_label: 'Star-9' as string | null,
   reviewed_at: '2026-12-18T07:00:00Z',
   defended: false,
@@ -625,6 +628,7 @@ describe('getWorkPage', () => {
       authorDisplay: 'pseudonym',
       authorCard: null,
       school: 'Моя школа',
+      wanted: null,
       own: null,
     })
     expect(createSignedUrls).toHaveBeenCalledTimes(1)
@@ -682,6 +686,49 @@ describe('getWorkPage', () => {
     expect((await page(student, open, {}, { showcase_work: { data: other } }, 'en'))!.school).toBe('Другая школа')
     expect((await page(student, open, {}, { showcase_work: { data: null } }))!.school).toBe('Моя школа')
     expect((await page(committee, masked()))!.school).toBe('')
+  })
+
+  // The card in the list has said «Ищут: …» (US-WORK-08: «so that I get ideas and find teams»)
+  describe('the place in its team', () => {
+    const signed = masked({ author_display: 'name', author_label: 'Аружан С.', team_id: 'team' })
+    const wanted = async (viewer: Viewer, work: object, found = team(), row: object | null = null) =>
+      (await page(viewer, work, { teams: { data: [found] }, works: { data: row } }))!.wanted
+
+    it('is told to a schoolmate, with the way to the team', async () => {
+      expect(await wanted(student, signed)).toEqual({ teamId: 'team', role: 'editor' })
+      expect(asked('teams').map((query) => query.filters)).toEqual([{ school_id: 'school', is_recruiting: true }])
+    })
+
+    it('is told to nobody next to a pseudonym, though the database names the team to the staff (N5)', async () => {
+      for (const author_display of ['pseudonym', 'anonymous']) {
+        expect(await wanted(teacher, { ...signed, author_display }, team(), stored({ author_display }))).toBeNull()
+      }
+      expect(asked('teams')).toEqual([])
+    })
+
+    it('has gone when the team is complete', async () => {
+      const taken = [role('дизайнер', 2, { filled_count: 2 }), role('editor', 1, { filled_count: 2 })]
+      expect(await wanted(student, signed, team({ team_roles: taken }))).toBeNull()
+      expect(
+        await wanted(student, signed, team({ hackathon_teams: { hackathons: { status: 'in_progress' } } })),
+      ).toBeNull()
+    })
+
+    // The staff may open them, but no list shows such a card.
+    it.each([
+      ['has not been checked', { status: 'submitted' }, {}],
+      ['is for its author alone', { visibility: 'private' }, {}],
+      ['was hidden by the school', {}, { is_hidden: true }],
+    ])('is not told of a work that %s', async (_name, change, row) => {
+      expect(await wanted(teacher, signed, team(), stored())).toEqual({ teamId: 'team', role: 'editor' })
+      expect(await wanted(teacher, { ...signed, ...change }, team(), stored(row))).toBeNull()
+    })
+
+    it('is no news to the team itself: its page has the team', async () => {
+      const own = { ...signed, is_mine: true, reviews: [] }
+      expect(await wanted(student, own, team(), stored())).toBeNull()
+      expect(asked('teams')).toEqual([])
+    })
   })
 
   it('calls a returned work not «Проверено»', async () => {
@@ -862,6 +909,7 @@ describe('getWorkForm', () => {
   it('starts empty, with my default signature and the teachers of my school', async () => {
     tables(answers)
     expect(await getWorkForm(student, {}, 'ru')).toEqual({
+      viewerId: 'me',
       values: {
         id: null,
         type: null,
@@ -879,8 +927,10 @@ describe('getWorkForm', () => {
       files: [],
       hasCover: false,
       signature: { pseudonym: 'Star-9', name: 'Аружан С.', young: false },
+      young: false,
       author: null,
       team: null,
+      withOthers: false,
       hackathon: null,
       handInAt: null,
       reviewers: [{ id: 'teacher', name: 'Гульнара С.', meta: 'Биология' }],

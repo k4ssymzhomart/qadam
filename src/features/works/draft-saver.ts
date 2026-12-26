@@ -10,9 +10,12 @@ import {
   copyKey,
   DRAFT_FIELDS,
   forgetCopy,
+  keepReviewer,
   pickFields,
   readCopy,
+  readReviewer,
   writeCopy,
+  type CopyOf,
   type DraftField,
   type DraftValues,
 } from './draft-copy'
@@ -52,7 +55,7 @@ type SaveInput = WorkDraftInput & { lostTitles?: string[] }
 /** `newer`: nothing was written, because the draft is no longer the version that the page has seen; this is what it has */
 export type SavedDraft = { id: string; version: string; newer?: DraftValues }
 export type SaveDraft = (input: SaveInput) => Promise<ActionResult<SavedDraft>>
-export type DraftStart = Pick<DraftState, 'id' | 'version' | 'values'> & { hackathonId: string | null }
+export type DraftStart = Pick<DraftState, 'version' | 'values'> & CopyOf
 
 const CHOOSE: Record<DraftText, string> = {
   title: 'projects.builder.chooseTitle',
@@ -76,8 +79,12 @@ export const waitingFields = ({ values, asked }: Pick<DraftState, 'values' | 'as
 /** Both picked by `pickFields`, so their fields have the same order */
 const isEqual = (a: Partial<DraftValues>, b: Partial<DraftValues>) => JSON.stringify(a) === JSON.stringify(b)
 
-export function createDraftSaver({ hackathonId, ...start }: DraftStart, save: SaveDraft) {
-  const kept = readCopy(copyKey(start.id, hackathonId))
+export function createDraftSaver({ viewerId, hackathonId, ...start }: DraftStart, save: SaveDraft) {
+  const of = (id: string | null): CopyOf => ({ viewerId, id, hackathonId })
+  const keyOf = (id: string | null) => copyKey(of(id))
+  const kept = readCopy(keyOf(start.id))
+  /** The teacher who was picked before this visit */
+  const picked = readReviewer(of(start.id))
   let { sent, lost } = kept
   /**
    * What the database had when this page heard from it last. Where somebody has to decide, it stays what both have begun
@@ -107,7 +114,7 @@ export function createDraftSaver({ hackathonId, ...start }: DraftStart, save: Sa
   /** «Выйти без сохранения» */
   let dropped = false
   const keep = () => {
-    if (!dropped) writeCopy(copyKey(state.id, hackathonId), { saved, sent, values: state.values, lost })
+    if (!dropped) writeCopy(keyOf(state.id), { saved, sent, values: state.values, lost })
   }
 
   // When --------------------------------------------------------------------------------------------------------------
@@ -246,9 +253,14 @@ export function createDraftSaver({ hackathonId, ...start }: DraftStart, save: Sa
     saved = { ...saved, ...fields }
     sent = []
     lost = []
-    const before = copyKey(state.id, hackathonId)
+    const isNew = state.id === null
     set({ id: state.id ?? row.id, version: row.version })
-    if (before !== copyKey(state.id, hackathonId)) forgetCopy(before)
+    if (isNew) {
+      forgetCopy(keyOf(null))
+      const teacher = readReviewer(of(null))
+      if (teacher) keepReviewer(of(row.id), teacher)
+      keepReviewer(of(null), null)
+    }
     keep()
     // Nobody was waiting for this answer any more
     if (state.save === 'failed' && !state.dirty) set({ save: 'saved' })
@@ -299,6 +311,7 @@ export function createDraftSaver({ hackathonId, ...start }: DraftStart, save: Sa
         if (changedFields([seen], state.values).length > 0) return { ok: false, error: { key: DRAFT_CHANGED } }
 
         const answer = await action({ workId, version: state.version! })
+        if (answer.ok) keepReviewer(of(workId), null) // from now on the database knows the teacher
         if (answer.ok || answer.error.key !== DRAFT_CHANGED || left === 0) return answer
         // It may be the cover, or something that this page has done itself: only what is new on it has to be looked at
         if (!(await flush(true))) return unsaved()
@@ -315,12 +328,13 @@ export function createDraftSaver({ hackathonId, ...start }: DraftStart, save: Sa
       asleep = on
       later(AUTOSAVE_MS)
     },
-    /** «Выйти без сохранения»: the draft stays as it was saved last. */
+    /** «Выйти без сохранения»: the draft stays as it was saved last, and its teacher as before this visit. */
     drop() {
       dropped = true
       asleep = true
       stop()
-      forgetCopy(copyKey(state.id, hackathonId))
+      forgetCopy(keyOf(state.id))
+      keepReviewer(of(state.id), picked)
     },
     open() {
       asleep = false

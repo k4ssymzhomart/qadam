@@ -276,13 +276,7 @@ export function PrivacyFields({
   reviewers,
   reviewer,
   onReviewer,
-}: FieldsProps &
-  Pick<WorkForm, 'signature' | 'reviewers'> & {
-    hasTeam: boolean
-    /** null: any teacher of the school */
-    reviewer: string | null
-    onReviewer: (id: string | null) => void
-  }) {
+}: FieldsProps & Pick<WorkForm, 'signature'> & Omit<ReviewerFieldProps, 'error'> & { hasTeam: boolean }) {
   const t = useTranslations('projects')
   return (
     <>
@@ -302,18 +296,32 @@ export function PrivacyFields({
       ) : (
         <p className="text-small text-muted">{t('privacyOnlyAuthor')}</p>
       )}
-      <SelectField
-        id={FIELD_ID.reviewerId}
-        label={t('builder.reviewer')}
-        options={[
-          { value: '', label: t('builder.reviewerPool') },
-          ...reviewers.map(({ id, name, meta }) => ({ value: id, label: name, description: meta ?? undefined })),
-        ]}
-        value={reviewer ?? ''}
-        error={errors.reviewerId}
-        onChange={(id) => onReviewer(id || null)}
-        data-testid={FIELD_ID.reviewerId}
-      />
+      <ReviewerField reviewers={reviewers} reviewer={reviewer} onReviewer={onReviewer} error={errors.reviewerId} />
     </>
+  )
+}
+
+type ReviewerFieldProps = Pick<WorkForm, 'reviewers'> & {
+  /** null: any teacher of the school */
+  reviewer: string | null
+  onReviewer: (id: string | null) => void
+  error?: string
+}
+/** «Кому на проверку»: also in the sheet on the page of a draft */
+export function ReviewerField({ reviewers, reviewer, onReviewer, error }: ReviewerFieldProps) {
+  const t = useTranslations('projects.builder')
+  return (
+    <SelectField
+      id={FIELD_ID.reviewerId}
+      label={t('reviewer')}
+      options={[
+        { value: '', label: t('reviewerPool') },
+        ...reviewers.map(({ id, name, meta }) => ({ value: id, label: name, description: meta ?? undefined })),
+      ]}
+      value={reviewer ?? ''}
+      error={error}
+      onChange={(id) => onReviewer(id || null)}
+      data-testid={FIELD_ID.reviewerId}
+    />
   )
 }

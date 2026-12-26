@@ -29,6 +29,7 @@ import type { FileManagerHandle } from './file-manager'
 import { SaveLine } from './save-line'
 import { SubmitSheet } from './submit-sheet'
 import { builderDepth, useBuilderSteps } from './use-builder-steps'
+import { useHeldArt } from './use-held-art'
 import { useRefreshBehind } from './use-refresh-behind'
 import { errorList } from './use-work-errors'
 import { useWorkForm, type Sent } from './use-work-form'
@@ -140,6 +141,7 @@ function Builder({ form, start, depth, again, onAnother }: BuilderProps) {
   useRefreshBehind(id !== null)
   const { step } = place
   const settled = useSettled(stepNumber(step))
+  useHeldArt(ART[BUILDER_STEPS[stepNumber(step)] ?? step]) // of the next step
   const last = step === 'check'
   const anonymous = values.authorDisplay === 'anonymous'
   const exit = id ? MY_WORKS : form.hackathon ? `/hackathons/${form.hackathon.id}` : '/projects'
@@ -204,8 +206,10 @@ function Builder({ form, start, depth, again, onAnother }: BuilderProps) {
       }
       case 'files': {
         const { values, wrong } = work.take()
-        if (wrong.link) return
-        if (!busy && show(checkStep('files', { ...now, links: values.links }))) return
+        if (wrong.link) return void show({}) // its field says it; what an earlier attempt has found may be mended
+        const missing = checkStep('files', { ...now, links: values.links })
+        if (form.withOthers) delete missing.files // as in `work.check`
+        if (!busy && show(missing)) return
         break
       }
       case 'team':

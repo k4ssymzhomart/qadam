@@ -2,12 +2,13 @@
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { FormSheet } from '@/components/ui/form-sheet'
-import { RequiredCheck } from '@/features/volunteer/components/form-fields'
 import { useMessage } from '@/i18n/use-message'
 import { useAct } from '@/lib/use-act'
 import { setWorkPrivacy } from '../actions'
+import { hidesName, surnameError } from '../schemas'
 import type { AuthorDisplay, WorkForm, WorkVisibility } from '../types'
 import { SignatureField, VisibilityField } from './privacy-fields'
+import { SurnameBox } from './surname-box'
 
 type PrivacySheetProps = {
   open: boolean
@@ -19,6 +20,8 @@ type PrivacySheetProps = {
   authorDisplay: AuthorDisplay
   /** null for a teammate, who changes the visibility only */
   signature: WorkForm['signature']
+  /** Of `WorkForm`. The signature says it, too; without either the server asks. */
+  young?: boolean
   hasTeam: boolean
   hasFiles: boolean
   reviewed: boolean
@@ -47,6 +50,7 @@ function PrivacyForm({
   onAfterClose,
   workId,
   signature,
+  young = signature?.young ?? false,
   hasTeam,
   hasFiles,
   reviewed,
@@ -63,12 +67,14 @@ function PrivacyForm({
   const [noSurname, setNoSurname] = useState(false)
   const [error, setError] = useState<string>()
   // The page stops showing the name, but the files may still hold it (N5). The server looks at what is saved, and it may
-  // know of a file, or of a signature, that is younger than this page: then it asks, and so does the sheet.
-  const [askedByServer, setAskedByServer] = useState(false)
-  const asksSurname = authorDisplay !== 'name' && (askedByServer || (hasFiles && saved.authorDisplay === 'name'))
+  // know of a file, of a signature or of a grade that this page does not: then it asks, and so does the sheet.
+  const [server, setServer] = useState({ asks: false, young: false })
+  const hides = (signed: { visibility: WorkVisibility; authorDisplay: AuthorDisplay }) =>
+    hidesName({ ...signed, young: young || server.young })
+  const asksSurname = hides({ visibility, authorDisplay }) && (server.asks || (hasFiles && !hides(saved)))
 
   const submit = () => {
-    if (asksSurname && !noSurname) return setError(t('builder.noSurnameRequired'))
+    if (asksSurname && !noSurname) return setError(message(surnameError(signature !== null)))
     const changed = {
       ...(visibility !== saved.visibility && { visibility }),
       ...(authorDisplay !== saved.authorDisplay && { authorDisplay }),
@@ -79,7 +85,7 @@ function PrivacyForm({
       onOk: onClose,
       onError: ({ key, values, field }) => {
         if (field !== 'noSurname') return false
-        setAskedByServer(true)
+        setServer({ asks: true, young: authorDisplay === 'name' }) // under a name it asks for nothing else
         setError(message(key, values))
         return true
       },
@@ -116,15 +122,14 @@ function PrivacyForm({
         <p className="text-small text-muted">{t('privacyOnlyAuthor')}</p>
       )}
       {asksSurname && (
-        <RequiredCheck
-          label={t('noSurname')}
+        <SurnameBox
+          isAuthor={signature !== null}
           error={error}
           checked={noSurname}
           onChange={(e) => {
             setNoSurname(e.target.checked)
             setError(undefined)
           }}
-          data-testid="builder-no-surname"
         />
       )}
     </FormSheet>

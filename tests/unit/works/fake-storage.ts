@@ -46,6 +46,8 @@ export class FakeXhr {
   }
 }
 
+/** Whoever has the page open */
+export const VIEWER = '20000000-0000-4000-a000-000000000001'
 export const getSession = vi.fn()
 export const removeObjects = vi.fn()
 export const libraryUpload = vi.fn()
@@ -62,7 +64,8 @@ export const createClient = () => ({
 export function resetStorage() {
   FakeXhr.sent = []
   vi.stubGlobal('XMLHttpRequest', FakeXhr)
-  getSession.mockReset().mockResolvedValue({ data: { session: { access_token: 'token-1' } }, error: null })
+  const session = { access_token: 'token-1', user: { id: VIEWER } }
+  getSession.mockReset().mockResolvedValue({ data: { session }, error: null })
   removeObjects.mockReset().mockResolvedValue({ data: [], error: null })
   libraryUpload.mockReset().mockResolvedValue({ data: {}, error: null })
   findRow.mockReset().mockResolvedValue({ data: null, error: null })

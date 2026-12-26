@@ -6,6 +6,8 @@ import { DRAFT_FIELDS, pickFields, type DraftValues } from '@/features/works/dra
 import type { EditableFile, WorkForm, WorkLink } from '@/features/works/types'
 
 export const WORK = '50000000-0000-4000-a000-000000000001'
+/** Whoever has the page open */
+export const ME = '20000000-0000-4000-a000-000000000001'
 export const TEACHER = '10000000-0000-4000-a000-000000000002'
 /** When the draft was last changed before the page was read */
 export const VERSION = '2026-12-20T07:00:00+00:00'
@@ -16,6 +18,7 @@ export const GITHUB: WorkLink = { url: 'https://github.com/eco/water', label: 'g
 type Over = Partial<Omit<WorkForm, 'values'>> & { values?: Partial<WorkForm['values']> }
 /** Nothing is filled in yet */
 export const newWork = ({ values, ...over }: Over = {}): WorkForm => ({
+  viewerId: ME,
   values: {
     id: null,
     type: null,
@@ -34,8 +37,10 @@ export const newWork = ({ values, ...over }: Over = {}): WorkForm => ({
   files: [],
   hasCover: false,
   signature: { pseudonym: 'qadam-1a2b', name: 'Аружан С.', young: false },
+  young: false,
   author: null,
   team: null,
+  withOthers: false,
   hackathon: null,
   handInAt: null,
   reviewers: [{ id: TEACHER, name: 'Елена П.', meta: 'Химия' }],

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import ru from '../../../messages/ru.json'
-import { ROLE_PRESETS, roleLabel, rolePreset } from '@/features/teams/roles'
+import { ROLE_PRESETS, roleLabel, rolePreset, roleWord } from '@/features/teams/roles'
 
 const t = vi.fn((key: string) => `teams.${key}`)
 
@@ -40,4 +40,9 @@ describe('roleLabel', () => {
     expect(Object.keys(teams?.role ?? {}).sort()).toEqual([...ROLE_PRESETS].sort())
     expect(teams?.anyRole).toBeTruthy()
   })
+})
+
+it('roleWord: a role of the list is a word of the sentence, a title of one’s own stays as it was typed', () => {
+  const say = (title: string) => roleWord(title, (key) => (key === 'role.designer' ? 'Дизайнер' : key), 'ru')
+  expect([say('designer'), say('дизайнер'), say('Инженер 3D')]).toEqual(['дизайнер', 'дизайнер', 'Инженер 3D'])
 })

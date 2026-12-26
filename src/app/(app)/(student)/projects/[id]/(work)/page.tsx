@@ -21,7 +21,7 @@ import { WorkAuthor } from '@/features/works/components/work-author'
 import { BackButton, WorkHeader } from '@/features/works/components/work-header'
 import { WorkMenu } from '@/features/works/components/work-menu'
 import { WorkPrivacy } from '@/features/works/components/work-privacy'
-import { CallTeam, WorkTeam } from '@/features/works/components/work-team'
+import { CallTeam, WantedRole, WorkTeam } from '@/features/works/components/work-team'
 import { checkDraft } from '@/features/works/draft-check'
 import { getWorkForm } from '@/features/works/queries'
 import type { OwnWork, WorkStatus, WorkTimelineKind } from '@/features/works/types'
@@ -62,6 +62,7 @@ export default async function WorkScreen({ params }: PageProps<'/projects/[id]'>
   const collecting = own?.team && own.hackathon?.open
   const menu = (align: 'start' | 'end') => (
     <WorkMenu
+      viewerId={viewer.id}
       work={{ id, title, shareHref }}
       own={own && { canEdit: own.canEdit, canDelete: own.isAuthor && status === 'draft' && !collecting }}
       align={align}
@@ -140,6 +141,7 @@ export default async function WorkScreen({ params }: PageProps<'/projects/[id]'>
                       author: work.author,
                     }}
                     signature={form.signature}
+                    young={form.young}
                     hasTeam={own.team !== null}
                     hasFiles={work.files.length > 0}
                   />
@@ -198,6 +200,12 @@ export default async function WorkScreen({ params }: PageProps<'/projects/[id]'>
               <CallTeam workId={id} anonymous={work.authorDisplay === 'anonymous'} />
             </section>
           )
+        )}
+        {work.wanted && (
+          <section>
+            <SectionHeader title={t('team')} className="mt-0" />
+            <WantedRole wanted={work.wanted} />
+          </section>
         )}
         {own && (
           <section>

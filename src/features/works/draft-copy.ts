@@ -1,6 +1,7 @@
 // What a student has typed and the database does not have yet, kept on this device: the text of step 2 before there is a
 // draft, and everything typed while a save failed. It outlives a reload and a phone that closes the tab. Sign-out clears it
-// with every other `qadam:` key.
+// with every other `qadam:` key; a session may also end by itself on a phone that two students share, so every copy carries
+// the id of the person who has typed it.
 import { z } from 'zod'
 import { tidyTags } from './schemas'
 import { tidyLine, tidyText } from './text'
@@ -63,9 +64,10 @@ const Copy = z.object({
 export type DraftCopy = Omit<z.output<typeof Copy>, 'v'>
 const NOTHING: DraftCopy = { typed: {}, base: {}, sent: [], lost: [] }
 
+export type CopyOf = { viewerId: string; id: string | null; hackathonId: string | null }
 /** A new work has no id yet; one for a hackathon is another form. */
-export const copyKey = (id: string | null, hackathonId: string | null): string =>
-  `qadam:work:${id ?? (hackathonId ? `new:${hackathonId}` : 'new')}`
+export const copyKey = ({ viewerId, id, hackathonId }: CopyOf): string =>
+  `qadam:work:${viewerId}:${id ?? (hackathonId ? `new:${hackathonId}` : 'new')}`
 
 export function readCopy(key: string): DraftCopy {
   try {
@@ -96,5 +98,42 @@ export function forgetCopy(key: string): void {
     localStorage.removeItem(key)
   } catch {
     /* blocked: there is none */
+  }
+}
+
+const Picked = z.object({
+  v: z.literal(1),
+  /** null: any teacher of the school */
+  id: z.string().nullable(),
+  /** Whom the work had gone to when this one was picked: if it has gone to somebody else since then, the choice is over */
+  before: z.string().nullable(),
+})
+export type PickedReviewer = Omit<z.output<typeof Picked>, 'v'>
+/**
+ * The teacher who was picked under «Кому на проверку». Only `submitWork` writes this choice into the database, and until
+ * then the device remembers it, under a key of its own: the copy above goes with every save.
+ */
+const reviewerKey = (of: CopyOf) => `${copyKey(of)}:reviewer`
+
+export function readReviewer(of: CopyOf): PickedReviewer | null {
+  try {
+    const { id, before } = Picked.parse(JSON.parse(localStorage.getItem(reviewerKey(of))!))
+    return { id, before }
+  } catch {
+    return null
+  }
+}
+/** Of a work that has gone for good */
+export function forgetWork(of: CopyOf): void {
+  forgetCopy(copyKey(of))
+  keepReviewer(of, null)
+}
+/** null forgets the choice. */
+export function keepReviewer(of: CopyOf, picked: PickedReviewer | null): void {
+  if (!picked) return forgetCopy(reviewerKey(of))
+  try {
+    localStorage.setItem(reviewerKey(of), JSON.stringify({ v: 1, ...picked }))
+  } catch {
+    /* blocked or full: the choice lives as long as the page */
   }
 }

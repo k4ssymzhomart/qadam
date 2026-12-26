@@ -17,7 +17,7 @@ import { DRAFT_COLUMNS, draftOf } from './draft-row'
 import { WORKS_PAGE, type ProjectsState } from './feed-state'
 import { fileKind, fileTypeLabel } from './files'
 import { readWorkLinks } from './links'
-import { workSubject } from './schemas'
+import { signedOf, workSubject } from './schemas'
 import { signPaths, type StoredFile } from './sign'
 import { timelineFromWork } from './status'
 import type {
@@ -345,6 +345,8 @@ type MaskedWork = StoredWork & {
   visibility: WorkVisibility
   author_display: AuthorDisplay
   author_id: string | null
+  /** As `author_id`: the staff and the committee get it whatever the signature, schoolmates only next to the name */
+  team_id: string | null
   /** The author, or a confirmed member of the team */
   is_mine: boolean
   can_edit: boolean
@@ -352,7 +354,8 @@ type MaskedWork = StoredWork & {
   reviews: Review[] | null
 }
 
-const ROW = `author_id, reviewer_id, revision_count, is_hidden, created_at, submitted_at, ${DRAFT_COLUMNS},
+const ROW = `author_id, reviewer_id, revision_count, is_hidden, created_at, submitted_at, public_author_label,
+  ${DRAFT_COLUMNS},
   schools(name_ru, name_kk, name_en),
   hackathons!works_hackathon_id_fkey(id, title, status, submission_deadline, ends_at),
   teams!works_team_id_fkey(id, name, owner_id,
@@ -502,15 +505,32 @@ async function schoolOf(supabase: Client, viewer: Viewer, work: MaskedWork, loca
   return data ? named(data, locale) : ''
 }
 
+/**
+ * «Ищут: …» for readers outside the team, wherever the card of the list says it: of a reviewed work signed with the name.
+ * Next to a pseudonym the team would tell who is behind it (N5).
+ */
+async function readWanted(
+  supabase: Client,
+  viewer: Viewer,
+  work: MaskedWork,
+  row: Row | null,
+): Promise<WorkPage['wanted']> {
+  const listed = work.status === 'reviewed' && work.visibility !== 'private' && !row?.is_hidden
+  if (work.is_mine || !listed || work.author_display !== 'name' || !work.team_id) return null
+  const role = (await wantedRoles(supabase, viewer, [work])).get(work.team_id)
+  return role ? { teamId: work.team_id, role } : null
+}
+
 /** null when the work does not exist for this viewer. */
 export async function getWorkPage(viewer: Viewer, id: string, locale: Locale): Promise<WorkPage | null> {
   const supabase = await createClient()
   const { work, row } = await readWork(supabase, id)
   if (!work) return null
-  const [content, school, authorCard, own] = await Promise.all([
+  const [content, school, authorCard, wanted, own] = await Promise.all([
     readContent(supabase, work, locale),
     row?.schools ? named(row.schools, locale) : schoolOf(supabase, viewer, work, locale),
     readAuthorCard(supabase, work, locale),
+    readWanted(supabase, viewer, work, row),
     work.is_mine && row ? readOwn(supabase, viewer, work, row, locale) : null,
   ])
   return {
@@ -522,6 +542,7 @@ export async function getWorkPage(viewer: Viewer, id: string, locale: Locale): P
     authorDisplay: work.author_display,
     authorCard,
     school,
+    wanted,
     own,
   }
 }
@@ -564,6 +585,7 @@ export async function getWorkForm(
   }
   if (!saved) {
     return {
+      viewerId: viewer.id,
       values: {
         id: null,
         type: hackathon && 'project',
@@ -581,8 +603,10 @@ export async function getWorkForm(
       files: [],
       hasCover: false,
       signature,
+      young: signature.young,
       author: null,
       team: null,
+      withOthers: false,
       hackathon,
       handInAt: null,
       reviewers,
@@ -595,12 +619,14 @@ export async function getWorkForm(
 
   const { work, row } = saved
   if (!work?.is_mine || !row) return null
+  const own = row.author_id === viewer.id
   const place = hackathonOf(row.hackathons)
   const [content, final] = await Promise.all([
     readContent(supabase, work, locale),
     isFinal(supabase, work.id, row.hackathons),
   ])
   return {
+    viewerId: viewer.id,
     values: {
       id: work.id,
       ...draftOf(row),
@@ -611,9 +637,11 @@ export async function getWorkForm(
     status: work.status,
     files: content.files.map((file, i) => ({ ...file, sizeBytes: work.files[i]!.size_bytes })),
     hasCover: work.cover_path !== null,
-    signature: row.author_id === viewer.id ? signature : null,
+    signature: own ? signature : null,
+    young: own ? signature.young : signedOf(row).young,
     author: content.author,
     team: row.teams && { id: row.teams.id, name: row.teams.name },
+    withOthers: row.teams?.team_members.some((one) => one.user_id !== viewer.id) ?? false,
     hackathon: place && { id: place.id, title: place.title },
     handInAt: place?.open && row.teams ? place.id : null,
     reviewers,

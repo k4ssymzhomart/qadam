@@ -9,6 +9,7 @@ import {
   removeObjects,
   resetStorage,
   settle,
+  VIEWER,
 } from './fake-storage'
 
 // The way of a file into the private bucket (P4 §5.4)
@@ -18,7 +19,7 @@ const { findUploaded, removeFromWork, uploadToWork } = await import('@/features/
 const path = '50000000-0000-4000-a000-000000000001/60000000-0000-4000-a000-000000000001.pdf'
 const blob = new Blob(['%PDF-'], { type: 'application/pdf' })
 const start = (more: Partial<Parameters<typeof uploadToWork>[0]> = {}) =>
-  uploadToWork({ path, blob, mime: 'application/pdf', ...more })
+  uploadToWork({ viewerId: VIEWER, path, blob, mime: 'application/pdf', ...more })
 const request = async () => {
   await settle()
   return FakeXhr.sent.at(-1)!
@@ -50,7 +51,8 @@ describe('uploadToWork', () => {
     xhr.answer(200)
     expect(await first).toEqual({ ok: true })
 
-    getSession.mockResolvedValue({ data: { session: { access_token: 'token-2' } }, error: null })
+    const session = { access_token: 'token-2', user: { id: VIEWER } }
+    getSession.mockResolvedValue({ data: { session }, error: null })
     void start()
     expect((await request()).headers.authorization).toBe('Bearer token-2')
   })
@@ -77,6 +79,9 @@ describe('uploadToWork', () => {
     expect(await start()).toEqual({ ok: false, reason: 'signed_out' })
     getSession.mockResolvedValue({ data: { session: null }, error: new AuthRetryableFetchError('offline', 0) })
     expect(await start()).toEqual({ ok: false, reason: 'network' })
+    const session = { access_token: 'token-2', user: { id: 'dana' } } // the next one on a shared phone (N9)
+    getSession.mockResolvedValue({ data: { session }, error: null })
+    expect(await start()).toEqual({ ok: false, reason: 'signed_out' })
     expect(FakeXhr.sent).toEqual([])
   })
 

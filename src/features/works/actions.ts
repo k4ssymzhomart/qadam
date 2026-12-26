@@ -14,6 +14,7 @@ import { requireViewer, type Viewer } from '@/lib/auth/viewer'
 import { dbError, type ActionResult, type AppError } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/supabase/types'
+import { changedFields } from './draft-copy'
 import { DRAFT_COLUMNS, draftOf } from './draft-row'
 import type { SavedDraft } from './draft-saver'
 import { formError } from './field-errors'
@@ -81,18 +82,32 @@ const LOST_FOR = 10 * 60_000
  * The draft that an earlier attempt has made while its answer was lost: mine, a few minutes old, still without files, under
  * one of the titles which that browser has sent. `works.id` cannot be chosen by the client, so this is how a second attempt
  * finds the first one instead of making a second draft.
+ *
+ * The student may have gone on with it since, on a laptop or from the list of their works. Nothing old may be written over
+ * that: `isSaved` says that all of this save is there already, and otherwise it has to be untouched since it was made. Two
+ * drafts are better than a text that is gone.
  */
-async function lostDraft(supabase: Client, viewer: Viewer, titles: string[]): Promise<string | null> {
+async function lostDraft(supabase: Client, viewer: Viewer, v: Draft, titles: string[]) {
+  if (titles.length === 0) return null
   const { data } = await supabase
     .from('works')
-    .select('id, title, work_files(id)')
+    .select(`id, created_at, hackathon_id, team_id, ${DRAFT_COLUMNS}, work_files(id)`)
     .eq('author_id', viewer.id)
     .eq('status', 'draft')
     .gte('created_at', new Date(Date.now() - LOST_FOR).toISOString())
     .order('created_at', { ascending: false })
     .limit(20)
-  // Compared here: a quote in a title would end the list of an `in` filter
-  return data?.find((work) => titles.includes(work.title) && work.work_files.length === 0)?.id ?? null
+  const found = (data ?? []).filter(
+    // Compared here: a quote in a title would end the list of an `in` filter
+    (work) =>
+      titles.includes(work.title) && work.work_files.length === 0 && work.hackathon_id === (v.hackathonId ?? null),
+  )
+  const isSaved = (work: (typeof found)[number]) => {
+    const after = { ...work, ...columnsOf(v) }
+    return after.team_id === work.team_id && changedFields([draftOf(work)], draftOf(after)).length === 0
+  }
+  const work = found.find(isSaved) ?? found.find((work) => work.updated_at === work.created_at)
+  return work ? { id: work.id, version: work.updated_at, isSaved: isSaved(work) } : null
 }
 
 /**
@@ -106,9 +121,25 @@ export async function saveWorkDraft(input: unknown): Promise<ActionResult<SavedD
   const columns = columnsOf(v)
   if (v.teamId && v.authorDisplay === 'anonymous') return refuse('projects.builder.teamNoAnonymous', 'authorDisplay')
 
-  const lost = Lost.safeParse(input).data?.lostTitles?.map(tidyLine) ?? []
-  const id = v.id ?? (lost.length > 0 ? await lostDraft(supabase, viewer, lost) : null)
+  /** Only on the version that this save has been written on */
+  const write = (id: string, version: string) => {
+    let update = supabase.from('works').update(columns).eq('id', id).eq('updated_at', version)
+    // A work with a team is never anonymous (docs/01 §7.7): the people in it are known to each other
+    if (v.authorDisplay === 'anonymous') update = update.is('team_id', null)
+    if (v.teamId && !v.authorDisplay) update = update.neq('author_display', 'anonymous')
+    return update.select('id, updated_at')
+  }
+
+  const { id } = v
   if (!id) {
+    const titles = Lost.safeParse(input).data?.lostTitles?.map(tidyLine) ?? []
+    const lost = await lostDraft(supabase, viewer, v, titles)
+    if (lost?.isSaved) return { ok: true, data: { id: lost.id, version: lost.version } }
+    if (lost) {
+      const { data, error } = await write(lost.id, lost.version)
+      if (error) return failed('save', error)
+      if (data[0]) return { ok: true, data: { id: data[0].id, version: data[0].updated_at } }
+    }
     // The author, the school and a signature that is missing come from the trigger.
     const row: Partial<NewWork> = { ...columns, hackathon_id: v.hackathonId }
     // The default of this student may be «Анонимно»
@@ -124,13 +155,7 @@ export async function saveWorkDraft(input: unknown): Promise<ActionResult<SavedD
   // Without a column the browser only asks whether there is a newer version
   const asks = Object.keys(columns).length === 0
   if (!asks) {
-    let update = supabase.from('works').update(columns).eq('id', id)
-    // A lost draft has none: nobody but this browser knows of it
-    if (v.version) update = update.eq('updated_at', v.version)
-    // A work with a team is never anonymous (docs/01 §7.7): the people in it are known to each other
-    if (v.authorDisplay === 'anonymous') update = update.is('team_id', null)
-    if (v.teamId && !v.authorDisplay) update = update.neq('author_display', 'anonymous')
-    const { data, error } = await update.select('id, updated_at')
+    const { data, error } = await write(id, v.version!) // the schema wants it with every id
     if (error) return failed('save', error)
     const saved = data[0]
     if (saved) return { ok: true, data: { id: saved.id, version: saved.updated_at } }
@@ -144,7 +169,7 @@ export async function saveWorkDraft(input: unknown): Promise<ActionResult<SavedD
   if (error) return failed('save.read', error)
   if (row && EDITABLE.includes(row.status)) {
     const now = { id, version: row.updated_at }
-    if (v.version && v.version !== row.updated_at) return { ok: true, data: { ...now, newer: draftOf(row) } }
+    if (v.version !== row.updated_at) return { ok: true, data: { ...now, newer: draftOf(row) } }
     if (asks) return { ok: true, data: now }
     if (v.authorDisplay === 'anonymous' && row.team_id)
       return refuse('projects.builder.teamNoAnonymous', 'authorDisplay')
@@ -229,11 +254,7 @@ export async function reorderWorkFiles(input: unknown): Promise<ActionResult> {
 export async function removeWorkFile(input: unknown): Promise<ActionResult> {
   const { stop, v, supabase } = await open(S.fileIdSchema, input)
   if (stop) return stop
-  const { data, error } = await supabase
-    .from('work_files')
-    .delete()
-    .eq('id', v.fileId)
-    .select('work_id, storage_path, works(cover_path)')
+  const { data, error } = await supabase.from('work_files').delete().eq('id', v.fileId).select('storage_path')
   if (error) return failed('remove', error)
   const file = data[0]
   if (!file) {
@@ -241,10 +262,6 @@ export async function removeWorkFile(input: unknown): Promise<ActionResult> {
     if (still.error) return failed('remove', still.error)
     // No row: the first tap went through.
     return still.data ? refuse('errors.forbidden') : DONE
-  }
-  if (file.works.cover_path === file.storage_path) {
-    const { error: kept } = await supabase.from('works').update({ cover_path: null }).eq('id', file.work_id)
-    if (kept) failed('remove.cover', kept)
   }
   await removeObjects(supabase, [file.storage_path])
   return DONE
@@ -331,8 +348,8 @@ export async function submitWork(input: unknown): Promise<ActionResult<{ firstSu
     supabase
       .from('works')
       .select(
-        `author_id, type, title, body, subject, tags, links, status, visibility, author_display, hackathon_id,
-        revision_count, submitted_at, updated_at, work_files(id)`,
+        `author_id, type, title, body, subject, tags, links, status, visibility, author_display, public_author_label,
+        hackathon_id, revision_count, submitted_at, updated_at, work_files(id)`,
       )
       .eq('id', v.workId)
       .maybeSingle(),
@@ -364,7 +381,8 @@ export async function submitWork(input: unknown): Promise<ActionResult<{ firstSu
     tags: work.tags,
     links: readWorkLinks(work.links),
     files,
-    authorDisplay: work.author_display,
+    ...S.signedOf(work),
+    isAuthor: mine,
     noSurnameConfirmed: v.noSurnameConfirmed,
   })
   // Nobody is asked for the subject of final materials.
@@ -417,23 +435,29 @@ export async function withdrawWork(input: unknown): Promise<ActionResult> {
 export async function setWorkPrivacy(input: unknown): Promise<ActionResult> {
   const { stop, v, viewer, supabase } = await open(S.workPrivacySchema, input)
   if (stop) return stop
-  if (v.authorDisplay) {
-    const { data: work, error } = await supabase
-      .from('works')
-      .select('author_id, author_display, team_id, work_files(id)')
-      .eq('id', v.workId)
-      .maybeSingle()
-    if (error) return failed('privacy.read', error)
-    if (!work) return refuse('errors.forbidden')
-    if (work.author_id !== viewer.id) return refuse('errors.only_author_changes_signature', 'authorDisplay')
-    // `set_work_visibility` does not look at the team.
-    if (v.authorDisplay === 'anonymous' && work.team_id)
-      return refuse('projects.builder.teamNoAnonymous', 'authorDisplay')
-    // Until now nobody was asked: the page showed the name anyway (N5).
-    const hidesName = work.author_display === 'name' && v.authorDisplay !== 'name'
-    if (hidesName && work.work_files.length > 0 && !v.noSurnameConfirmed)
-      return refuse('projects.builder.noSurnameRequired', 'noSurname')
+  const { data: work, error: unread } = await supabase
+    .from('works')
+    .select('author_id, visibility, author_display, public_author_label, team_id, work_files(id)')
+    .eq('id', v.workId)
+    .maybeSingle()
+  if (unread) return failed('privacy.read', unread)
+  if (!work) return refuse('errors.forbidden')
+  if (v.authorDisplay && work.author_id !== viewer.id)
+    return refuse('errors.only_author_changes_signature', 'authorDisplay')
+  // `set_work_visibility` does not look at the team.
+  if (v.authorDisplay === 'anonymous' && work.team_id)
+    return refuse('projects.builder.teamNoAnonymous', 'authorDisplay')
+  // Until now nobody was asked: whoever could open the page read the name there anyway (N5). A name that was hidden before
+  // was asked about then, so it does not matter that the row cannot say who may read the one it gets now.
+  const saved = S.signedOf(work)
+  const next = {
+    ...saved,
+    visibility: v.visibility ?? saved.visibility,
+    authorDisplay: v.authorDisplay ?? saved.authorDisplay,
   }
+  if (S.hidesName(next) && !S.hidesName(saved) && work.work_files.length > 0 && !v.noSurnameConfirmed)
+    return refuse(S.surnameError(work.author_id === viewer.id), 'noSurname')
+
   const { error } = await supabase.rpc('set_work_visibility', {
     p_work_id: v.workId,
     p_visibility: v.visibility,

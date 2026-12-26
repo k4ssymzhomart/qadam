@@ -55,6 +55,7 @@ const work = (over: Partial<WorkPage> = {}): WorkPage => ({
   defended: false,
   reviewedOn: '12 дек. 2026 г.',
   school: 'Школа BINOM',
+  wanted: null,
   own: null,
   ...over,
 })
@@ -134,6 +135,15 @@ describe('for the author and the team', () => {
     expect(textOf(maybe('work-timeline'))).toMatch(/Проверено.*12 дек\..*Отправлено на проверку.*Черновик создан/)
     expect(maybe('work-author')).toBeNull()
     expect(menu()).toEqual([ru.volunteer.detail.shareLink])
+  })
+
+  it('a teammate hears the question about the files at once when the author is of grades 5–8', async () => {
+    queries.getWorkForm.mockResolvedValue({ ...form, signature: null, young: true })
+    const files = [{ id: 'f-1', name: 'Отчёт.pdf', kind: 'pdf' }] as WorkPage['files']
+    await open({ visibility: 'school', files, own: own({ isAuthor: false }) })
+    fireEvent.click(screen.getByTestId('work-privacy'))
+    fireEvent.click(screen.getByTestId('builder-visibility-public'))
+    expect(screen.queryByLabelText(ru.projects.noSurnameAuthor)).not.toBeNull()
   })
 
   it('a draft: only the author can delete it; a team can be called', async () => {

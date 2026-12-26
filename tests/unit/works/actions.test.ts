@@ -202,31 +202,90 @@ describe('saveWorkDraft', () => {
     })
   })
 
-  it('a second attempt goes on with the draft whose answer got lost', async () => {
+  describe('a second attempt, when the answer to the first one got lost', () => {
     const title = 'Вода, "воздух" (2026)'
     const again = { ...input, lostTitles: ['Что-то ещё', `  ${title} `] }
-    const drafts = (found: object) =>
+    /** As the first attempt has made it: nobody has touched it since */
+    const lost = {
+      id,
+      title,
+      type: 'project',
+      summary: 'Цель',
+      body: 'Цель',
+      subject: null,
+      tags: ['вода'],
+      links: [{ kind: 'video', url: 'https://youtu.be/x', label: 'youtu.be' }],
+      visibility: 'school',
+      author_display: 'pseudonym',
+      hackathon_id: null as string | null,
+      team_id: null as string | null,
+      created_at: seen,
+      updated_at: seen,
+      work_files: [] as object[],
+    }
+    const there = (change: Partial<typeof lost> = {}, answers = {}) =>
       database({
         ...inserted,
         ...updated,
-        'works select': { data: [{ id: other, title: 'Не она', work_files: [] }, found] },
+        'works select': {
+          data: [
+            { ...lost, id: other, title: 'Не она' },
+            { ...lost, ...change },
+          ],
+        },
+        ...answers,
       })
 
-    drafts({ id, title, work_files: [] })
-    expect(await a.saveWorkDraft(again)).toMatchObject({ data: { id } })
-    expect(steps).toEqual(['select works', 'update works'])
-    expect(db.queries[1]!.filters).toEqual({ id }) // no answer has told the browser its version
-    // Only mine, only a draft, only of the last minutes
-    expect(db.queries[0]!.filters).toEqual({
-      author_id: me,
-      status: 'draft',
-      'created_at>': '2026-12-10T04:50:00.000Z',
+    it('goes on with the draft that the first one has made', async () => {
+      there()
+      expect(await a.saveWorkDraft(again)).toEqual({ ok: true, data: { id, version: 'v2' } })
+      expect(steps).toEqual(['select works', 'update works'])
+      // Only mine, only a draft, only of the last minutes; and only as long as nobody else has written in it
+      expect(db.queries.map(({ filters }) => filters)).toEqual([
+        { author_id: me, status: 'draft', 'created_at>': '2026-12-10T04:50:00.000Z' },
+        { id, updated_at: seen },
+      ])
     })
 
-    // With a file it is a work that somebody has gone on with.
-    drafts({ id, title, work_files: [{ id: file1 }] })
-    expect(await a.saveWorkDraft(again)).toMatchObject({ data: { id: other } })
-    expect(steps.slice(2)).toEqual(['select works', 'insert works'])
+    it('writes nothing when everything it brings is there', async () => {
+      const same = {
+        ...{ type: 'project', title: `${title} `, description: 'Цель ', subject: '', tags: ['#Вода'] },
+        ...{ links: [{ url: 'https://youtu.be/x' }], visibility: 'school', authorDisplay: 'pseudonym' },
+        ...{ hackathonId: null, lostTitles: [title] },
+      }
+      // The answer to the second one got lost too, so the row is not what the first one has made
+      there({ updated_at: since })
+      expect(await a.saveWorkDraft(same)).toEqual({ ok: true, data: { id, version: since } })
+      expect(steps).toEqual(['select works'])
+      // A field that it does not bring may have anything
+      expect(await a.saveWorkDraft({ type: 'project', title, lostTitles: [title] })).toMatchObject({ data: { id } })
+      expect(db.writes()).toEqual([])
+      for (const change of [{ teamId: team }, { visibility: 'private' }, { description: '' }]) {
+        steps.length = 0
+        await a.saveWorkDraft({ ...same, ...change })
+        expect(steps).toEqual(['select works', 'insert works'])
+      }
+    })
+
+    it.each<[string, Partial<typeof lost>, object?]>([
+      ['the student has gone on writing in it on another page', { body: 'Цель и метод', updated_at: since }],
+      ['the student has gone on with it in that very moment', {}, { 'works update': { data: [] } }],
+      ['it has a file', { work_files: [{ id: file1 }] }],
+      ['it is for a hackathon, and this work is not', { hackathon_id: hackathon }],
+    ])('makes a draft of its own and leaves the other one as it is: %s', async (_, change, answers) => {
+      there(change, answers)
+      expect(await a.saveWorkDraft(again)).toEqual({ ok: true, data: { id: other, version: 'v1' } })
+      expect(values().at(-1)).toMatchObject(input)
+      expect(db.writes().filter(({ op, filters }) => op === 'update' && filters.updated_at !== seen)).toEqual([])
+      expect(steps.at(-1)).toBe('insert works')
+      expect(steps).toHaveLength(answers ? 3 : 2)
+    })
+
+    it('does not begin another one when the database gives no clear answer', async () => {
+      there({}, { 'works update': refused('fetch failed', '') })
+      expect(errorOf(await a.saveWorkDraft(again))).toEqual(['errors.generic'])
+      expect(steps).toEqual(['select works', 'update works'])
+    })
   })
 
   it('looks for no lost draft once the browser knows the id', async () => {
@@ -394,25 +453,16 @@ describe('the files of a work', () => {
     expect(await reorder()).toEqual(['errors.forbidden'])
   })
 
-  const removed = (cover: string | null) => ({
-    data: [{ work_id: id, storage_path: pathOf(file1, 'jpg'), works: { cover_path: cover } }],
-  })
-  it('removeWorkFile takes the row, then the object, and leaves another cover alone', async () => {
-    database({ 'work_files delete': removed(pathOf(file2, 'jpg')) })
+  const removed = { data: [{ storage_path: pathOf(file1, 'jpg') }] }
+  it('removeWorkFile takes the row, then the object', async () => {
+    database({ 'work_files delete': removed })
     expect(await a.removeWorkFile({ fileId: file1 })).toEqual(DONE)
     expect(steps).toEqual(['delete work_files', 'remove objects'])
     expect(remove).toHaveBeenCalledWith([pathOf(file1, 'jpg')])
   })
 
-  it('removeWorkFile clears a cover that was this very object before it goes', async () => {
-    database({ 'work_files delete': removed(pathOf(file1, 'jpg')) })
-    expect(await a.removeWorkFile({ fileId: file1 })).toEqual(DONE)
-    expect(steps).toEqual(['delete work_files', 'update works', 'remove objects'])
-    expect(values()[1]).toEqual({ cover_path: null })
-  })
-
   it('removeWorkFile: the file is out of the work even when Storage does not answer', async () => {
-    database({ 'work_files delete': removed(null) })
+    database({ 'work_files delete': removed })
     remove.mockResolvedValue({ data: null, error: new Error('no answer') })
     expect(await a.removeWorkFile({ fileId: file1 })).toEqual(DONE)
     expect(console.error).toHaveBeenCalledWith({ scope: 'works.objects', code: 'Error' })
@@ -462,6 +512,7 @@ describe('submitWork', () => {
     status: 'draft',
     visibility: 'public',
     author_display: 'pseudonym',
+    public_author_label: 'qadam-1a2b' as string | null,
     hackathon_id: null as string | null,
     revision_count: 0,
     submitted_at: null as string | null,
@@ -557,6 +608,12 @@ describe('submitWork', () => {
     expect(await box({ author_display: 'anonymous' })).toEqual(asked)
     expect(await box({ author_display: 'name' })).toEqual(fine)
     expect(await box({ work_files: [], links: [{ url: 'https://youtu.be/x' }] as never })).toEqual(fine)
+
+    // Grades 5–8 under their name: outsiders read «Автор скрыт», whoever of the team sends the work (docs/01 §7.5)
+    const young = { author_id: mate, author_display: 'name', public_author_label: null }
+    expect(await box({ ...young, author_id: me })).toEqual(asked)
+    expect(await box(young)).toEqual(['projects.builder.noSurnameAuthorRequired', 'noSurname'])
+    expect(await box({ ...young, visibility: 'school' })).toEqual(fine)
   })
 
   it('asks nobody for the subject of the final materials', async () => {
@@ -652,12 +709,20 @@ describe('withdrawWork', () => {
 })
 
 describe('setWorkPrivacy', () => {
-  const mine = { author_id: me, author_display: 'name', team_id: null as string | null, work_files: [{ id: file1 }] }
+  const mine = {
+    author_id: me,
+    visibility: 'school',
+    author_display: 'name',
+    public_author_label: 'Дана О.' as string | null,
+    team_id: null as string | null,
+    work_files: [{ id: file1 }],
+  }
   const change = (more: object) => a.setWorkPrivacy({ workId: id, ...more })
+  const asked = ['projects.builder.noSurnameRequired', 'noSurname']
 
   it('a teammate changes who sees the work', async () => {
+    database({ 'works select': { data: { ...mine, author_id: mate, team_id: team } } })
     expect(await change({ visibility: 'public' })).toEqual(DONE)
-    expect(db.queries).toEqual([])
     expect(db.rpc.mock.calls).toEqual([
       ['set_work_visibility', { p_work_id: id, p_visibility: 'public', p_author_display: undefined }],
     ])
@@ -675,7 +740,6 @@ describe('setWorkPrivacy', () => {
 
   it('from the name to a hidden one: the files may still say who it was', async () => {
     database({ 'works select': { data: mine } })
-    const asked = ['projects.builder.noSurnameRequired', 'noSurname']
     for (const authorDisplay of ['pseudonym', 'anonymous']) {
       expect(errorOf(await change({ authorDisplay }))).toEqual(asked)
       expect(errorOf(await change({ authorDisplay, noSurnameConfirmed: false }))).toEqual(asked)
@@ -685,17 +749,42 @@ describe('setWorkPrivacy', () => {
   })
 
   it.each([
-    ['there are no files', { ...mine, work_files: [] }, 'anonymous'],
-    ['the name was hidden before', { ...mine, author_display: 'pseudonym' }, 'anonymous'],
-    ['the name is what everybody will read', { ...mine, author_display: 'anonymous' }, 'name'],
-  ])('asks nothing when %s', async (_, work, authorDisplay) => {
+    ['the author', me, 'noSurnameRequired'],
+    ['a teammate', mate, 'noSurnameAuthorRequired'],
+  ])(
+    'from the school to everybody, grades 5–8: the name goes there, too, whoever does it: %s',
+    async (_, author_id, question) => {
+      database({ 'works select': { data: { ...mine, author_id, public_author_label: null } } })
+      expect(errorOf(await change({ visibility: 'public' }))).toEqual([`projects.builder.${question}`, 'noSurname'])
+      expect(db.rpc).not.toHaveBeenCalled()
+      expect(await change({ visibility: 'public', noSurnameConfirmed: true })).toEqual(DONE)
+      expect(await change({ visibility: 'private' })).toEqual(DONE)
+    },
+  )
+
+  const young = { ...mine, public_author_label: null }
+  it.each([
+    ['there are no files', { ...mine, work_files: [] }, { authorDisplay: 'anonymous' }],
+    ['the name was hidden before', { ...mine, author_display: 'pseudonym' }, { authorDisplay: 'anonymous' }],
+    ['the name is what everybody will read', { ...mine, author_display: 'anonymous' }, { authorDisplay: 'name' }],
+    ['the files of grades 5–8 are none', { ...young, work_files: [] }, { visibility: 'public' }],
+    ['their name was hidden there before', { ...young, visibility: 'public' }, { visibility: 'public' }],
+    [
+      'it was hidden from the school as well',
+      { ...young, author_display: 'pseudonym', public_author_label: 'qadam-1a2b' },
+      { visibility: 'public', authorDisplay: 'name' },
+    ],
+  ])('asks nothing when %s', async (_, work, changed) => {
     database({ 'works select': { data: work } })
-    expect(await change({ authorDisplay })).toEqual(DONE)
+    expect(await change(changed)).toEqual(DONE)
   })
 
   it('a work that is not there and one that is not mine read the same', async () => {
     database({ 'works select': { data: null } })
-    expect(errorOf(await change({ authorDisplay: 'name' }))).toEqual(['errors.forbidden'])
+    for (const changed of [{ authorDisplay: 'name' }, { visibility: 'private' }])
+      expect(errorOf(await change(changed))).toEqual(['errors.forbidden'])
+    // Staff can read it, and the database refuses them
+    database({ 'works select': { data: { ...mine, author_id: mate } } })
     db.rpc.mockReturnValue(refused('forbidden', '42501'))
     expect(errorOf(await change({ visibility: 'private' }))).toEqual(['errors.forbidden'])
   })

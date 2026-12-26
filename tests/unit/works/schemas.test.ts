@@ -9,8 +9,10 @@ import {
   checkWorkReady,
   coverSchema,
   fileIdSchema,
+  hidesName,
   renameFileSchema,
   reorderFilesSchema,
+  signedOf,
   submitWorkSchema,
   tidyTags,
   workDraftSchema,
@@ -204,6 +206,9 @@ const ready = {
   links: [],
   files: 1,
   authorDisplay: 'name',
+  visibility: 'school',
+  young: false,
+  isAuthor: true,
   noSurnameConfirmed: false,
 } as const
 const keys = (errors: Partial<Record<string, { key: string }>>) =>
@@ -253,6 +258,27 @@ describe('checkStep', () => {
   })
 })
 
+describe('hidesName (N5, docs/01 §7.5)', () => {
+  it.each([
+    ['name', 'school', true, false],
+    ['name', 'private', true, false],
+    ['name', 'public', true, true], // outsiders read «Автор скрыт»
+    ['name', 'public', false, false],
+    ['pseudonym', 'school', false, true],
+    ['anonymous', 'private', false, true],
+  ] as const)('signed with %s, seen by %s, grades 5–8: %s → %s', (authorDisplay, visibility, young, hidden) => {
+    expect(hidesName({ authorDisplay, visibility, young })).toBe(hidden)
+  })
+
+  it('reads from the row whether outsiders may know the name: then its label for them is not empty', () => {
+    const row = { visibility: 'public', author_display: 'name', public_author_label: null } as const
+    expect(signedOf(row)).toEqual({ visibility: 'public', authorDisplay: 'name', young: true })
+    expect(signedOf({ ...row, public_author_label: 'Дана О.' }).young).toBe(false)
+    // An anonymous work has no label for anybody: that says nothing about its author
+    expect(signedOf({ ...row, author_display: 'anonymous' }).young).toBe(false)
+  })
+})
+
 describe('checkWorkReady', () => {
   const check = (change: Record<string, unknown>) => keys(checkWorkReady({ ...ready, tags: [], ...change }))
 
@@ -272,7 +298,23 @@ describe('checkWorkReady', () => {
     expect(check({ authorDisplay: 'anonymous' })).toEqual(surname)
     expect(check({ authorDisplay: 'pseudonym', noSurnameConfirmed: true })).toEqual({})
     expect(check({ authorDisplay: 'name' })).toEqual({})
+    expect(check({ authorDisplay: 'name', visibility: 'public' })).toEqual({})
     expect(check({ authorDisplay: 'pseudonym', files: 0, links: link })).toEqual({})
+  })
+
+  it('asks it of grades 5–8 under their name, too, once outsiders are to see the work', () => {
+    const surname = { noSurname: 'projects.builder.noSurnameRequired' }
+    const young = { authorDisplay: 'name', visibility: 'public', young: true }
+    expect(check(young)).toEqual(surname)
+    expect(check({ ...young, noSurnameConfirmed: true })).toEqual({})
+    expect(check({ ...young, visibility: 'school' })).toEqual({})
+    expect(check({ ...young, files: 0, links: [{ url: 'https://youtu.be/x' }] })).toEqual({})
+  })
+
+  it('asks a teammate about the surname of the author', () => {
+    const teammate = { authorDisplay: 'pseudonym', isAuthor: false }
+    expect(check(teammate)).toEqual({ noSurname: 'projects.builder.noSurnameAuthorRequired' })
+    expect(check({ ...teammate, noSurnameConfirmed: true })).toEqual({})
   })
 })
 
@@ -285,9 +327,11 @@ describe('checkMaterials', () => {
       description: 'errors.description_too_short',
       files: 'errors.file_or_link_required',
     })
-    expect(keys(checkMaterials({ ...values, noSurnameConfirmed: false }))).toEqual({
-      noSurname: 'projects.builder.noSurnameRequired',
-    })
+    const surname = { noSurname: 'projects.builder.noSurnameRequired' }
+    expect(keys(checkMaterials({ ...values, noSurnameConfirmed: false }))).toEqual(surname)
+    const young = { ...values, authorDisplay: 'name', visibility: 'public', young: true } as const
+    expect(keys(checkMaterials({ ...young, noSurnameConfirmed: false }))).toEqual(surname)
+    expect(checkMaterials(young)).toEqual({})
   })
 })
 

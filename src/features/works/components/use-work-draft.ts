@@ -10,16 +10,17 @@ import { whileSignedIn } from '../while-signed-in'
  * The draft of the builder and of the editor: what the page shows, what of it is saved, and what saves it. `form` is only
  * the start. Use it after hydration: the device may hold text that is newer than the database.
  */
-export function useWorkDraft({ values, version, hackathon }: WorkForm, busy: boolean) {
+export function useWorkDraft({ viewerId, values, version, hackathon }: WorkForm, busy: boolean) {
   const [saver] = useState(() =>
     createDraftSaver(
       {
+        viewerId,
         id: values.id,
         version,
         values: pickFields(values, DRAFT_FIELDS) as DraftValues,
         hackathonId: hackathon?.id ?? null,
       },
-      (input) => whileSignedIn(() => saveWorkDraft(input)),
+      (input) => whileSignedIn(viewerId, () => saveWorkDraft(input)),
     ),
   )
   const state = useSyncExternalStore(saver.subscribe, saver.getSnapshot, saver.getSnapshot)

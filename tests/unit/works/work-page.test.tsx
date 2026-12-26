@@ -1,11 +1,12 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { redirect } from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Toaster, ToastProvider } from '@/components/ui/toast'
 import type { DraftCheck } from '@/features/works/draft-check'
 import type { ActionResult } from '@/lib/errors'
 import ru from '../../../messages/ru.json'
 import { textOf } from '../p3/text-of'
-import { inIntl, renderWithIntl } from '../render'
+import { inIntl, Navigates, renderWithIntl } from '../render'
 
 const router = { push: vi.fn(), refresh: vi.fn(), back: vi.fn() }
 vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useRouter: () => router }))
@@ -27,7 +28,7 @@ const { WorkMenu } = await import('@/features/works/components/work-menu')
 const { FeedbackCard } = await import('@/features/works/components/feedback-card')
 const { WorkPrivacy } = await import('@/features/works/components/work-privacy')
 const { WorkAuthor } = await import('@/features/works/components/work-author')
-const { CallTeam, WorkTeam } = await import('@/features/works/components/work-team')
+const { CallTeam, WantedRole, WorkTeam } = await import('@/features/works/components/work-team')
 const { WorkAttachments } = await import('@/features/works/components/work-attachments')
 
 const t = ru.projects
@@ -42,7 +43,7 @@ const refuse = (key: string, field?: string) => ({ ok: false, error: { key, fiel
 const OK = { ok: true, data: undefined } as const
 const inPage = (ui: React.ReactElement) => (
   <ToastProvider>
-    {ui}
+    <Navigates>{ui}</Navigates>
     <Toaster />
   </ToastProvider>
 )
@@ -57,7 +58,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 type Props = Parameters<typeof WorkActions>[0]
-const ready: DraftCheck = { version: 'v1', reviewer: null, missing: {}, asksSurname: false }
+const TEACHER = { id: 'teacher-1', name: 'Гульнара Сериковна' }
+const ready: DraftCheck = {
+  viewerId: 'me',
+  isAuthor: true,
+  version: 'v1',
+  reviewers: [{ ...TEACHER, meta: null }],
+  reviewer: null,
+  missing: {},
+  asksSurname: false,
+}
 const actionsOf = (over: Partial<Props['work']> = {}, draft: DraftCheck | null = null) =>
   inPage(
     <WorkActions
@@ -122,7 +132,7 @@ describe('one ink action by status (P4-S6)', () => {
 describe('sending a draft from its page (P4-S5)', () => {
   it('goes to the teacher it had before; the first one ever is celebrated', async () => {
     actions.submitWork.mockResolvedValue({ ok: true, data: { firstSubmit: true } })
-    show({}, { ...ready, reviewer: { id: 'teacher-1', name: 'Гульнара Сериковна' } })
+    show({}, { ...ready, reviewer: TEACHER })
     await press('work-submit')
     expect(textOf(by('submit-sheet'))).toContain('Гульнара Сериковна')
     await press('submit-sheet-confirm')
@@ -280,6 +290,7 @@ describe('«···» of a work', () => {
     renderWithIntl(
       inPage(
         <WorkMenu
+          viewerId="me"
           work={{ id: 'w-1', title: 'Умная теплица', shareHref: '/explore/works/w-1' }}
           own={own}
           align="end"
@@ -321,6 +332,26 @@ describe('«···» of a work', () => {
     expect(actions.deleteDraft).not.toHaveBeenCalled()
     await press('confirm-sheet-confirm')
     expect(actions.deleteDraft.mock.calls).toEqual([[{ workId: 'w-1' }]])
+  })
+
+  it('nothing of a deleted draft stays on the device: neither a text that was never saved nor its teacher', async () => {
+    localStorage.clear()
+    for (const key of ['me:w-1', 'me:w-1:reviewer', 'me:w-2']) localStorage.setItem(`qadam:work:${key}`, 'x')
+    actions.deleteDraft.mockResolvedValueOnce(refuse('errors.generic'))
+    menu({ canEdit: true, canDelete: true })
+    await items()
+    await press('work-menu-delete')
+    await press('confirm-sheet-confirm')
+    expect(localStorage.length).toBe(3)
+    await gone('work-delete-sheet')
+
+    vi.spyOn(console, 'error').mockImplementation(() => {}) // React reports what a boundary has caught
+    actions.deleteDraft.mockImplementationOnce(async () => redirect('/projects'))
+    await items()
+    await press('work-menu-delete')
+    await press('confirm-sheet-confirm')
+    await screen.findByTestId('next-page')
+    expect(Object.keys(localStorage)).toEqual(['qadam:work:me:w-2'])
   })
 
   it('a draft that was sent meanwhile stays, and the page says what it is now', async () => {
@@ -467,6 +498,16 @@ describe('the team of a work', () => {
     expect(textOf(by('work-team'))).toContain(`Тимур К., ${ru.teams.member} +3`)
     const link = within(by('work-team')).queryByRole('link') ?? by('work-team')
     expect(link.getAttribute('href')).toBe('/teams/t-1')
+  })
+
+  it.each([
+    ['analyst', 'Ищут: аналитик'],
+    ['Аналитик', 'Ищут: аналитик'], // a word of the first teams
+    ['Знаток DNS', 'Ищут: Знаток DNS'], // a role of their own stays as they have written it
+  ])('says to others in the words of the card whom it looks for: %s', (role, words) => {
+    renderWithIntl(<WantedRole wanted={{ teamId: 't-1', role }} />)
+    expect(textOf(by('work-wanted'))).toBe(words)
+    expect(within(by('work-wanted')).getByRole('link').getAttribute('href')).toBe('/teams/t-1')
   })
 
   it('a work without a team can look for one (P4-S9)', async () => {

@@ -95,7 +95,8 @@ describe('a work that was returned', () => {
       expect.objectContaining({ workId: WORK, reviewerId: TEACHER }),
     )
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(`/projects/${WORK}`))
-    expect(screen.getByText(t.sent.title)).not.toBeNull()
+    // On the page and not in the sheet: what is said there goes with it
+    expect([textOf(maybe('toast')), maybe('sheet-message')]).toEqual([t.sent.title, null])
     expect(maybe('work-sent')).toBeNull()
   })
 
@@ -106,6 +107,39 @@ describe('a work that was returned', () => {
     await press('builder-submit')
     await press('submit-sheet-confirm')
     expect(actions.submitWork).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ reviewerId: null }))
+  })
+
+  describe('the teacher who was picked in an earlier visit', () => {
+    const marat = { id: '10000000-0000-4000-a000-000000000003', name: 'Марат Б.', meta: 'Физика' }
+    const teachers = [{ id: TEACHER, name: 'Елена П.', meta: 'Химия' }, marat]
+    const visit = async (over: Parameters<typeof returned>[0], picks?: RegExp | string) => {
+      open(returned({ reviewers: teachers, ...over }))
+      if (picks) {
+        await press('builder-reviewer')
+        fireEvent.click(screen.getByRole('radio', { name: picks }))
+      }
+      const picked = textOf(by('builder-reviewer'))
+      cleanup()
+      return picked
+    }
+
+    it('is picked again, also «any teacher»', async () => {
+      await visit({}, /Марат Б\./)
+      expect(await visit({})).toBe('Марат Б.')
+      await visit({}, t.builder.reviewerPool)
+      expect(await visit({})).toBe(t.builder.reviewerPool)
+    })
+
+    it('is no choice any more after leaving the school', async () => {
+      await visit({}, /Марат Б\./)
+      expect(await visit({ reviewers: [teachers[0]!] })).toBe('Елена П.')
+    })
+
+    it('gives way to the one who has had the work since, sent from another phone', async () => {
+      await visit({ values: { reviewerId: null } }, /Марат Б\./)
+      expect(await visit({ values: { reviewerId: null } })).toBe('Марат Б.')
+      expect(await visit({ values: { reviewerId: TEACHER } })).toBe('Елена П.')
+    })
   })
 
   it('closes at once while nothing is changed, else it asks for the changes, not for a draft', async () => {
@@ -175,6 +209,25 @@ describe('a draft', () => {
     const links = within(by('error-summary')).getAllByRole('link')
     expect(links.map(textOf)).toEqual([ru.errors.description_too_short, b.errSubject])
     await waitFor(() => expect(focused()).toBe('error-summary'))
+  })
+
+  it('without a file is stopped here when one works alone; in a team the server looks', async () => {
+    const empty = { values: { links: [] } }
+    const { unmount } = renderWithIntl(page(draftWork(empty)))
+    await press('builder-submit')
+    expect([asks('submit-sheet'), textOf(by('files'))]).toEqual([false, ru.errors.file_or_link_required])
+    unmount()
+
+    open(draftWork({ ...empty, withOthers: true }))
+    await press('builder-submit')
+    expect([asks('submit-sheet'), textOf(by('files'))]).toEqual([true, ''])
+    actions.submitWork.mockResolvedValueOnce(no('errors.file_or_link_required', 'files')) // there is none after all
+    await press('submit-sheet-confirm')
+    await waitFor(() => expect(asks('submit-sheet')).toBe(false))
+    expect(textOf(by('files'))).toBe(ru.errors.file_or_link_required)
+    await press('builder-submit')
+    await press('submit-sheet-confirm')
+    await screen.findByTestId('work-sent')
   })
 
   it('is not sent before somebody has read what a teammate has written meanwhile', async () => {
@@ -254,6 +307,56 @@ describe('a draft', () => {
     expect(maybe('builder-signature-name')).toBeNull()
     expect(by('builder-visibility-school').checked).toBe(true)
     expect(textOf(by('work-team'))).toBe('Чистая вода')
+  })
+
+  describe('grades 5–8 under their name (docs/01 §7.5)', () => {
+    const signature = { pseudonym: 'qadam-1a2b', name: 'Дана О.', young: true }
+    const mine = (over: Parameters<typeof draftWork>[0] = {}) =>
+      draftWork({ signature, young: true, files: [file('a')], ...over, values: { authorDisplay: 'name' } })
+
+    it('are asked about the files as soon as everybody is to see the work', async () => {
+      open(mine())
+      expect(maybe('builder-no-surname')).toBeNull()
+      await press('builder-visibility-public')
+      await press('builder-submit')
+      expect(textOf(by('error-summary'))).toContain(b.noSurnameRequired)
+      expect(asks('submit-sheet')).toBe(false)
+      const wrong = () => by('builder-no-surname').getAttribute('aria-invalid')
+      expect(wrong()).toBe('true')
+
+      await press('builder-visibility-school') // the school may read the name
+      expect(maybe('builder-no-surname')).toBeNull()
+      await press('builder-visibility-public')
+      expect(wrong()).toBeNull() // the mistake has gone with what it was about
+      await press('builder-no-surname')
+      await press('builder-submit')
+      await press('submit-sheet-confirm')
+      expect(actions.submitWork).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ noSurnameConfirmed: true }))
+    })
+
+    it('a teammate is asked for them', async () => {
+      open(mine({ signature: null, author: 'Дана О.', team: { id: 't-1', name: 'Чистая вода' } }))
+      await press('builder-visibility-public')
+      expect(maybe('builder-no-surname')).not.toBeNull()
+    })
+
+    it('the page learns it from the server when it does not know yet', async () => {
+      actions.submitWork.mockResolvedValueOnce(no('projects.builder.noSurnameRequired', 'noSurname'))
+      open(draftWork({ files: [file('a')], values: { authorDisplay: 'name', visibility: 'public' } }))
+      await press('builder-submit')
+      await press('submit-sheet-confirm')
+      await press('builder-no-surname')
+      await press('builder-submit')
+      await press('submit-sheet-confirm')
+      expect(actions.submitWork).toHaveBeenLastCalledWith(expect.objectContaining({ noSurnameConfirmed: true }))
+    })
+
+    it('an accepted work that goes to everybody asks the same, whoever of the team does it', async () => {
+      open(mine({ status: 'reviewed', signature: null, author: 'Дана О.' }))
+      await press('work-privacy')
+      await press('builder-visibility-public')
+      expect(maybe('builder-no-surname')).not.toBeNull()
+    })
   })
 
   it('of a hackathon team is handed in there, once it is saved', async () => {

@@ -2,12 +2,12 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Art } from '@/components/ui/art'
 import { Avatar } from '@/components/ui/avatar'
-import { CARD_LINK, Card } from '@/components/ui/card'
+import { CARD_LINK, CARD_ON_MIST, CARD_TITLE, Card } from '@/components/ui/card'
 import { StatusPill } from '@/components/ui/status-pill'
 import { Tag } from '@/components/ui/tag'
 import { VerifiedBadge } from '@/components/ui/verified-badge'
 import type { ArtName } from '@/config/art'
-import { roleLabel, rolePreset } from '@/features/teams/roles'
+import { roleWord } from '@/features/teams/roles'
 import type { WorkCardItem, WorkType } from '@/features/works/types'
 import { cn } from '@/lib/cn'
 import { WorkCover } from './work-cover'
@@ -44,8 +44,7 @@ export function WorkCard({ work, context, titleAs: Title = 'h3', as }: WorkCardP
     needs_revision: t('status.needs_revision'),
     reviewed: t('status.reviewed'),
   }
-  // A role of our list reads as a word of the sentence; a student's own text stays as it was typed
-  const role = wanted && rolePreset(wanted) ? roleLabel(wanted, tTeams).toLocaleLowerCase(locale) : wanted
+  const role = wanted && roleWord(wanted, tTeams, locale)
 
   const card = (
     <Card
@@ -53,10 +52,10 @@ export function WorkCard({ work, context, titleAs: Title = 'h3', as }: WorkCardP
       interactive
       data-testid="work-card"
       data-id={id}
-      className="@container isolate h-full gap-3 lg:not-in-data-[surface=white]:bg-white lg:not-in-data-[surface=white]:hover:bg-white lg:not-in-data-[surface=white]:hover:ring-1 lg:not-in-data-[surface=white]:hover:ring-line lg:not-in-data-[surface=white]:hover:ring-inset"
+      className={cn('@container isolate h-full gap-3', CARD_ON_MIST)}
     >
       {coverUrl && <WorkCover src={coverUrl} />}
-      {/* The widths of `EventCard`: 17rem is a phone of 320 px, 14rem text at 200 % */}
+      {/* 14rem, here and below: text at 200 % (as in `EventCard`) */}
       <div className="flex items-start gap-3.5 @max-[14rem]:flex-col @max-[14rem]:hyphens-auto">
         {!coverUrl && (
           <span className="flex size-14 shrink-0 items-center justify-center rounded-field bg-lilac">
@@ -70,7 +69,7 @@ export function WorkCard({ work, context, titleAs: Title = 'h3', as }: WorkCardP
           </div>
           <Title className="text-heading wrap-break-word">
             <Link href={href} className={CARD_LINK}>
-              <span className="line-clamp-2 @max-[17rem]:line-clamp-3 @max-[14rem]:line-clamp-none">{title}</span>
+              <span className={CARD_TITLE}>{title}</span>
             </Link>
           </Title>
         </div>

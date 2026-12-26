@@ -12,6 +12,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmSheet } from '@/components/ui/confirm-sheet'
 import { FileDrop } from '@/components/ui/file-drop'
 import { FileRow } from '@/components/ui/file-row'
@@ -27,10 +28,19 @@ import { useMessage } from '@/i18n/use-message'
 import type { AppError } from '@/lib/errors'
 import { useAct } from '@/lib/use-act'
 import { useSheet, type SheetState } from '@/lib/use-sheet'
-import { createFileQueue, filesOf, isBusy, type FileItem, type RefusedFile } from '../file-queue'
+import {
+  coverWithout,
+  createFileQueue,
+  filesOf,
+  isBusy,
+  type CoverFate,
+  type FileItem,
+  type RefusedFile,
+} from '../file-queue'
 import { FILE_ACCEPT } from '../files'
 import { addWorkLink } from '../links'
 import type { EditableFile, WorkLink } from '../types'
+import { useHeldArt } from './use-held-art'
 import { useRowFocus } from './use-row-focus'
 
 const MB = 1024 * 1024
@@ -55,6 +65,8 @@ export type FileManagerHandle = {
   failed: () => boolean
 }
 type FileManagerProps = {
+  /** Whoever has the page open: for nobody else the files are saved */
+  viewerId: string
   workId: string | null
   /** Saves the draft first and answers its id; null when that failed, and the caller has said why */
   ensureWork: () => Promise<string | null>
@@ -80,6 +92,7 @@ type FileManagerProps = {
  * page. Taking this off the page gives up what is still on its way, so ask first while `busy`.
  */
 export function FileManager({
+  viewerId,
   workId,
   ensureWork,
   files,
@@ -101,7 +114,7 @@ export function FileManager({
   const sizeLabel = useSizeLabel()
   const refusals = useRefusals()
 
-  const [queue] = useState(() => createFileQueue({ workId, files, hasCover, usedBytes }))
+  const [queue] = useState(() => createFileQueue({ viewerId, workId, files, hasCover, usedBytes }))
   const state = useSyncExternalStore(queue.subscribe, queue.getSnapshot, queue.getSnapshot)
   const { items } = state
   const done = filesOf(state)
@@ -152,7 +165,8 @@ export function FileManager({
   const [pending, act] = useAct()
   const { open, isOpening, preview } = useOpenFile({ files: done, getUrl: queue.getUrl })
   const renaming = useSheet<FileItem>()
-  const removing = useSheet<FileItem>()
+  const removing = useSheet<{ item: FileItem; cover: CoverFate }>()
+  useHeldArt('trash')
 
   const add = (picked: File[]) => {
     const n = queue.add(picked)
@@ -186,7 +200,12 @@ export function FileManager({
           onSelect: () => (isCover ? removeCover() : setCover(item)),
           testId: 'file-cover',
         },
-      { key: 'delete', label: t('builder.removeFile'), onSelect: () => removing.show(item), testId: 'file-delete' },
+      {
+        key: 'delete',
+        label: t('builder.removeFile'),
+        onSelect: () => removing.show({ item, cover: coverWithout(state, item) }),
+        testId: 'file-delete',
+      },
     ]
     return entries.filter((entry) => entry !== false)
   }
@@ -285,7 +304,7 @@ export function FileManager({
           ))}
         </ul>
       )}
-      {!readOnly && coverable && state.hasCover && !state.coverOf && (
+      {!readOnly && state.hasCover && !state.coverOf && (
         <div className="flex flex-wrap items-center gap-x-1 text-label text-muted" data-testid="file-has-cover">
           <p>{t('files.hasCover')}</p>
           <Button
@@ -344,14 +363,18 @@ export function FileManager({
         />
       )}
       {removing.value && (
-        <ConfirmSheet
+        <RemoveSheet
           {...removing.sheet}
-          art="trash"
-          title={t('files.removeTitle')}
-          body={<span className="wrap-anywhere">{t('files.removeBody', { name: removing.value.name })}</span>}
-          confirmLabel={t('builder.removeFile')}
-          onConfirm={() =>
-            act(() => queue.remove(removing.value!.key), { done: t('files.removed'), onOk: removing.close })
+          name={removing.value.item.name}
+          cover={removing.value.cover}
+          onConfirm={(withCover) =>
+            act(() => queue.remove(removing.value!.item.key, withCover), {
+              done: t('files.removed'),
+              onOk: removing.close,
+              onError: ({ key }) => {
+                if (key === 'projects.files.coverLeft') removing.close() // the file is gone: what is left is on the page
+              },
+            })
           }
         />
       )}
@@ -406,6 +429,48 @@ function RenameSheet({ name, pending, onSave, ...sheet }: RenameSheetProps) {
         />
       </FormSheet>
     </div>,
+    document.body,
+  )
+}
+
+type RemoveSheetProps = SheetState & {
+  name: string
+  cover: CoverFate
+  onConfirm: (withCover: boolean) => unknown
+}
+/** Deletes for good, so it says too what becomes of the cover: other pages show it, this one does not. */
+function RemoveSheet({ name, cover, onConfirm, ...sheet }: RemoveSheetProps) {
+  const t = useTranslations('projects')
+  const [coverToo, setCoverToo] = useState(false)
+  return createPortal(
+    // In <body>: Enter in the checkbox would send a form around this list
+    <ConfirmSheet
+      {...sheet}
+      art="trash"
+      title={t('files.removeTitle')}
+      body={
+        <>
+          <span className="wrap-anywhere">
+            {cover === 'goes' ? t('files.removeWithCover', { name }) : t('files.removeBody', { name })}
+          </span>
+          {cover === 'asks' && (
+            <>
+              {' '}
+              {t('files.coverStays')}
+              <Checkbox
+                label={t('files.coverToo')}
+                checked={coverToo}
+                onChange={(event) => setCoverToo(event.target.checked)}
+                className="mt-2"
+                data-testid="file-delete-cover"
+              />
+            </>
+          )}
+        </>
+      }
+      confirmLabel={t('builder.removeFile')}
+      onConfirm={() => onConfirm(cover === 'goes' || coverToo)}
+    />,
     document.body,
   )
 }

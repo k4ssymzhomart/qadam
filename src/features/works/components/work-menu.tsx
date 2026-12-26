@@ -11,9 +11,11 @@ import { useMessage } from '@/i18n/use-message'
 import { useRun } from '@/lib/use-run'
 import { useSheet, type SheetState } from '@/lib/use-sheet'
 import { deleteDraft } from '../actions'
+import { forgetWork } from '../draft-copy'
 import { useShareWork, type SharedWork } from './use-share-work'
 
 type WorkMenuProps = {
+  viewerId: string
   work: SharedWork & { id: string }
   /** null: somebody else's work. It can be reported; one's own cannot (P4-S20). */
   own: { canEdit: boolean; canDelete: boolean } | null
@@ -21,7 +23,7 @@ type WorkMenuProps = {
 }
 
 /** «···» of a work (docs/02 §7.11), on the violet picture. */
-export function WorkMenu({ work, own, align }: WorkMenuProps) {
+export function WorkMenu({ viewerId, work, own, align }: WorkMenuProps) {
   const t = useTranslations('projects')
   const tUi = useTranslations('ui')
   const tDetail = useTranslations('volunteer.detail')
@@ -76,13 +78,14 @@ export function WorkMenu({ work, own, align }: WorkMenuProps) {
       />
       {report.value && <ReportSheet {...report.sheet} target={{ type: 'work', id: work.id }} />}
       {/* In <body> as that one: a turned tablet may hide this picture with its menu, and the open sheet must not go too */}
-      {removal.value && createPortal(<DeleteDraftSheet {...removal.sheet} workId={work.id} />, document.body)}
+      {removal.value &&
+        createPortal(<DeleteDraftSheet {...removal.sheet} viewerId={viewerId} workId={work.id} />, document.body)}
     </>
   )
 }
 
 /** «Удалить черновик»: its page goes with it, so the action answers with «Мои». */
-function DeleteDraftSheet({ workId, ...sheet }: SheetState & { workId: string }) {
+function DeleteDraftSheet({ viewerId, workId, ...sheet }: SheetState & { viewerId: string; workId: string }) {
   const t = useTranslations('volunteer.detail')
   const message = useMessage()
   const toast = useToast()
@@ -100,6 +103,7 @@ function DeleteDraftSheet({ workId, ...sheet }: SheetState & { workId: string })
       },
       {
         onRedirect: () => {
+          forgetWork({ viewerId, id: workId, hackathonId: null })
           sheet.onClose()
           toast.show({ message: t('draftDeleted') })
         },

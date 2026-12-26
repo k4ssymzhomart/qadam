@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { DraftValues } from '@/features/works/draft-copy'
+import { keepReviewer, readReviewer, type DraftValues } from '@/features/works/draft-copy'
 import {
   AUTOSAVE_MS,
   BLUR_MS,
@@ -13,6 +13,7 @@ import {
 import type { WorkLink } from '@/features/works/types'
 import type { ActionResult } from '@/lib/errors'
 
+const me = '20000000-0000-4000-a000-000000000001'
 const id = '50000000-0000-4000-a000-000000000001'
 const hackathon = '40000000-0000-4000-a000-000000000001'
 const empty: DraftValues = {
@@ -58,10 +59,11 @@ const inputs = () =>
   calls.map(({ input }) => Object.fromEntries(Object.entries(input).filter(([key]) => key !== 'version')))
 const versions = () => calls.map(({ input }) => input.version)
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
-const copy = (key: string) => JSON.parse(localStorage.getItem(`qadam:work:${key}`) ?? 'null')
+const copy = (key: string) => JSON.parse(localStorage.getItem(`qadam:work:${me}:${key}`) ?? 'null')
 
+const nothing = { viewerId: me, id: null, version: null, values: empty, hackathonId: null }
 const open = (start: Partial<Parameters<typeof createDraftSaver>[0]> = {}) => {
-  const saver = createDraftSaver({ id: null, version: null, values: empty, hackathonId: null, ...start }, save)
+  const saver = createDraftSaver({ ...nothing, ...start }, save)
   saver.open()
   return saver
 }
@@ -69,7 +71,7 @@ const open = (start: Partial<Parameters<typeof createDraftSaver>[0]> = {}) => {
 const draft = (values = water, version = '0') => open({ id, version, values })
 /** Typed into that draft on this device, and not saved */
 const left = (values: Partial<DraftValues>) =>
-  createDraftSaver({ id, version: '0', values: water, hackathonId: null }, save).change(values)
+  createDraftSaver({ ...nothing, id, version: '0', values: water }, save).change(values)
 
 beforeEach(() => {
   calls = []
@@ -471,10 +473,33 @@ describe('the copy on the device', () => {
     expect(saver.getSnapshot()).toMatchObject({ values: { description: 'Раз, два' }, asked: {}, dirty: true })
   })
 
+  it('belongs to whoever has typed it: the next student on this phone reads nothing of it', async () => {
+    open().change(typed)
+    left({ description: 'Метод' })
+    const next = { viewerId: '20000000-0000-4000-a000-000000000002' }
+    const theirs = open(next)
+    expect(theirs.getSnapshot()).toMatchObject({ values: empty, dirty: false })
+    expect(open({ ...next, id, version: '0', values: water }).getSnapshot()).toMatchObject({
+      values: water,
+      dirty: false,
+    })
+    theirs.change({ title: 'Другая работа' })
+
+    // And it is still there for the one who comes back
+    expect(open().getSnapshot().values).toEqual(water)
+    expect(draft().getSnapshot().values.description).toBe('Метод')
+  })
+
+  it('without a person in its key is nobody’s', () => {
+    const old = { v: 1, typed: { title: 'Чей это текст' }, base: { title: '' }, sent: [], lost: [] }
+    localStorage.setItem('qadam:work:new', JSON.stringify(old))
+    expect(open().getSnapshot()).toMatchObject({ values: empty, dirty: false })
+  })
+
   it.each(['', '{', 'null', '{"v":2}', '{"v":1,"typed":{"type":"poem"},"base":{},"lost":[]}'])(
     'is ignored when it is no copy of ours: %s',
     (text) => {
-      localStorage.setItem(`qadam:work:${id}`, text)
+      localStorage.setItem(`qadam:work:${me}:${id}`, text)
       expect(draft().getSnapshot()).toMatchObject({ values: water, dirty: false })
     },
   )
@@ -492,6 +517,54 @@ describe('the copy on the device', () => {
     await calls[0]!.answer(ok('1'))
     expect(await answer).toBe(id)
     expect(saver.getSnapshot()).toMatchObject({ dirty: false, save: 'saved' })
+  })
+})
+
+describe('the teacher who was picked for it: the database learns of him only when the work is sent', () => {
+  const of = (id: string | null) => ({ viewerId: me, id, hackathonId: null })
+  const elena = { id: 'elena', before: null }
+  const marat = { id: 'marat', before: null }
+
+  it('goes over to the draft as soon as there is one', async () => {
+    const saver = open()
+    saver.change(typed)
+    keepReviewer(of(null), elena)
+    void saver.flush()
+    await wait(0)
+    await calls[0]!.answer(ok('1'))
+    expect([readReviewer(of(null)), readReviewer(of(id))]).toEqual([null, elena])
+    expect(readReviewer({ ...of(id), viewerId: 'somebody else' })).toBeNull()
+  })
+
+  it('stays while the draft is saved, and until it has really been sent', async () => {
+    keepReviewer(of(id), elena)
+    const saver = draft()
+    saver.change({ description: 'Метод' })
+    void saver.flush()
+    await wait(0)
+    await calls[0]!.answer(ok('1'))
+    await saver.submit(async () => no('errors.generic') as ActionResult<never>)
+    expect(readReviewer(of(id))).toEqual(elena)
+    await saver.submit(async () => ({ ok: true, data: undefined }))
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it('«Выйти без сохранения» leaves the one that was picked before this visit', () => {
+    keepReviewer(of(id), elena)
+    const saver = draft()
+    keepReviewer(of(id), marat)
+    saver.drop()
+    expect(readReviewer(of(id))).toEqual(elena)
+
+    const another = open()
+    keepReviewer(of(null), marat)
+    another.drop()
+    expect(readReviewer(of(null))).toBeNull()
+  })
+
+  it.each(['', '{', 'null', '{"id":"elena"}', '{"v":1,"id":7,"before":null}'])('is nobody when it reads %s', (text) => {
+    localStorage.setItem(`qadam:work:${me}:${id}:reviewer`, text)
+    expect(readReviewer(of(id))).toBeNull()
   })
 })
 

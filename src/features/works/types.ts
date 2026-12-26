@@ -101,12 +101,14 @@ export type WorkPage = {
   /** «12 дек. 2026» */
   reviewedOn: string | null
   school: string
+  /** To readers outside the team: a role it still looks for, on the way to its page */
+  wanted: { teamId: string; role: string } | null
   /** null for schoolmates and everybody else */
   own: OwnWork | null
 }
 
 /** /explore/works/[id]: from `showcase_work` alone */
-export type PublicWork = Omit<WorkPage, 'status' | 'visibility' | 'authorDisplay' | 'authorCard' | 'own'>
+export type PublicWork = Omit<WorkPage, 'status' | 'visibility' | 'authorDisplay' | 'authorCard' | 'wanted' | 'own'>
 
 /** What the builder and the editor start from. Empty strings mean «not filled in yet». */
 export type WorkFormValues = {
@@ -123,6 +125,8 @@ export type WorkFormValues = {
   reviewerId: string | null
 }
 export type WorkForm = {
+  /** Whoever has it open: what they type stays on this device under their id, and it is sent nowhere */
+  viewerId: string
   values: WorkFormValues
   /** `updated_at` of the row that `values` come from; null without one */
   version: string | null
@@ -131,9 +135,13 @@ export type WorkForm = {
   hasCover: boolean
   /** Signature options. null for a teammate: only the author signs. `young`: grades 5–8 or no grade yet. */
   signature: { pseudonym: string; name: string; young: boolean } | null
+  /** Outsiders never read the name of the author. A teammate learns it only of a work that is signed with it. */
+  young: boolean
   /** As the readers of the work see it, for a teammate */
   author: string | null
   team: { id: string; name: string } | null
+  /** Somebody else is in the team. They may add a file while this page is open, and it does not hear of it. */
+  withOthers: boolean
   hackathon: { id: string; title: string } | null
   /** The hackathon that takes this work of a team now: it is handed in there and not sent to a teacher */
   handInAt: string | null

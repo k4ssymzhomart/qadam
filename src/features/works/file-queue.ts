@@ -55,7 +55,14 @@ export type FilesState = {
   savingCover: boolean
 }
 
-type Start = { workId: string | null; files: readonly EditableFile[]; hasCover: boolean; usedBytes: number }
+type Start = {
+  /** Whoever has the page open */
+  viewerId: string
+  workId: string | null
+  files: readonly EditableFile[]
+  hasCover: boolean
+  usedBytes: number
+}
 type Handlers = {
   /** Saves the draft and answers its id; null when that failed, and the caller has said why */
   ensureWork: () => Promise<string | null>
@@ -115,13 +122,16 @@ const refusal = (name: string, more: Partial<RefusedFile>): RefusedFile => ({
 })
 const underway = ({ state }: FileItem) => state === 'queued' || state === 'uploading'
 
-/** An answer that got lost on the way is a refusal without a reason. */
-async function ask(action: () => Promise<ActionResult>): Promise<ActionResult> {
-  try {
-    return await whileSignedIn(action)
-  } catch {
-    return { ok: false, error: { key: 'errors.generic' } }
-  }
+/** It goes along · somebody has to say · null: it stays, or there is none */
+export type CoverFate = 'goes' | 'asks' | null
+/**
+ * What becomes of the cover when this file is deleted. It is a picture of its own, and from which photo it was made is
+ * known during that visit only. After that it goes with the last photo; while there are others, it is a question.
+ */
+export function coverWithout({ items, hasCover, coverOf }: FilesState, { key, kind }: FileItem): CoverFate {
+  if (!hasCover || kind !== 'image' || (coverOf && coverOf !== key)) return null
+  const others = items.some((item) => item.key !== key && item.id && item.kind === 'image')
+  return others && !coverOf ? 'asks' : 'goes'
 }
 
 export function createFileQueue(start: Start) {
@@ -134,6 +144,7 @@ export function createFileQueue(start: Start) {
     savingCover: false,
   }
   let handlers = NOBODY
+  const { viewerId } = start
   let workId = start.workId
   const jobs = new Map<string, Job>()
 
@@ -152,6 +163,15 @@ export function createFileQueue(start: Start) {
       items: state.items.filter((item) => item.key !== key),
       coverOf: state.coverOf === key ? null : state.coverOf,
     })
+  }
+
+  /** An answer that got lost on the way is a refusal without a reason. */
+  async function ask(action: () => Promise<ActionResult>): Promise<ActionResult> {
+    try {
+      return await whileSignedIn(viewerId, action)
+    } catch {
+      return { ok: false, error: { key: 'errors.generic' } }
+    }
   }
 
   // The limits. The database has the last word (`work_files_before_insert`); this spares people an upload for nothing.
@@ -322,7 +342,7 @@ export function createFileQueue(start: Start) {
 
     const path = (job.path = buildStoragePath(work, mime))
     const onProgress = (progress: number | null) => patch(key, { progress })
-    const sent = await uploadToWork({ path, blob, mime, onProgress, signal })
+    const sent = await uploadToWork({ viewerId, path, blob, mime, onProgress, signal })
     if (!sent.ok) {
       if (sent.reason === 'too_big') return { refused: { reason: 'size', maxMb: FILE_MAX_BYTES / 1024 / 1024 } }
       const why = reasonKey(sent.reason)
@@ -331,7 +351,7 @@ export function createFileQueue(start: Start) {
     if (signal.aborted) return FAILED
 
     try {
-      const answer = await whileSignedIn(() =>
+      const answer = await whileSignedIn(viewerId, () =>
         attachWorkFile({
           workId: work,
           storagePath: path,
@@ -457,7 +477,8 @@ export function createFileQueue(start: Start) {
     return answer
   }
 
-  async function remove(key: string): Promise<ActionResult> {
+  /** `withCover`: what the question about this file has said about the cover (`coverWithout`) */
+  async function remove(key: string, withCover: boolean): Promise<ActionResult> {
     const item = find(key)
     if (!item?.id) return DONE
     const { id, sizeBytes } = item
@@ -467,7 +488,12 @@ export function createFileQueue(start: Start) {
     drop(key)
     set({ usedBytes: state.usedBytes - sizeBytes })
     savedOrder &&= savedOrder.filter((one) => one !== id)
-    return DONE
+    if (!withCover) return DONE
+
+    await coverSaved // it may still be made from this photo; when that fails, the one before is back
+    if (!state.hasCover || state.coverOf) return DONE
+    const cover = await removeCover()
+    return cover.ok ? DONE : { ok: false, error: { key: 'projects.files.coverLeft' } }
   }
 
   /** The cover is a picture of its own, made from the photo. It shows at once and goes back when it cannot be saved. */
@@ -477,7 +503,7 @@ export function createFileQueue(start: Start) {
       const cover = photo && (await compressImage(photo, COVER_MAX_SIDE).catch(() => null))
       if (!cover) return { ok: false, error: { key: 'errors.generic' } }
       const path = buildStoragePath(workId!, 'image/jpeg')
-      const sent = await uploadToWork({ path, blob: cover, mime: 'image/jpeg' })
+      const sent = await uploadToWork({ viewerId, path, blob: cover, mime: 'image/jpeg' })
       if (!sent.ok) return { ok: false, error: { key: reasonKey(sent.reason) ?? 'errors.generic' } }
       // Without an answer the work may already point to the new object, so only a clear refusal takes it away
       const answer = await setWorkCover({ workId: workId!, coverPath: path })
@@ -487,13 +513,20 @@ export function createFileQueue(start: Start) {
   const removeCover = (): Promise<ActionResult> =>
     keepCover({ hasCover: false, coverOf: null }, () => setWorkCover({ workId: workId!, coverPath: null }))
 
+  /** The last change of the cover, until it is over */
+  let coverSaved: Promise<unknown> = Promise.resolve()
   async function keepCover(next: Pick<FilesState, 'hasCover' | 'coverOf'>, save: () => Promise<ActionResult>) {
     if (state.savingCover) return DONE
     const { hasCover, coverOf } = state
     set({ ...next, savingCover: true })
-    const answer = await ask(save)
-    set(answer.ok ? { savingCover: false } : { savingCover: false, hasCover, coverOf })
-    return answer
+    const saving = ask(save).then((answer) => {
+      // The photo of the cover that comes back may have left the work meanwhile
+      const before = { hasCover, coverOf: coverOf && find(coverOf) ? coverOf : null }
+      set({ savingCover: false, ...(!answer.ok && before) })
+      return answer
+    })
+    coverSaved = saving
+    return saving
   }
   /** A photo from before this visit */
   async function original(id: string): Promise<Blob | null> {

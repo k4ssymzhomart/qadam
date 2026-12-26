@@ -1,7 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, type ButtonProps } from '@/components/ui/button'
 import { CelebrationScreen } from '@/components/ui/celebration-screen'
 import { ConfirmSheet } from '@/components/ui/confirm-sheet'
@@ -10,17 +10,20 @@ import { StatusPill } from '@/components/ui/status-pill'
 import { Tag } from '@/components/ui/tag'
 import { useToast } from '@/components/ui/toast'
 import { REVIEW_TURNAROUND_FALLBACK_DAYS } from '@/config/limits'
-import { RequiredCheck } from '@/features/volunteer/components/form-fields'
 import { useMessage } from '@/i18n/use-message'
 import { useAct } from '@/lib/use-act'
 import { useFocusInvalid } from '@/lib/use-focus-invalid'
 import { useSheet, type SheetState } from '@/lib/use-sheet'
 import { submitWork, withdrawWork } from '../actions'
 import type { DraftCheck } from '../draft-check'
+import { surnameError } from '../schemas'
 import { primaryActionForWork } from '../status'
 import type { WorkStatus } from '../types'
 import { SubmitSheet } from './submit-sheet'
+import { SurnameBox } from './surname-box'
+import { useReviewer } from './use-reviewer'
 import { useShareWork, type SharedWork } from './use-share-work'
+import { ReviewerField } from './work-fields'
 
 type WorkActionsProps = {
   work: SharedWork & {
@@ -52,9 +55,9 @@ export function WorkActions({ work, draft, children }: WorkActionsProps) {
   const toast = useToast()
   const share = useShareWork(work)
   const pill = useRef<HTMLSpanElement>(null)
-  // Each keeps what was true when it opened
+  /** Keeps what was true when it opened: a text that nobody has read is not sent */
   const sending = useSheet<DraftCheck>()
-  const unfinished = useSheet<DraftCheck>()
+  const unfinished = useSheet<true>()
   const withdrawal = useSheet<true>()
   const [celebrating, setCelebrating] = useState(false)
   const { id, status, hidden, handInAt } = work
@@ -73,7 +76,7 @@ export function WorkActions({ work, draft, children }: WorkActionsProps) {
   const send = () => {
     if (!draft) return
     acted.current = true
-    if (Object.keys(draft.missing).length > 0) unfinished.show(draft)
+    if (Object.keys(draft.missing).length > 0) unfinished.show(true)
     else sending.show(draft)
   }
 
@@ -149,7 +152,7 @@ export function WorkActions({ work, draft, children }: WorkActionsProps) {
         )}
       </div>
 
-      {unfinished.value && <UnfinishedSheet {...unfinished.sheet} missing={unfinished.value.missing} editor={editor} />}
+      {unfinished.value && <UnfinishedSheet {...unfinished.sheet} missing={draft?.missing ?? {}} editor={editor} />}
       {sending.value && (
         <SendSheet
           {...sending.sheet}
@@ -164,9 +167,12 @@ export function WorkActions({ work, draft, children }: WorkActionsProps) {
   )
 }
 
-/** What is still missing in a draft, and the way to it. Nothing is sent. */
+/**
+ * What is still missing in a draft, and the way to it. Nothing is sent. The page behind may be read again while it is open:
+ * it goes when nothing is missing any more, with the last list in sight.
+ */
 function UnfinishedSheet({
-  missing,
+  missing: now,
   editor,
   ...sheet
 }: SheetState & { missing: DraftCheck['missing']; editor: string }) {
@@ -174,6 +180,13 @@ function UnfinishedSheet({
   const tUi = useTranslations('ui')
   const tHome = useTranslations('home')
   const message = useMessage()
+  const complete = Object.keys(now).length === 0
+  const [missing, setMissing] = useState(now)
+  if (!complete && missing !== now) setMissing(now)
+  const close = useEffectEvent(sheet.onClose)
+  useEffect(() => {
+    if (complete) close()
+  }, [complete])
   return (
     <Sheet
       {...sheet}
@@ -207,21 +220,27 @@ function SendSheet({
   onSent,
   ...sheet
 }: SheetState & { workId: string; draft: DraftCheck; onSent: (first: boolean) => void }) {
-  const t = useTranslations('projects')
+  const message = useMessage()
   const router = useRouter()
   const [pending, act] = useAct()
   const box = useRef<HTMLDivElement>(null)
   const invalid = useFocusInvalid(box)
+  const { viewerId, version, reviewers } = draft
+  const { reviewer, pick, forget } = useReviewer({
+    of: { viewerId, id: workId, hackathonId: null },
+    reviewers,
+    before: draft.reviewer?.id ?? null,
+  })
   const [asked, setAsked] = useState(draft.asksSurname)
   const [confirmed, setConfirmed] = useState(false)
   const [error, setError] = useState<string>()
 
   const send = () => {
     invalid.arm()
-    if (asked && !confirmed) return setError(t('builder.noSurnameRequired'))
-    const { version, reviewer } = draft
+    if (asked && !confirmed) return setError(message(surnameError(draft.isAuthor)))
     void act(() => submitWork({ workId, version, reviewerId: reviewer?.id, noSurnameConfirmed: confirmed }), {
       onOk: ({ firstSubmit }) => {
+        forget()
         sheet.onClose()
         onSent(firstSubmit)
       },
@@ -240,11 +259,12 @@ function SendSheet({
   }
 
   return (
-    <SubmitSheet {...sheet} reviewer={draft.reviewer?.name ?? null} again={false} pending={pending} onConfirm={send}>
-      {asked && (
-        <div ref={box} className="mt-4">
-          <RequiredCheck
-            label={t('noSurname')}
+    <SubmitSheet {...sheet} reviewer={reviewer?.name ?? null} again={false} pending={pending} onConfirm={send}>
+      <div ref={box} className="mt-4 flex flex-col gap-4">
+        <ReviewerField reviewers={reviewers} reviewer={reviewer?.id ?? null} onReviewer={pick} />
+        {asked && (
+          <SurnameBox
+            isAuthor={draft.isAuthor}
             error={error}
             checked={confirmed}
             onChange={(event) => {
@@ -252,10 +272,9 @@ function SendSheet({
               setConfirmed(event.target.checked)
               setError(undefined)
             }}
-            data-testid="builder-no-surname"
           />
-        </div>
-      )}
+        )}
+      </div>
     </SubmitSheet>
   )
 }

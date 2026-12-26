@@ -10,6 +10,7 @@ import {
   removeObjects,
   resetStorage,
   settle,
+  VIEWER,
 } from './fake-storage'
 
 // The files of a work while somebody edits them (P4-S2, §5.4): the real queue and the real upload in front of a Storage
@@ -31,7 +32,7 @@ const { compressImage, PhotoError } = vi.hoisted(() => ({
 vi.mock('@/features/works/actions', () => actions)
 vi.mock('@/features/works/compress', () => ({ compressImage, PhotoError }))
 vi.mock('@/lib/supabase/client', () => ({ createClient }))
-const { createFileQueue, filesOf, isBusy } = await import('@/features/works/file-queue')
+const { coverWithout, createFileQueue, filesOf, isBusy } = await import('@/features/works/file-queue')
 
 const WORK = '50000000-0000-4000-a000-000000000001'
 const MB = 1024 * 1024
@@ -44,7 +45,7 @@ const onError = vi.fn()
 
 type Start = Parameters<typeof createFileQueue>[0]
 function open(start: Partial<Start> = {}) {
-  const queue = createFileQueue({ workId: WORK, files: [], hasCover: false, usedBytes: 0, ...start })
+  const queue = createFileQueue({ viewerId: VIEWER, workId: WORK, files: [], hasCover: false, usedBytes: 0, ...start })
   queue.connect({ ensureWork, sizeLabel: (bytes) => `${bytes} B`, onSettled, onError }, null)
   return queue
 }
@@ -495,9 +496,9 @@ describe('files that are in the work', () => {
   it('leaves the list when the server has deleted it, and its bytes are free again', async () => {
     actions.removeWorkFile.mockResolvedValueOnce(no('errors.generic'))
     const queue = open({ files: [saved('a'), saved('b')], usedBytes: 10 })
-    expect(await queue.remove('a')).toEqual(no('errors.generic'))
+    expect(await queue.remove('a', false)).toEqual(no('errors.generic'))
     expect(names(queue)).toEqual(['a.pdf', 'b.pdf'])
-    expect(await queue.remove('a')).toEqual(OK)
+    expect(await queue.remove('a', false)).toEqual(OK)
     expect(names(queue)).toEqual(['b.pdf'])
     expect(queue.getSnapshot().usedBytes).toBe(5)
   })
@@ -572,8 +573,127 @@ describe('the cover', () => {
   })
 })
 
-describe('somebody has signed out in another tab', () => {
-  const GONE = { data: { session: null }, error: null }
+// R3: the cover is a picture of its own and does not disappear with its photo by itself
+describe('the cover of a photo that is deleted', () => {
+  const picture = (id: string, more: Partial<EditableFile> = {}) =>
+    saved(id, { name: `${id}.jpg`, kind: 'image', ...more })
+  /** `photo` is the cover: its upload is `sent[1]`, or nothing was answered yet */
+  const withCover = async (start: Partial<Start> = {}, { ready = true } = {}) => {
+    const queue = open(start)
+    await add(queue, photo('photo.png'))
+    await answer(0)
+    const photoKey = key(queue, 'photo.jpg')
+    const saving = queue.setCover(photoKey)
+    await settle()
+    if (ready) {
+      await answer(1)
+      await saving
+    }
+    return { queue, photoKey, saving }
+  }
+  const covers = () => actions.setWorkCover.mock.calls.map(([{ coverPath }]) => coverPath)
+  const fate = (queue: Queue, name: string) => {
+    const state = queue.getSnapshot()
+    return coverWithout(
+      state,
+      state.items.find((item) => item.name === name)!,
+    )
+  }
+
+  it('is known when it was made during this visit', async () => {
+    const { queue } = await withCover({ files: [picture('old'), saved('doc')] })
+    expect(fate(queue, 'photo.jpg')).toBe('goes') // also when other pictures stay
+    expect(fate(queue, 'old.jpg')).toBeNull()
+    expect(fate(queue, 'doc.pdf')).toBeNull()
+  })
+
+  it('goes with the last picture, and is a question when others stay, if it is older', async () => {
+    const last = open({ files: [picture('a'), saved('doc')], hasCover: true })
+    expect(fate(last, 'a.jpg')).toBe('goes')
+    expect(fate(last, 'doc.pdf')).toBeNull()
+    await add(last, photo('b.png'))
+    expect(fate(last, 'a.jpg')).toBe('goes') // the other one is not in the work yet
+    await answer(0)
+    expect(fate(last, 'a.jpg')).toBe('asks')
+    expect(fate(open({ files: [picture('a')] }), 'a.jpg')).toBeNull()
+  })
+
+  it('is taken away right after it', async () => {
+    const { queue, photoKey } = await withCover()
+    const calls: string[] = []
+    actions.removeWorkFile.mockImplementation(async () => (calls.push('file'), OK))
+    actions.setWorkCover.mockImplementation(async ({ coverPath }) => (calls.push(`cover ${coverPath}`), OK))
+    expect(await queue.remove(photoKey, true)).toEqual(OK)
+    expect(calls).toEqual(['file', 'cover null'])
+    expect(queue.getSnapshot()).toMatchObject({ items: [], hasCover: false, coverOf: null, savingCover: false })
+  })
+
+  it('stays when that was the answer, or when the server keeps the photo', async () => {
+    const queue = open({ files: [picture('a'), picture('b')], hasCover: true })
+    actions.removeWorkFile.mockResolvedValueOnce(no('errors.forbidden'))
+    expect(await queue.remove('a', true)).toEqual(no('errors.forbidden'))
+    expect(await queue.remove('a', false)).toEqual(OK)
+    expect(names(queue)).toEqual(['b.jpg'])
+    expect(queue.getSnapshot().hasCover).toBe(true)
+    expect(covers()).toEqual([])
+  })
+
+  it('is what is left when only the photo could be deleted, and can be tried again', async () => {
+    const { queue, photoKey } = await withCover()
+    actions.setWorkCover.mockRejectedValueOnce(new Error('Failed to fetch'))
+    expect(await queue.remove(photoKey, true)).toEqual(no('projects.files.coverLeft'))
+    // `coverOf` is empty: the list has no row any more that could say it
+    expect(queue.getSnapshot()).toMatchObject({ items: [], hasCover: true, coverOf: null, savingCover: false })
+    expect(await queue.removeCover()).toEqual(OK)
+    expect(queue.getSnapshot().hasCover).toBe(false)
+  })
+
+  it('is waited for when it is still being made', async () => {
+    const { queue, photoKey, saving } = await withCover({}, { ready: false })
+    const removing = queue.remove(photoKey, true)
+    await settle()
+    expect(actions.removeWorkFile).toHaveBeenCalledWith({ fileId: 'file-1' })
+    expect(covers()).toEqual([])
+    await answer(1)
+    await Promise.all([saving, removing])
+    expect(await removing).toEqual(OK)
+    expect(covers()).toEqual([FakeXhr.sent[1]!.path, null])
+    expect(queue.getSnapshot()).toMatchObject({ hasCover: false, coverOf: null, savingCover: false })
+  })
+
+  it('is not taken away when it is the one of another photo after all', async () => {
+    const { queue, photoKey } = await withCover({ files: [picture('b')] })
+    vi.stubGlobal('fetch', async () => ({ ok: true, blob: async () => jpeg() }))
+    actions.getWorkFileUrl.mockResolvedValue({ ok: true, data: { url: 'https://storage.test/signed' } })
+    const saving = queue.setCover('b')
+    const removing = queue.remove('b', true)
+    await settle()
+    await answer(2, 400, { statusCode: '403' }) // the old cover is back
+    expect(await saving).toEqual(no('errors.forbidden'))
+    expect(await removing).toEqual(OK)
+    expect(covers()).toEqual([FakeXhr.sent[1]!.path])
+    expect(queue.getSnapshot()).toMatchObject({ hasCover: true, coverOf: photoKey })
+  })
+
+  it('is one of unknown origin when it comes back after its photo has gone', async () => {
+    const { queue, photoKey } = await withCover({ files: [picture('b')] })
+    vi.stubGlobal('fetch', async () => ({ ok: true, blob: async () => jpeg() }))
+    actions.getWorkFileUrl.mockResolvedValue({ ok: true, data: { url: 'https://storage.test/signed' } })
+    const saving = queue.setCover('b')
+    expect(fate(queue, 'photo.jpg')).toBeNull()
+    await queue.remove(photoKey, false)
+    await settle()
+    await answer(2, 400, { statusCode: '403' })
+    expect(await saving).toEqual(no('errors.forbidden'))
+    expect(queue.getSnapshot()).toMatchObject({ hasCover: true, coverOf: null, savingCover: false })
+  })
+})
+
+describe.each([
+  ['somebody has signed out in another tab', null],
+  ['somebody else has signed in in another tab', { access_token: 'token-2', user: { id: 'dana' } }],
+])('%s', (_, session) => {
+  const GONE = { data: { session }, error: null }
   const signedOut = no('projects.builder.signedOut')
 
   it('says so in the row of a new file, and sends nothing', async () => {
@@ -598,7 +718,7 @@ describe('somebody has signed out in another tab', () => {
     const queue = open({ files: [saved('a', { kind: 'image' }), saved('b')], hasCover: true })
     expect(await queue.rename('a', 'Другое')).toEqual(signedOut)
     expect(await queue.move('a', 1)).toEqual(signedOut)
-    expect(await queue.remove('a')).toEqual(signedOut)
+    expect(await queue.remove('a', true)).toEqual(signedOut)
     expect(await queue.removeCover()).toEqual(signedOut)
     expect(names(queue)).toEqual(['a.pdf', 'b.pdf'])
     for (const one of Object.values(actions)) expect(one).not.toHaveBeenCalled()

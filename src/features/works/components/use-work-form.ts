@@ -11,9 +11,10 @@ import type { DraftValues } from '../draft-copy'
 import type { DraftText } from '../draft-merge'
 import { askedFields, waitingFields } from '../draft-saver'
 import type { FieldErrors } from '../field-errors'
-import { checkWorkReady } from '../schemas'
+import { checkWorkReady, hidesName } from '../schemas'
 import type { WorkForm } from '../types'
 import type { FileManagerHandle } from './file-manager'
+import { useReviewer } from './use-reviewer'
 import { useWorkDraft } from './use-work-draft'
 import { fieldOf, useWorkErrors } from './use-work-errors'
 import type { SubjectFieldsHandle, WorkField } from './work-fields'
@@ -50,14 +51,20 @@ export function useWorkForm(form: WorkForm, { files: manager, subject }: Fields)
   const [{ files, busy }, setAttached] = useState({ files: form.files.length, busy: false })
   const [draft, saver] = useWorkDraft(form, busy)
   const { values } = draft
-  const [reviewerId, setReviewerId] = useState(form.values.reviewerId)
+  const { reviewer, pick } = useReviewer({
+    of: { viewerId: form.viewerId, id: draft.id, hackathonId: form.hackathon?.id ?? null },
+    reviewers: form.reviewers,
+    before: form.values.reviewerId,
+  })
   const [noSurname, setNoSurname] = useState(false)
+  const [young, setYoung] = useState(form.young)
+  const isAuthor = form.signature !== null
 
   const change = (changed: Partial<DraftValues>) => {
     saver.change(changed)
     for (const field of Object.keys(changed)) edited(field as WorkField)
     if ('links' in changed) edited('files')
-    if ('authorDisplay' in changed) edited('noSurname')
+    if ('authorDisplay' in changed || 'visibility' in changed) edited('noSurname')
   }
 
   // What is wrong ----------------------------------------------------------------------------------------------------
@@ -76,12 +83,13 @@ export function useWorkForm(form: WorkForm, { files: manager, subject }: Fields)
   const check = (): FieldErrors<WorkField> => {
     const { values, wrong } = take()
     const found: FieldErrors<WorkField> = {
-      ...checkWorkReady({ ...values, files, noSurnameConfirmed: noSurname }),
+      ...checkWorkReady({ ...values, young, isAuthor, files, noSurnameConfirmed: noSurname }),
       ...wrong,
       ...askedFields(draft.asked),
     }
     if (form.hackathon) delete found.subject // nobody is asked for the subject of what a team makes there
     if (found.link) delete found.files // once it is right, the link is enough
+    if (form.withOthers) delete found.files // a teammate may have added one since: the server looks
     return manager.current?.failed() ? { ...found, ...NOT_THERE } : found
   }
   const unsaved = (): AppError => saver.getSnapshot().refusal ?? { key: 'projects.builder.saveFailed' }
@@ -154,9 +162,11 @@ export function useWorkForm(form: WorkForm, { files: manager, subject }: Fields)
     retry,
     show,
     onError(error: FormError) {
-      // It asks about names in files, so there is one, although this page lists none: a teammate has just added it
+      // It asks about names in files, so there is one, although this page lists none: a teammate has just added it. And under
+      // a name it asks only when outsiders are not to read this one.
       const asked = [error, ...(error.more ?? [])].some(({ field }) => field === 'noSurname')
       if (asked) setAttached((now) => ({ ...now, files: now.files || 1 }))
+      if (asked && values.authorDisplay === 'name') setYoung(true)
       return onError(error)
     },
     /** On the element around the fields: a text that is typed is saved when its field is left, and its mistake goes. */
@@ -172,13 +182,14 @@ export function useWorkForm(form: WorkForm, { files: manager, subject }: Fields)
       edited('files')
     },
 
-    reviewer: form.reviewers.find((one) => one.id === reviewerId) ?? null,
+    reviewer,
     setReviewer(id: string | null) {
-      setReviewerId(id)
+      pick(id)
       edited('reviewerId')
     },
-    /** The files may show the name that the signature hides (N5) */
-    asksSurname: files > 0 && values.authorDisplay !== 'name',
+    /** The files may show the name that the page hides (N5) */
+    asksSurname: files > 0 && hidesName({ ...values, young }),
+    isAuthor,
     noSurname,
     setNoSurname(confirmed: boolean) {
       setNoSurname(confirmed)
@@ -206,7 +217,10 @@ export function useWorkForm(form: WorkForm, { files: manager, subject }: Fields)
     uploading: () => void toast.show({ message: t('uploading') }),
     send: (outcome: Outcome) =>
       act(
-        () => saver.submit<Sent>((draft) => submitWork({ ...draft, reviewerId, noSurnameConfirmed: noSurname })),
+        () =>
+          saver.submit<Sent>((draft) =>
+            submitWork({ ...draft, reviewerId: reviewer?.id ?? null, noSurnameConfirmed: noSurname }),
+          ),
         outcome,
       ),
   }

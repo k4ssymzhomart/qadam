@@ -26,8 +26,13 @@ const LABELS = {
   editor: 'role.editor',
 } as const satisfies Record<RolePreset, `role.${RolePreset}`>
 
-/** `t` is the translator of 'teams'. An application without a role reads «любая роль». */
-export function roleLabel(title: string, t: (key: (typeof LABELS)[RolePreset] | 'anyRole') => string): string {
+/** The translator of 'teams' */
+type Translate = (key: (typeof LABELS)[RolePreset] | 'anyRole') => string
+/** An application without a role reads «любая роль». */
+export function roleLabel(title: string, t: Translate): string {
   const preset = rolePreset(title)
   return preset ? t(LABELS[preset]) : title.trim() || t('anyRole')
 }
+/** Inside a sentence («Ищут: дизайнер»): a role of our list in small letters, a student's own text as it was typed */
+export const roleWord = (title: string, t: Translate, locale: string): string =>
+  rolePreset(title) ? roleLabel(title, t).toLocaleLowerCase(locale) : title

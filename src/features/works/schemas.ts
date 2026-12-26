@@ -74,7 +74,30 @@ type StepValues = {
   /** How many are uploaded */
   files: number
 }
-type Signature = { authorDisplay: AuthorDisplay; noSurnameConfirmed: boolean }
+/**
+ * How a work names its author. `young`: outsiders never read this name, because its bearer is in grades 5–8 or has no grade
+ * yet (docs/01 §7.5, `private.public_name_allowed`).
+ */
+export type Signed = { authorDisplay: AuthorDisplay; visibility: WorkVisibility; young: boolean }
+/** The author confirms it about their own surname, whoever else of the team sends the work about the author's. */
+type Signature = Signed & { isAuthor: boolean; noSurnameConfirmed: boolean }
+export const surnameError = (isAuthor: boolean) =>
+  isAuthor ? 'projects.builder.noSurnameRequired' : 'projects.builder.noSurnameAuthorRequired'
+
+/** Not everybody who may open the work reads the name of the author on its page. The files may still show it (N5). */
+export const hidesName = ({ authorDisplay, visibility, young }: Signed): boolean =>
+  authorDisplay !== 'name' || (visibility === 'public' && young)
+
+/** The same from the row. `public_author_label` is what outsiders read: empty under a name, they are not to know it. */
+export const signedOf = (work: {
+  author_display: AuthorDisplay
+  visibility: WorkVisibility
+  public_author_label: string | null
+}): Signed => ({
+  authorDisplay: work.author_display,
+  visibility: work.visibility,
+  young: work.author_display === 'name' && work.public_author_label === null,
+})
 
 /** «Далее» in the builder: what this step still needs, {} when nothing */
 export function checkStep(step: 'text' | 'subject' | 'files', values: StepValues): WorkFieldErrors {
@@ -95,10 +118,8 @@ export function checkStep(step: 'text' | 'subject' | 'files', values: StepValues
 }
 
 /** The page hides the name, but the files may still show it (N5), so the student looks once more. */
-const checkSurname = ({ files, authorDisplay, noSurnameConfirmed }: Signature & { files: number }) =>
-  errorsOf({
-    noSurname: files > 0 && authorDisplay !== 'name' && !noSurnameConfirmed && 'projects.builder.noSurnameRequired',
-  })
+const checkSurname = ({ files, isAuthor, noSurnameConfirmed, ...signed }: Signature & { files: number }) =>
+  errorsOf({ noSurname: files > 0 && hidesName(signed) && !noSurnameConfirmed && surnameError(isAuthor) })
 
 /** «Отправить на проверку»: everything that is still missing, top to bottom */
 export const checkWorkReady = (values: StepValues & Signature): WorkFieldErrors => ({
@@ -213,7 +234,7 @@ export const submitWorkSchema = z.object({
   reviewerId: optionalId,
   noSurnameConfirmed: z.boolean(),
 })
-/** `noSurnameConfirmed`: the box that appears when the name is about to be hidden on a work with files */
+/** `noSurnameConfirmed`: the box that appears when the page of a work with files is about to hide the name */
 export const workPrivacySchema = z
   .object({
     workId: id,

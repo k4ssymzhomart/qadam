@@ -1,8 +1,8 @@
 'use client'
 // Files go from the browser straight to the private bucket (P4 §5.4). Storage asks the database whether this person may
 // edit the work. Guests can read what a request leaves behind, so nothing in it names the file or the person.
-import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
+import { sessionOf } from './while-signed-in'
 
 const BUCKET = 'work-files'
 /** So long without a sign of life means that the connection is gone, whatever the phone says. */
@@ -12,6 +12,8 @@ type Refusal = 'aborted' | 'network' | 'signed_out' | 'forbidden' | 'too_big' | 
 export type UploadResult = { ok: true } | { ok: false; reason: Refusal }
 
 type Upload = {
+  /** Whoever has the page open */
+  viewerId: string
   /** From `buildStoragePath`; a new one for every attempt */
   path: string
   blob: Blob
@@ -25,13 +27,13 @@ const no = (reason: Refusal): UploadResult => ({ ok: false, reason })
 const isAborted = (signal: AbortSignal | undefined) => signal?.aborted === true
 
 export async function uploadToWork(upload: Upload): Promise<UploadResult> {
-  const { path, blob, mime, onProgress, signal } = upload
+  const { viewerId, path, blob, mime, onProgress, signal } = upload
   // Asked for right before every upload: an hour-old token is exchanged for a fresh one here
-  const { data, error } = await createClient().auth.getSession()
+  const { session, unsure } = await sessionOf(viewerId)
   if (isAborted(signal)) return no('aborted')
-  if (!data.session) return no(isAuthRetryableFetchError(error) ? 'network' : 'signed_out')
+  if (!session) return no(unsure ? 'network' : 'signed_out')
 
-  const status = await send(upload, data.session.access_token)
+  const status = await send(upload, session.access_token)
   if (isAborted(signal)) return no('aborted')
   if (status === null) return no('network')
   if (status > 0 && status < 500) return resultOf(status)

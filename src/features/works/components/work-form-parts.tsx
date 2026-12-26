@@ -4,9 +4,10 @@ import { useTranslations } from 'next-intl'
 import type { MouseEvent, Ref } from 'react'
 import { ConfirmSheet } from '@/components/ui/confirm-sheet'
 import { ErrorSummary, type FieldError } from '@/components/ui/error-summary'
-import { RequiredCheck } from '@/features/volunteer/components/form-fields'
 import type { WorkForm } from '../types'
 import { FileManager, type FileManagerHandle } from './file-manager'
+import { SurnameBox } from './surname-box'
+import { useHeldArt } from './use-held-art'
 import type { WorkFormState } from './use-work-form'
 import { fieldOf } from './use-work-errors'
 import { FIELD_ID, type WorkField } from './work-fields'
@@ -49,7 +50,7 @@ export function WorkFilesField({
 }: {
   id: string
   /** What the list starts with */
-  form: Pick<WorkForm, 'files' | 'hasCover' | 'usedBytes'>
+  form: Pick<WorkForm, 'viewerId' | 'files' | 'hasCover' | 'usedBytes'>
   work: WorkFormState
   ref: Ref<FileManagerHandle>
 }) {
@@ -57,6 +58,7 @@ export function WorkFilesField({
     <FileManager
       ref={ref}
       id={FIELD_ID.files}
+      viewerId={form.viewerId}
       workId={id}
       ensureWork={saver.flush}
       files={form.files}
@@ -73,18 +75,15 @@ export function WorkFilesField({
   )
 }
 
-/** «В файлах нет моей фамилии» (P4-S3): asked anew each time the work is sent. */
 export function SurnameCheck({ work }: { work: WorkFormState }) {
-  const t = useTranslations('projects')
   if (!work.asksSurname) return null
   return (
-    <RequiredCheck
+    <SurnameBox
       id={FIELD_ID.noSurname}
-      label={t('noSurname')}
+      isAuthor={work.isAuthor}
       error={work.errors.noSurname}
       checked={work.noSurname}
       onChange={(event) => work.setNoSurname(event.target.checked)}
-      data-testid={FIELD_ID.noSurname}
     />
   )
 }
@@ -103,6 +102,7 @@ export function LeaveSheet({
   onLeave: () => void
 }) {
   const t = useTranslations('projects.builder')
+  useHeldArt('document')
   return (
     <ConfirmSheet
       open={work.asking}

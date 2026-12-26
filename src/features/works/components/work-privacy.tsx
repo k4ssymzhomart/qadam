@@ -9,12 +9,13 @@ type WorkPrivacyProps = {
   work: Pick<WorkPage, 'id' | 'visibility' | 'authorDisplay' | 'author' | 'status'>
   /** null for a teammate: only the author signs */
   signature: WorkForm['signature']
+  young?: boolean
   hasTeam: boolean
   hasFiles: boolean
 }
 
 /** «Кто увидит работу»: who reads it and under which name; the sheet changes both in every status (P4-S4, N5). */
-export function WorkPrivacy({ work, signature, hasTeam, hasFiles }: WorkPrivacyProps) {
+export function WorkPrivacy({ work, signature, young, hasTeam, hasFiles }: WorkPrivacyProps) {
   const t = useTranslations('projects')
   const tSignature = useTranslations('privacy.signature')
   const [open, setOpen] = useState(false)
@@ -59,6 +60,7 @@ export function WorkPrivacy({ work, signature, hasTeam, hasFiles }: WorkPrivacyP
         visibility={visibility}
         authorDisplay={authorDisplay}
         signature={signature}
+        young={young}
         hasTeam={hasTeam}
         hasFiles={hasFiles}
         reviewed={reviewed}

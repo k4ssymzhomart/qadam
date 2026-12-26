@@ -1,12 +1,13 @@
 'use client'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useId } from 'react'
 import { AvatarStack } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ListRow } from '@/components/ui/list-row'
 import { TeamCallSheet } from '@/features/teams/components/team-call-sheet'
+import { roleWord } from '@/features/teams/roles'
 import { useSheet } from '@/lib/use-sheet'
-import type { OwnWork } from '../types'
+import type { OwnWork, WorkPage } from '../types'
 
 /** The team of a work: its name and people, on the way to its page. */
 export function WorkTeam({ team }: { team: NonNullable<OwnWork['team']> }) {
@@ -33,6 +34,18 @@ export function WorkTeam({ team }: { team: NonNullable<OwnWork['team']> }) {
         data-testid="work-team"
         data-id={team.id}
       />
+    </div>
+  )
+}
+
+/** To readers outside the team: whom it still looks for, in the words of the card (`WorkCard`), and never its name (N5). */
+export function WantedRole({ wanted: { teamId, role } }: { wanted: NonNullable<WorkPage['wanted']> }) {
+  const t = useTranslations('projects')
+  const tTeams = useTranslations('teams')
+  const word = roleWord(role, tTeams, useLocale())
+  return (
+    <div>
+      <ListRow href={`/teams/${teamId}`} label={t('wanted', { role: word })} data-testid="work-wanted" />
     </div>
   )
 }
