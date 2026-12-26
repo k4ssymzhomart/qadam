@@ -21,4 +21,8 @@ export const clientNamespaces = [
   'scan',
   'notifications',
   'certificates',
+  'projects',
+  'teams',
+  'hackathons',
+  'explore',
 ] as const

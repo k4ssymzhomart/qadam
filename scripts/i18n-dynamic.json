@@ -25,6 +25,11 @@
     "volunteer.initiativeStatus.",
     "certificates.kind.",
     "certificates.status.",
-    "teacher.initiatives.reasons."
+    "teacher.initiatives.reasons.",
+    "projects.status.",
+    "projects.timeline.",
+    "hackathons.status.",
+    "teams.role.",
+    "common.report.reason."
   ]
 }
