@@ -85,6 +85,71 @@ assert.equal(joined.error, null, 'the school code is accepted')
 assert.equal(joined.data, true, 'the school code confirms membership')
 assert.equal((await dana.rpc('set_student_grade', { p_user_id: ARU, p_grade: 10 })).error?.code, '42501', 'students cannot set grades')
 assert.equal((await dana.rpc('record_guardian_consent', { p_user_id: DANA, p_granted: true })).error?.code, '42501', 'students cannot record consent (R28)')
+// 6. P4 (Δ4): works, files, teams and materials through the real APIs. Storage has its own service, so pgTAP cannot see it.
+await works([racers[2]!, racers[3]!], teacher)
+await teams(racers.slice(2, 10))
 console.log('rls-smoke: all checks passed')
+}
+
+const PDF = new Blob(['%PDF-1.4\n%%EOF\n'], { type: 'application/pdf' })
+const code = (r: { error: { code?: string; message?: string } | null }) => r.error?.message ?? r.error?.code ?? null
+
+/** The bytes of a work are readable exactly when the work is; a schoolmate and a guest never see the original file name. */
+export async function works([author, stranger]: SupabaseClient[], teacher: SupabaseClient) {
+  const { data: work, error } = await author!.from('works')
+    .insert({ type: 'research', title: 'Smoke: качество воды', body: 'а'.repeat(120), author_display: 'pseudonym', visibility: 'public' })
+    .select('id').single()
+  if (error) throw error
+  const path = `${work.id}/${crypto.randomUUID()}.pdf`, files = (c: SupabaseClient) => c.storage.from('work-files')
+  const sign = async (c: SupabaseClient) => (await files(c).createSignedUrl(path, 60)).data?.signedUrl ?? null
+  assert.ok((await files(stranger!).upload(path, PDF)).error, 'nobody uploads into the work of somebody else')
+  assert.ok((await files(guest).upload(path, PDF)).error, 'guests cannot upload')
+  assert.equal((await files(author!).upload(path, PDF)).error, null, 'the author uploads into the own draft')
+  assert.ok((await files(author!).upload(`${work.id}/${crypto.randomUUID()}.svg`, new Blob(['<svg/>'], { type: 'image/svg+xml' }))).error, 'other file types are refused (N4)')
+  const row = { work_id: work.id, storage_path: path, file_name: 'Фамилия Имя.pdf', mime_type: 'application/pdf', size_bytes: PDF.size }
+  assert.equal((await author!.from('work_files').insert(row)).error, null, 'the author registers the file')
+  assert.equal((await author!.from('works').update({ public_author_label: 'Кто-то' }).eq('id', work.id)).error?.code, '42501', 'nobody writes the public signature by hand (R7)')
+  for (const [who, c] of [['a schoolmate', stranger!], ['a guest', guest]] as const) assert.equal(await sign(c), null, `${who} gets no link to a draft`)
+  assert.equal((await author!.rpc('submit_work', { p_work_id: work.id })).error, null, 'the work goes to review')
+  assert.ok((await files(author!).upload(`${work.id}/${crypto.randomUUID()}.pdf`, PDF)).error, 'files are closed during the review')
+  assert.equal(await sign(guest), null, 'a submitted work is not public yet')
+  assert.equal((await teacher.rpc('review_work', { p_work_id: work.id, p_decision: 'reviewed', p_grade: 5 })).error, null, 'the teacher accepts it')
+  for (const [who, c] of [['a schoolmate', stranger!], ['a guest', guest]] as const) assert.equal((await fetch((await sign(c)) ?? '')).status, 200, `${who} downloads a public work`)
+  const seen = [(await stranger!.rpc('get_work', { p_work_id: work.id })).data, (await guest.rpc('showcase_work', { p_work_id: work.id })).data]
+  for (const w of seen) {
+    assert.equal(w?.files?.[0]?.position, 1, 'the file is listed by its number')
+    assert.doesNotMatch(JSON.stringify(w), /Фамилия|"last_grade": ?5|"grade"/, 'no original file name and no mark leaves')
+    assert.equal(w?.author_id ?? null, null, 'no author id behind a pseudonym (N5)')
+  }
+  assert.equal(await rows(guest.from('works').select('id')), 'error:42501', 'guests never read the table')
+  assert.equal(await rows(stranger!.from('works').select('id').eq('id', work.id)), 0, 'schoolmates never read the table')
+}
+
+/** One free place and five acceptances at once, one team registered five times at once; what a team handed in stays closed. */
+export async function teams([lead, ...others]: SupabaseClient[]) {
+  const { data: team, error } = await lead!.from('teams').insert({ name: 'Smoke', is_recruiting: true, visibility: 'school' }).select('id').single()
+  if (error) throw error
+  const { data: role, error: e2 } = await lead!.from('team_roles').insert({ team_id: team.id, title: 'designer', slots: 1 }).select('id').single()
+  if (e2) throw e2
+  const applicants = others.slice(0, 5)
+  const ids = await Promise.all(applicants.map(async (c) => (await c.rpc('apply_to_team', { p_team_id: team.id, p_team_role_id: role.id, p_message: 'Smoke' })).data))
+  assert.ok(ids.every(Boolean), 'five students apply')
+  assert.equal(code(await others[5]!.rpc('decide_application', { p_application_id: ids[0], p_accept: true })), 'forbidden', 'only a lead decides')
+  assert.equal(await rows(others[5]!.from('team_applications').select('id').eq('team_id', team.id)), 0, 'applications are closed to others')
+  const decided = await Promise.all(ids.map((id) => lead!.rpc('decide_application', { p_application_id: id, p_accept: true })))
+  assert.deepEqual(decided.map(code).sort(), [null, ...Array(4).fill('role_full')].sort(), 'one place, one new member')
+  assert.equal(await rows(lead!.from('team_members').select('user_id').eq('team_id', team.id)), 2, 'the team has two members')
+
+  const { data: hackathon, error: e3 } = await (await as('g.serikovna@binom.test')).from('hackathons')
+    .insert({ title: 'Smoke', starts_at: new Date(Date.now() + 864e5).toISOString(), ends_at: new Date(Date.now() + 2 * 864e5).toISOString(), min_team_size: 1, max_team_size: 5 })
+    .select('id').single()
+  if (e3) throw e3
+  const register = () => lead!.rpc('register_hackathon_team', { p_hackathon_id: hackathon.id, p_team_id: team.id })
+  assert.equal(code(await register()), 'registration_closed', 'nobody registers before the registration opens')
+  await (await as('g.serikovna@binom.test')).rpc('set_hackathon_status', { p_hackathon_id: hackathon.id, p_status: 'registration_open' })
+  const taps = await Promise.all(range(5).map(register))
+  assert.equal(new Set(taps.map((t) => t.data)).size, 1, 'a team registers once under concurrency')
+  assert.equal(await rows(others[5]!.from('hackathon_teams').select('team_id, submission_work_id').eq('hackathon_id', hackathon.id)), 'error:42501', 'what a team handed in is not in the table grant (N5)')
+  assert.equal(await rows(others[5]!.rpc('hackathon_submissions', { p_hackathon_id: hackathon.id })), 0, 'other students see no submissions')
 }
 main().catch((e) => { console.error(e); process.exit(1) })
