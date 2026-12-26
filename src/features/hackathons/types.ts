@@ -71,6 +71,8 @@ export type OrganiserTeam = {
   id: string
   name: string
   members: { name: string | null; grade: string | null }[]
+  /** Without those whom the school does not confirm any more: they are in `members`, with no name */
+  size: number
   registeredAt: string
   submittedAt: string | null
   belowMin: boolean
@@ -91,7 +93,7 @@ export type HackathonPage = {
   summary: string | null
   description: string | null
   status: HackathonStatus
-  /** For the pill: readers see `announced` while the registration is outside its window (`shownStatus`) */
+  /** For the pill: `announced` while the registration is outside its window, also for the organisers (`shownStatus`) */
   shownStatus: HackathonStatus
   dates: string
   teamSize: { min: number; max: number }

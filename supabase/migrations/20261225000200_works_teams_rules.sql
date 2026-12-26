@@ -1,7 +1,7 @@
 -- Δ4 · P4 · works and teams rules (docs/03 §6.7 Δ4; R7; N5, N9, F3.2) + gap fills G1–G3 (prompts/P4 §5.1).
 -- Base bodies: works_before_write and team_members_guard (0500), apply_to_team (0900),
 -- showcase_works, showcase_work, get_work, global_search (1100).
--- Gap fills G4–G17 (PROGRESS.md › P4 › Decisions): G4–G7 close what the screens only hide, G8–G17 what an independent review
+-- Gap fills G4–G20 (PROGRESS.md › P4 › Decisions): G4–G7 close what the screens only hide, G8–G20 what two independent reviews
 -- found. Each one narrows access, except G9, which gives an author the own work back.
 
 -- Δ4.1 · public author label (R7) -------------------------------------------------------------------
@@ -24,6 +24,21 @@ as $$
   -- pseudonym next to it would tell them who wrote everything else that is signed with it (docs/01 §3.4 no. 4, §8.2).
   select case when p_display <> 'name' or private.public_name_allowed(p_author_id)
               then private.compute_author_label(p_author_id, p_display) end
+$$;
+
+-- G19 (N5, N9; docs/01 §7.5, §8.4) · a file name is typed by hand and often holds a surname and a class. Readers outside the school
+-- get it only when no name in question has to stay hidden: not the author's, not a teammate's, not the one of whoever uploaded a
+-- file. An uploader whose account is gone counts as a no, or a child's file name would come back with the deletion.
+create or replace function private.public_file_names_allowed(p_work_id uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select coalesce((
+    select w.author_display = 'name' and private.public_name_allowed(w.author_id)
+       and not exists (select 1 from public.team_members tm
+                       where tm.team_id = w.team_id and not private.public_name_allowed(tm.user_id))
+       and not exists (select 1 from public.work_files f
+                       where f.work_id = w.id and not private.public_name_allowed(f.uploaded_by))
+    from public.works w where w.id = p_work_id), false)
 $$;
 
 create or replace function private.works_before_write()
@@ -239,7 +254,7 @@ as $$
     'files', coalesce((
       select jsonb_agg(jsonb_build_object(
                'id', f.id, 'position', f.pos,
-               'file_name', case when w.author_display = 'name' and private.public_name_allowed(w.author_id) then f.file_name end,
+               'file_name', case when private.public_file_names_allowed(w.id) then f.file_name end,                       -- G19
                'mime_type', f.mime_type, 'size_bytes', f.size_bytes, 'storage_path', f.storage_path) order by f.pos)
       from (select wf.*, row_number() over (order by wf.sort_order, wf.created_at, wf.id) as pos
             from public.work_files wf where wf.work_id = w.id) f), '[]'::jsonb))
@@ -265,7 +280,7 @@ begin
   v_staff := private.is_admin() or (w.status <> 'draft' and private.is_staff_of(w.school_id));
   v_priv := v_team or v_staff or exists (select 1 from private.committee_visible_student_ids() s where s = w.author_id);
   v_member := coalesce(w.school_id = private.member_school_id(), false);
-  v_names := v_priv or (w.author_display = 'name' and (v_member or private.public_name_allowed(w.author_id)));
+  v_names := v_priv or (w.author_display = 'name' and v_member) or private.public_file_names_allowed(w.id);                -- G19
   return jsonb_build_object(
     'id', w.id, 'type', w.type, 'title', w.title, 'summary', w.summary, 'body', w.body, 'subject', w.subject, 'tags', w.tags,
     'links', w.links, 'cover_path', w.cover_path, 'status', w.status, 'visibility', w.visibility, 'author_display', w.author_display,
@@ -414,17 +429,17 @@ begin
 end $$;
 
 -- G6 (N5) · schoolmates may read which teams take part, not which work a team handed in: that pair names the people behind an
--- anonymous or pseudonymous work. The team, the organising school and the admin read it through the function. A new column of
--- `hackathon_teams` that the app reads needs its own `grant select (…)` from here on.
+-- anonymous or pseudonymous work. Nor when it did: set beside the times of the files, the time names the pair as well. The team, the
+-- organising school and the admin read both through the function; `work_id` is null when the work is gone, the hand-in still counts.
+-- A new column of `hackathon_teams` that the app reads needs its own `grant select (…)` from here on.
 revoke select on public.hackathon_teams from authenticated;
-grant select (id, hackathon_id, team_id, registered_at, submitted_at, rank, created_at, updated_at)
-  on public.hackathon_teams to authenticated;
+grant select (id, hackathon_id, team_id, registered_at, rank, created_at) on public.hackathon_teams to authenticated;
 create function public.hackathon_submissions(p_hackathon_id uuid)
-returns table (team_id uuid, work_id uuid)
+returns table (team_id uuid, work_id uuid, submitted_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select ht.team_id, ht.submission_work_id
+  select ht.team_id, ht.submission_work_id, ht.submitted_at
   from public.hackathon_teams ht join public.hackathons h on h.id = ht.hackathon_id
-  where ht.hackathon_id = p_hackathon_id and ht.submission_work_id is not null
+  where ht.hackathon_id = p_hackathon_id and ht.submitted_at is not null
     and (ht.team_id in (select private.my_team_ids())
          or h.school_id = (select private.staff_school_id())
          or (select private.is_admin()))
@@ -779,8 +794,9 @@ end $$;
 create trigger work_files_before_delete before delete on public.work_files
   for each row execute function private.work_files_before_delete();
 
--- G16 (N5, docs/01 §7.5, §7.7) · an account goes: its team works pass to the lead with the lead's pseudonym, never with a name the
--- lead has not chosen, and the team passes to a member whom the school still confirms.
+-- G16 (N5, docs/01 §3.4 no. 4, §7.5, §7.7) · an account goes: its team works pass to the lead, never with a name the lead has not
+-- chosen, and the team passes to a member whom the school still confirms. A work that others may have read with the name becomes
+-- «Автор скрыт»: the lead's pseudonym on it would tell them who wrote everything else that is signed with it.
 create or replace function public.prepare_account_deletion(p_user_id uuid)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
@@ -808,7 +824,8 @@ begin
   end loop;
   -- 3. Team works stay with the team (author becomes the team owner); solo works go with the account.
   update public.works w set author_id = t.owner_id,
-    author_display = case when w.author_display = 'name' then 'pseudonym' else w.author_display end                        -- G16
+    author_display = case when w.author_display <> 'name' then w.author_display                                            -- G16
+                          when w.reviewed_at is null then 'pseudonym' else 'anonymous' end
   from public.teams t where t.id = w.team_id and w.author_id = p_user_id and t.owner_id <> p_user_id;
   -- 4. Storage objects to delete (never delete storage rows with SQL).
   select jsonb_build_object(
@@ -821,14 +838,90 @@ begin
   return v_paths;
 end $$;
 
+-- G18 (CAP-M1, US-MOD-01, docs/01 §7.9; R28) · «Тот, на кого пожаловались, не узнает, от кого жалоба»: until now every verified
+-- teacher of the school read who reported and what they wrote, the reported one included, and could close the report. P4 ships the
+-- first button that writes reports, so the two policies that Δ5 item 4 plans for P5 stand here already, word for word.
+drop policy reports_select on public.reports;
+create policy reports_select on public.reports for select to authenticated using (
+  reporter_id = (select auth.uid())
+  or school_id = (select private.school_admin_school_id())
+  or (select private.is_admin()));
+
+drop policy reports_update on public.reports;
+create policy reports_update on public.reports for update to authenticated
+  using (school_id = (select private.school_admin_school_id()) or (select private.is_admin()))
+  with check (school_id = (select private.school_admin_school_id()) or (select private.is_admin()));
+
+-- G20 (N8, N9) · somebody whom the school has removed keeps the place in the team (G11), and got the mark and the certificate of
+-- the team's work until now. The author hears of the decision in any case. Body of 0900, with the people chosen once.
+create or replace function public.review_work(p_work_id uuid, p_decision public.work_status, p_grade smallint default null,
+  p_comment text default null, p_defended boolean default false)
+returns table (status public.work_status, review_id uuid, certificate_codes text[])
+language plpgsql security definer set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_uid uuid := (select auth.uid());
+  v_w public.works;
+  v_review public.work_reviews;
+  v_codes text[] := '{}';
+  v_cert public.certificates;
+  v_confirmed uuid[];
+  r record;
+begin
+  if v_uid is null then raise exception 'not_authenticated' using errcode = '42501'; end if;
+  select * into v_w from public.works where id = p_work_id for update;
+  if not found then raise exception 'work_not_found' using errcode = 'P0002'; end if;
+  if not (private.is_admin() or private.is_staff_of(v_w.school_id)) then raise exception 'forbidden' using errcode = '42501'; end if;
+  p_defended := coalesce(p_defended, false);
+  if p_decision not in ('needs_revision', 'reviewed') then raise exception 'invalid_decision' using errcode = '22023'; end if;
+  if not (v_w.status = 'submitted'
+       or (v_w.status = 'reviewed' and p_decision = 'reviewed' and p_defended and v_w.defended_at is null)   -- record a defence later
+       or (v_w.status = 'reviewed' and p_decision = 'needs_revision')) then                                  -- reopen
+    raise exception 'not_reviewable' using errcode = 'P0001';
+  end if;
+  if p_decision = 'reviewed' and p_grade is null then raise exception 'grade_required' using errcode = 'P0001'; end if;
+  if p_decision = 'needs_revision' and coalesce(char_length(btrim(p_comment)), 0) = 0 then
+    raise exception 'comment_required' using errcode = 'P0001';
+  end if;
+
+  insert into public.work_reviews (work_id, reviewer_id, decision, grade, comment, defended_at)
+  values (p_work_id, v_uid, p_decision, p_grade, left(p_comment, 5000),
+          case when p_defended and p_decision = 'reviewed' then now() end)
+  returning * into v_review;
+  update public.works set status = p_decision, reviewed_at = now(), last_grade = coalesce(p_grade, last_grade),
+    defended_at = coalesce(defended_at, v_review.defended_at)
+  where id = p_work_id;
+
+  select coalesce(array_agg(p.id), '{}') into v_confirmed from public.profiles p                                          -- G20
+  where p.school_id = v_w.school_id and p.school_verified_at is not null
+    and (p.id = v_w.author_id or p.id in (select tm.user_id from public.team_members tm where tm.team_id = v_w.team_id));
+
+  if v_review.defended_at is not null then
+    for r in select u.id from unnest(v_confirmed) u (id) loop                                                              -- G20
+      v_cert := private.issue_certificate('project_defense', r.id, v_w.school_id, v_w.title, v_uid,
+                  p_work => v_w.id, p_review => v_review.id, p_grade => p_grade);
+      v_codes := v_codes || v_cert.code;
+    end loop;
+  end if;
+
+  perform private.notify(u.id, case when p_decision = 'reviewed' then 'work.reviewed' else 'work.needs_revision' end,
+    jsonb_build_object('work_id', v_w.id, 'title', v_w.title, 'grade', p_grade), '/projects/' || v_w.id)
+  from (select v_w.author_id as id union select unnest(v_confirmed)) u;                                                    -- G20
+  perform private.audit('work.review', 'works', v_w.id::text, v_w.school_id,
+    jsonb_build_object('decision', p_decision, 'grade', p_grade, 'defended', p_defended));
+  return query select p_decision, v_review.id, v_codes;
+end $$;
+
 -- Grants (create or replace keeps ACLs; these restate them; new private functions follow the 1300 pattern) --------
 revoke execute on function private.refresh_work_public_labels() from public, anon, authenticated;
 grant execute on function private.refresh_work_public_labels() to service_role;   -- docs/03 §7.5
 grant execute on function private.team_frozen(uuid) to authenticated, service_role;                          -- used inside teams_delete
 revoke execute on function private.hand_over_teams() from public, anon, authenticated;
 grant execute on function private.hand_over_teams() to service_role;
-revoke execute on function private.confirmed_team_members(uuid) from public, anon, authenticated;            -- used by definer functions only
-grant execute on function private.confirmed_team_members(uuid) to service_role;
+revoke execute on function private.confirmed_team_members(uuid), private.public_file_names_allowed(uuid)    -- used by definer
+  from public, anon, authenticated;                                                                          -- functions only
+grant execute on function private.confirmed_team_members(uuid), private.public_file_names_allowed(uuid) to service_role;
 grant execute on function private.is_team_material(uuid, uuid), private.is_needed_by_team(uuid),             -- used inside works_update and
   private.lock_work(uuid) to authenticated, service_role;                                                    -- the triggers of works and work_files
 grant execute on function private.can_read_work_object(text) to anon, authenticated, service_role;           -- used inside work_files_read

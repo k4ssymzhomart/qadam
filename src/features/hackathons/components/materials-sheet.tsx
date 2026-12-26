@@ -9,13 +9,13 @@ import { Sheet } from '@/components/ui/sheet'
 import { TextArea } from '@/components/ui/text-area'
 import { useToast } from '@/components/ui/toast'
 import { WORK_DESCRIPTION } from '@/config/limits'
-import { RequiredCheck } from '@/features/volunteer/components/form-fields'
 import { FileManager, type FileManagerHandle } from '@/features/works/components/file-manager'
 import { OtherText } from '@/features/works/components/other-text'
+import { SurnameBox } from '@/features/works/components/surname-box'
 import { useWorkDraft } from '@/features/works/components/use-work-draft'
 import { askedFields } from '@/features/works/draft-saver'
 import type { FieldErrors } from '@/features/works/field-errors'
-import { checkMaterials } from '@/features/works/schemas'
+import { checkMaterials, hidesName } from '@/features/works/schemas'
 import type { WorkForm } from '@/features/works/types'
 import { useMessage } from '@/i18n/use-message'
 import { useAct } from '@/lib/use-act'
@@ -86,15 +86,16 @@ export function MaterialsSheet({ hackathonId, team, form, taken, submitUntil, ..
     if (draft.save === 'refused') router.refresh()
   }, [draft.save, router])
 
-  const { authorDisplay } = form.values
-  // Also when only the server knows of a file, because a teammate has just added it
-  const [surnameAsked, setSurnameAsked] = useState(false)
-  const asksSurname = team.isLead && (surnameAsked || (authorDisplay !== 'name' && files.count > 0))
+  const [young, setYoung] = useState(form.young)
+  const isAuthor = form.signature !== null
+  const signed = { ...draft.values, young }
+  const asksSurname = team.isLead && hidesName(signed) && files.count > 0
   const check = (all = links) => {
     const wrong: FieldErrors<Field> = {
-      ...checkMaterials({ description, links: all, files: files.count, authorDisplay, noSurnameConfirmed }),
+      ...checkMaterials({ ...signed, isAuthor, links: all, files: files.count, noSurnameConfirmed }),
       ...askedFields({ description: otherText }),
     }
+    if (form.withOthers) delete wrong.files // a teammate may have added one since: the server looks
     setErrors(wrong)
     if (Object.keys(wrong).length === 0) return true
     invalid.arm()
@@ -126,7 +127,11 @@ export function MaterialsSheet({ hackathonId, team, form, taken, submitUntil, ..
         if (key !== 'errors.generic' && key !== 'projects.builder.saveFailed') sending.close()
         if (field !== 'description' && field !== 'files' && field !== 'noSurname') return false
         setErrors({ [field]: { key, values } })
-        if (field === 'noSurname') setSurnameAsked(true)
+        if (field === 'noSurname') {
+          // As in `useWorkForm`: a teammate has just added a file, or changed the signature to a name that outsiders do not read
+          setFiles((now) => ({ ...now, count: now.count || 1 }))
+          if (signed.authorDisplay === 'name') setYoung(true)
+        }
         return true
       },
     })
@@ -179,6 +184,7 @@ export function MaterialsSheet({ hackathonId, team, form, taken, submitUntil, ..
         )}
         <FileManager
           ref={manager}
+          viewerId={form.viewerId}
           workId={draft.id}
           ensureWork={() => Promise.resolve(draft.id)} // it exists: a text that is not saved yet stops no file
           files={form.files}
@@ -227,15 +233,14 @@ export function MaterialsSheet({ hackathonId, team, form, taken, submitUntil, ..
           )}
         </div>
         {asksSurname && taken && (
-          <RequiredCheck
-            label={tWork('noSurname')}
+          <SurnameBox
+            isAuthor={isAuthor}
             checked={noSurnameConfirmed}
             error={textOf('noSurname')}
             onChange={(event) => {
               settle('noSurname')
               setNoSurnameConfirmed(event.target.checked)
             }}
-            data-testid="builder-no-surname"
           />
         )}
         <div className="min-h-5 text-small text-muted">

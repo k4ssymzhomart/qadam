@@ -36,10 +36,13 @@ const team = (id: string, change: Partial<OrganiserTeam> = {}): OrganiserTeam =>
   ({
     id,
     name: `Команда ${id}`,
+    // Whom the school does not confirm any more has no name here, and does not count
     members: [
       { name: 'Аружан С.', grade: '10 класс' },
+      { name: 'Мирас К.', grade: '9 класс' },
       { name: null, grade: null },
     ],
+    size: 2,
     registeredAt: '11 дек., 12:00',
     submittedAt: null,
     belowMin: false,
@@ -69,7 +72,11 @@ describe('OrganiserPanel', () => {
     )
 
   it('lists the teams with their people, also one who has no name any more', () => {
-    show([sent, team('one', { members: [{ name: 'Томирис А.', grade: '11 класс' }], belowMin: true })])
+    const members = [
+      { name: 'Томирис А.', grade: '11 класс' },
+      { name: null, grade: null },
+    ]
+    show([sent, team('one', { members, size: 1, belowMin: true })])
     expect(textOf(by('organiser-panel'))).toContain('Команды (2)')
     const [first, second] = all('organiser-team')
     expect([first!.dataset.id, first!.dataset.submitted]).toEqual(['eco', 'true'])
@@ -88,6 +95,14 @@ describe('OrganiserPanel', () => {
     unmount()
     show([team('eco')], 'judging')
     expect(screen.queryByText(o.notSubmitted)).not.toBeNull()
+  })
+
+  it('says that a work is gone, and that the team has handed in all the same', () => {
+    show([team('eco', { submittedAt: '20 дек., 17:42' }), sent, team('two')])
+    const [gone, there, waiting] = all('organiser-team').map((row) => within(row))
+    expect(textOf(gone!.getByTestId('organiser-submitted'))).toBe('Сдано 20 дек., 17:42')
+    expect(textOf(gone!.getByTestId('organiser-work-gone'))).toBe(o.workGone)
+    for (const row of [there, waiting]) expect(row!.queryByTestId('organiser-work-gone')).toBeNull()
   })
 
   it('says that there is nobody yet', () => {

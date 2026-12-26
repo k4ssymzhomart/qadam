@@ -86,24 +86,18 @@ function toCall(team: CallRow, viewer: Viewer, applied: ReadonlySet<string>): Te
     members: team.team_members.length,
     max: maxOf(team, hackathon),
     state: mine ? 'member' : applied.has(team.id) ? 'applied' : looking ? 'open' : 'closed',
-    ...(mine && !looking && { looking }),
+    ...((mine || applied.has(team.id)) && !looking && { looking }),
   }
 }
 
-async function appliedTo(supabase: Client, viewer: Viewer): Promise<ReadonlySet<string>> {
-  const { data, error } = await supabase
-    .from('team_applications')
-    .select('team_id')
-    .eq('applicant_id', viewer.id)
-    .eq('status', 'pending')
-  check('teams.applied', error)
-  return new Set(data!.map((row) => row.team_id))
-}
-
-/** Teams of my school that recruit, newest first, those that are complete at the end. Not mine, not in a running hackathon. */
+/**
+ * Teams of my school that recruit, newest first, those that are complete at the end. Not mine, not in a running hackathon.
+ * Before them each team where my application waits, also when it takes nobody any more: five of those let me apply nowhere
+ * else, only the lead or I can end one, and no other list leads there.
+ */
 async function recruiting(supabase: Client, viewer: Viewer): Promise<TeamCallItem[]> {
   if (!viewer.schoolId) return []
-  const [{ data, error }, applied] = await Promise.all([
+  const [{ data, error }, { data: asked, error: notAsked }] = await Promise.all([
     supabase
       .from('teams')
       .select(CALL)
@@ -111,11 +105,18 @@ async function recruiting(supabase: Client, viewer: Viewer): Promise<TeamCallIte
       .eq('is_recruiting', true)
       .order('created_at', { ascending: false })
       .limit(LIST),
-    appliedTo(supabase, viewer),
+    supabase
+      .from('teams')
+      .select(`${CALL}, asked:team_applications!inner(id)`)
+      .eq('asked.applicant_id', viewer.id)
+      .eq('asked.status', 'pending')
+      .order('created_at', { ascending: false }),
   ])
   check('teams.open', error)
-  const calls = data!
-    .filter((team) => !isFrozen(team.hackathon_teams?.hackathons?.status))
+  check('teams.applied', notAsked)
+  const applied = new Set(asked!.map((team) => team.id))
+  const others = data!.filter((team) => !applied.has(team.id) && !isFrozen(team.hackathon_teams?.hackathons?.status))
+  const calls = [...asked!, ...others]
     .map((team) => toCall(team, viewer, applied))
     .filter((call) => call.state !== 'member')
   return [...calls.filter((call) => call.state !== 'closed'), ...calls.filter((call) => call.state === 'closed')]

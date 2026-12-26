@@ -149,7 +149,9 @@ export async function teams([lead, ...others]: SupabaseClient[]) {
   await (await as('g.serikovna@binom.test')).rpc('set_hackathon_status', { p_hackathon_id: hackathon.id, p_status: 'registration_open' })
   const taps = await Promise.all(range(5).map(register))
   assert.equal(new Set(taps.map((t) => t.data)).size, 1, 'a team registers once under concurrency')
-  assert.equal(await rows(others[5]!.from('hackathon_teams').select('team_id, submission_work_id').eq('hackathon_id', hackathon.id)), 'error:42501', 'what a team handed in is not in the table grant (N5)')
+  // The time alone would do: next to the list of reviewed works it says which team is behind a pseudonym.
+  for (const column of ['submission_work_id', 'submitted_at'])
+    assert.equal(await rows(others[5]!.from('hackathon_teams').select(`team_id, ${column}`).eq('hackathon_id', hackathon.id)), 'error:42501', `what a team handed in and when is not in the table grant (N5): ${column}`)
   assert.equal(await rows(others[5]!.rpc('hackathon_submissions', { p_hackathon_id: hackathon.id })), 0, 'other students see no submissions')
 }
 main().catch((e) => { console.error(e); process.exit(1) })

@@ -77,6 +77,7 @@ const NAMELESS = [
   'hackathons.builder.errSize',
   'hackathons.builder.errMaxTeams',
   'hackathons.builder.errLocked',
+  'hackathons.builder.errRegistrationPast',
 ] as const
 type Moment = 'registrationOpensAt' | 'registrationClosesAt' | 'startsAt' | 'endsAt' | 'submissionDeadline'
 /** «Максимум команд» as it stands in the field: letters are a mistake with words, not a limit that disappears. */
@@ -185,8 +186,14 @@ export function HackathonBuilder({ start, status, partners, locked, now, exit }:
     if (left) return
     setLeaving(false)
     // `release` went one step back in the history, and a moment later the browser scrolls to where that step was made
-    if (form.current?.querySelector('[aria-invalid="true"]')) return
-    requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: scrollY })))
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (!form.current) return // another page is there by now
+        const wrong = form.current.querySelector('[aria-invalid="true"]')
+        if (wrong) wrong.scrollIntoView({ block: 'center' })
+        else window.scrollTo({ top: scrollY })
+      }),
+    )
   }
 
   const onSubmit = (event: FormEvent) => {

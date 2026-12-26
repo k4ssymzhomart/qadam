@@ -1,6 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { redirect } from 'next/navigation'
-import { Component, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider, Toaster } from '@/components/ui/toast'
 import type { saveHackathon as Save, deleteHackathon as Delete } from '@/features/hackathons/actions'
@@ -8,7 +7,7 @@ import type { HackathonBuilderProps } from '@/features/hackathons/components/hac
 import type { HackathonFormValues } from '@/features/hackathons/types'
 import ru from '../../../messages/ru.json'
 import { textOf } from '../p3/text-of'
-import { inIntl, renderWithIntl } from '../render'
+import { inIntl, Navigates, renderWithIntl } from '../render'
 
 // «Новый хакатон» and «Изменить хакатон» (P4-S13): every mistake at once, what is locked, and what happens to an answer.
 const saveHackathon = vi.fn<typeof Save>()
@@ -55,12 +54,6 @@ const BEGUN = [
   'maxTeams',
 ] as const
 
-/** Next follows a redirect with a boundary of its own */
-class Navigates extends Component<{ children: ReactNode }, { gone: boolean }> {
-  override state = { gone: false }
-  static getDerivedStateFromError = () => ({ gone: true })
-  override render = () => (this.state.gone ? <p data-testid="next-page" /> : this.props.children)
-}
 const page = (over: Partial<HackathonBuilderProps> = {}) => (
   <ToastProvider>
     <Navigates>
@@ -193,6 +186,22 @@ describe('what is wrong', () => {
     expect(by('hb-title').value).toBe('Другое имя')
     expect(toasts()).toEqual([])
   })
+
+  it('shows that field again after the browser has scrolled to where the form was sent', async () => {
+    let answer: (answer: Awaited<ReturnType<typeof Save>>) => void
+    saveHackathon.mockReturnValue(new Promise((resolve) => void (answer = resolve)))
+    show({ start: FILLED })
+    await publish()
+    const order: string[] = []
+    by('hb-start').focus = () => order.push('focus')
+    by('hb-start').scrollIntoView = () => order.push('into view')
+    // In a browser this comes from the step back in the history, right after the answer
+    requestAnimationFrame(() => order.push('scrolled away'))
+    await act(async () => answer(refusal('hackathons.builder.errRegistrationPast', 'startsAt')))
+    await waitFor(() => expect(order.at(-1)).toBe('into view'))
+    await waitFor(() => expect(order).toEqual(['focus', 'into view', 'scrolled away', 'into view']))
+    expect(window.scrollTo).not.toHaveBeenCalled()
+  })
 })
 
 describe('publishing', () => {
@@ -224,6 +233,17 @@ describe('publishing', () => {
     expect(by<HTMLButtonElement>('hb-open-now').disabled).toBe(true)
     expect(screen.queryByText(t.openNowLater)).not.toBeNull()
     expect(await publish()).toMatchObject({ openRegistrationNow: false })
+  })
+
+  it('says at the date why a registration that is over does not open, and names the date in the list', async () => {
+    saveHackathon.mockResolvedValue(refusal('hackathons.builder.errRegistrationPast', 'startsAt'))
+    show({ start: { ...FILLED, startsAt: '2026-01-20T10:00' } }) // the wrong year
+    await press('hb-open-now')
+    await publish()
+    await waitFor(() => expect(has('error-summary')).toBe(true))
+    expect(mistakes()).toEqual([`${t.start} · ${t.errRegistrationPast}`])
+    expect(invalid('hb-start')).toBe(true)
+    expect(by('hb-open-now').getAttribute('aria-checked')).toBe('true')
   })
 
   it('leads to the hackathon when only its registration did not open', async () => {

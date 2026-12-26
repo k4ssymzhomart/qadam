@@ -51,7 +51,8 @@ const database = (answers: Record<string, Answer | Answer[] | ((query: Query) =>
   })
 }
 const written = () => db.writes().map(({ op, table }) => `${op} ${table}`)
-const called = () => db.rpc.mock.calls.map(([name]) => name)
+/** What the database was asked to do; `hackathon_submissions` only reads. */
+const called = () => db.rpc.mock.calls.map(([name]) => name).filter((name) => name !== 'hackathon_submissions')
 const errorOf = (result: unknown) => (result as { error?: { key: string; field?: string } }).error
 const keyOf = (result: unknown) => errorOf(result)?.key
 
@@ -178,6 +179,30 @@ describe('saveHackathon: a new one', () => {
     db.rpc.mockReturnValue({ data: 'registration_open' })
     await expect(save({ ...later, registrationOpensAt: '2026-12-10T10:00' })).rejects.toThrow('REDIRECT')
     expect(called()).toEqual(['set_hackathon_status'])
+  })
+
+  it('does not call it to a registration that is over: a wrong year could not be taken back', async () => {
+    database(fresh)
+    db.rpc.mockReturnValue({ data: 'registration_open' })
+    const openRegistrationNow = true
+    const over = { key: 'hackathons.builder.errRegistrationPast' }
+    const until = (registrationClosesAt: string) => save({ openRegistrationNow, registrationClosesAt })
+    expect(errorOf(await until('2026-12-10T10:00'))).toEqual({ ...over, field: 'registrationClosesAt' }) // now in Almaty
+    // Without an end of its own the registration goes on until the start
+    const wrongYear = {
+      registrationClosesAt: '',
+      startsAt: '2026-01-12T10:00',
+      endsAt: '2026-01-13T18:00',
+      submissionDeadline: '',
+    }
+    expect(errorOf(await save({ ...wrongYear, openRegistrationNow }))).toEqual({ ...over, field: 'startsAt' })
+    expect(written()).toEqual([])
+    expect(db.rpc).not.toHaveBeenCalled()
+    // Only announced, it tells nobody and can still be changed or deleted
+    await expect(save(wrongYear)).rejects.toThrow('REDIRECT')
+    expect(called()).toEqual([])
+    for (const at of ['2026-12-10T10:01', '']) await expect(until(at)).rejects.toThrow('REDIRECT')
+    expect(called()).toEqual(['set_hackathon_status', 'set_hackathon_status'])
   })
 
   it('is for verified staff, without a redirect', async () => {
@@ -380,7 +405,7 @@ describe('setHackathonStatus', () => {
   const next = (status: string) => a.setHackathonStatus({ hackathonId: id, status })
 
   it('moves on and writes to the school once', async () => {
-    database({ 'hackathons select': [{ data: { status: 'announced' } }, { data: { status: 'registration_open' } }] })
+    database({ 'hackathons select': [{ data: row }, { data: { ...row, status: 'registration_open' } }] })
     db.rpc.mockReturnValue({ data: 'registration_open' })
     expect(await next('registration_open')).toEqual({ ok: true, data: { status: 'registration_open' } })
     expect(await next('registration_open')).toMatchObject({ ok: true })
@@ -391,7 +416,7 @@ describe('setHackathonStatus', () => {
 
   it('does not open the registration before its time: the school hears of it only once', async () => {
     const opens = (registration_opens_at: string | null) =>
-      database({ 'hackathons select': { data: { status: 'announced', registration_opens_at } } })
+      database({ 'hackathons select': { data: { ...row, registration_opens_at } } })
     db.rpc.mockReturnValue({ data: 'registration_open' })
     opens('2026-12-10T05:00:01+00:00')
     expect(keyOf(await next('registration_open'))).toBe('hackathons.builder.openNowLater')
@@ -403,10 +428,39 @@ describe('setHackathonStatus', () => {
     }
     // A date that nobody has cleared does not hold up the hackathon itself.
     database({
-      'hackathons select': { data: { status: 'registration_open', registration_opens_at: '2027-01-10T05:00:00Z' } },
+      'hackathons select': {
+        data: { ...row, status: 'registration_open', registration_opens_at: '2027-01-10T05:00:00Z' },
+      },
     })
     expect(await next('in_progress')).toMatchObject({ ok: true })
     expect(flushTelegram).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not open a registration that is over', async () => {
+    const hackathon = (registration_closes_at: string | null, change: object = {}) =>
+      database({ 'hackathons select': { data: { ...row, registration_closes_at, ...change } } })
+    const now = '2026-12-10T05:00:00+00:00'
+    db.rpc.mockReturnValue({ data: 'registration_open' })
+    for (const [closes, starts_at] of [
+      [now, row.starts_at],
+      [null, now], // without an end of its own it goes on until the start
+    ] as const) {
+      hackathon(closes, { starts_at })
+      expect(keyOf(await next('registration_open'))).toBe('hackathons.builder.errRegistrationPast')
+    }
+    expect(db.rpc).not.toHaveBeenCalled()
+    expect(refresh).toHaveBeenCalledTimes(2)
+    for (const closes of ['2026-12-10T05:00:01+00:00', null]) {
+      hackathon(closes)
+      expect(await next('registration_open')).toMatchObject({ ok: true })
+    }
+    // It has done its part by the time the teams begin.
+    hackathon(now, { status: 'registration_open' })
+    expect(await next('in_progress')).toMatchObject({ ok: true })
+    // An old page of a hackathon that a colleague has started: other dates would not help
+    hackathon(now, { status: 'in_progress', starts_at: now })
+    db.rpc.mockReturnValue(refused('invalid_transition'))
+    expect(keyOf(await next('registration_open'))).toBe('errors.invalid_transition')
   })
 
   it('never finishes a hackathon (P7 does)', async () => {
@@ -497,12 +551,16 @@ const people = [
 ]
 const placed = (change: object = {}, hackathon: object = {}) => ({
   data: {
-    submitted_at: null,
     hackathons: { ...running, ...hackathon },
     teams: { name: 'Eco Coders', owner_id: mate, team_members: people },
     ...change,
   },
 })
+/** What `hackathon_submissions` says once the team has handed in; the place itself does not tell (N5). */
+const handedIn = (work_id: string | null = work): Answer => ({
+  data: [{ team_id: team, work_id, submitted_at: '2026-12-10T04:00:00Z' }],
+})
+const unknown: Answer = { error: { code: '57014', message: 'canceling statement due to statement timeout' } }
 
 describe('ensureMaterialsWork', () => {
   const ensure = () => a.ensureMaterialsWork({ hackathonId: id, teamId: team })
@@ -560,21 +618,30 @@ describe('ensureMaterialsWork', () => {
 
   it('refuses outsiders and what is no longer taken', async () => {
     const outsider = { teams: { name: 'x', owner_id: mate, team_members: people.slice(0, 1) } }
-    const refusals: [Answer, string][] = [
+    const refusals: [Answer, string, Answer?][] = [
       [{ data: null }, 'errors.team_not_registered'],
       [placed(outsider), 'errors.forbidden'],
-      [placed({ submitted_at: '2026-12-10T04:00:00Z' }), 'errors.submission_closed'],
+      [placed(), 'errors.submission_closed', handedIn()],
+      [placed(), 'errors.submission_closed', handedIn(null)], // the work is deleted, and it counts all the same
       [placed({}, { submission_deadline: '2026-12-10T04:59:59Z' }), 'errors.submission_closed'],
       [placed({}, { submission_deadline: null, ends_at: '2026-12-10T04:59:59Z' }), 'errors.submission_closed'],
       [placed({}, { status: 'registration_open' }), 'errors.submission_closed'],
       [placed({}, { status: 'judging' }), 'errors.submission_closed'],
     ]
-    for (const [answer, key] of refusals) {
+    for (const [answer, key, sent] of refusals) {
       database({ 'hackathon_teams select': answer, 'works select': { data: { id: work } } })
+      db.rpc.mockReturnValue(sent)
       expect(keyOf(await ensure())).toBe(key)
     }
     expect(written()).toEqual([])
     expect(refresh).toHaveBeenCalledTimes(refusals.length)
+  })
+
+  it('makes no draft while it is not known whether the team has handed in', async () => {
+    database({ 'hackathon_teams select': placed(), 'works select': { data: null } })
+    db.rpc.mockReturnValue(unknown)
+    expect(await ensure()).toMatchObject({ ok: false })
+    expect(written()).toEqual([])
   })
 })
 
@@ -583,6 +650,7 @@ describe('submitFinalMaterials', () => {
   const submit = (noSurnameConfirmed = true) =>
     a.submitFinalMaterials({ hackathonId: id, teamId: team, workId: work, version, noSurnameConfirmed })
   const ready = {
+    author_id: me,
     status: 'draft',
     updated_at: version,
     body: 'я'.repeat(100),
@@ -593,7 +661,14 @@ describe('submitFinalMaterials', () => {
   const lead = { teams: { name: 'Eco Coders', owner_id: me, team_members: people } }
   const stored = (change: object = {}, place: Answer = placed(lead)) =>
     database({ 'hackathon_teams select': place, 'works select': { data: { ...ready, ...change } } })
-  const answers = (given: Record<string, Answer>) => db.rpc.mockImplementation((name) => given[name])
+  /** By function; a list is used up from the front, its last answer stays. */
+  const answers = (given: Record<string, Answer | Answer[]>) => {
+    const left = Object.fromEntries(Object.entries(given).map(([name, v]) => [name, Array.isArray(v) ? [...v] : v]))
+    db.rpc.mockImplementation((name) => {
+      const found = left[name]
+      return Array.isArray(found) ? (found.length > 1 ? found.shift() : found[0]) : found
+    })
+  }
 
   beforeEach(() => {
     viewer = student
@@ -603,6 +678,7 @@ describe('submitFinalMaterials', () => {
     stored()
     expect(await submit()).toEqual({ ok: true, data: undefined })
     expect(db.rpc.mock.calls).toEqual([
+      ['hackathon_submissions', { p_hackathon_id: id }],
       ['submit_work', { p_work_id: work }],
       ['submit_hackathon_materials', { p_hackathon_id: id, p_team_id: team, p_work_id: work }],
     ])
@@ -615,7 +691,7 @@ describe('submitFinalMaterials', () => {
     stored({ updated_at: '2026-12-10T04:59:30+00:00', body: null })
     expect(errorOf(await submit())).toEqual({ key: 'projects.builder.draftChanged' })
     expect(refresh).toHaveBeenCalledOnce()
-    expect(db.rpc).not.toHaveBeenCalled()
+    expect(called()).toEqual([])
   })
 
   it('only hands in what was sent for review before', async () => {
@@ -662,15 +738,15 @@ describe('submitFinalMaterials', () => {
 
     it('answers the slower of two leads like a second tap', async () => {
       database({
-        'hackathon_teams select': [placed(lead), placed({ ...lead, submitted_at: '2026-12-10T05:00:00Z' })],
+        'hackathon_teams select': placed(lead),
         'works select': [row('draft'), row('submitted')],
       })
       answers({
         submit_work: refused('forbidden', '42501'),
-        hackathon_submissions: { data: [{ team_id: team, work_id: work }] },
+        hackathon_submissions: [{ data: [] }, handedIn()],
       })
       expect(await submit()).toEqual({ ok: true, data: undefined })
-      expect(called()).toEqual(['submit_work', 'hackathon_submissions'])
+      expect(called()).toEqual(['submit_work'])
       expect(track).not.toHaveBeenCalled()
     })
 
@@ -691,25 +767,33 @@ describe('submitFinalMaterials', () => {
   })
 
   it('knows that it is done when only the answer got lost', async () => {
-    const mine = { data: [{ team_id: team, work_id: work }] }
     stored()
     answers({
       submit_hackathon_materials: refused('fetch failed', ''),
       withdraw_work: refused('not_withdrawable'),
-      hackathon_submissions: mine,
+      hackathon_submissions: [{ data: [] }, handedIn()],
     })
     expect(await submit()).toMatchObject({ ok: true })
     expect(track).toHaveBeenCalledOnce()
 
     // The next tap: everything is there already, and it was counted.
-    stored({}, placed({ ...lead, submitted_at: '2026-12-10T04:59:00Z' }))
     db.rpc.mockClear()
     expect(await submit()).toMatchObject({ ok: true })
-    expect(called()).toEqual(['hackathon_submissions'])
+    expect(called()).toEqual([])
     expect(track).toHaveBeenCalledOnce()
 
-    answers({ hackathon_submissions: { data: [{ team_id: team, work_id: work2 }] } })
-    expect(keyOf(await submit())).toBe('errors.submission_closed')
+    // Another work, or one that is deleted by now: the team hands in once.
+    for (const other of [work2, null]) {
+      answers({ hackathon_submissions: handedIn(other) })
+      expect(keyOf(await submit())).toBe('errors.submission_closed')
+    }
+  })
+
+  it('locks nothing while it is not known whether the team has handed in', async () => {
+    stored()
+    answers({ hackathon_submissions: unknown })
+    expect(await submit()).toMatchObject({ ok: false })
+    expect(called()).toEqual([])
   })
 
   it('checks everything again before the work is locked', async () => {
@@ -724,7 +808,7 @@ describe('submitFinalMaterials', () => {
       stored(change)
       expect(errorOf(await submit(confirmed ?? true)), field).toMatchObject({ key, field })
     }
-    expect(db.rpc).not.toHaveBeenCalled()
+    expect(called()).toEqual([])
 
     for (const change of [{ author_display: 'name' }, { work_files: [], links: [{ url: 'https://example.kz' }] }]) {
       stored(change)
@@ -744,7 +828,7 @@ describe('submitFinalMaterials', () => {
       database({ 'hackathon_teams select': place, 'works select': { data: row } })
       expect(keyOf(await submit())).toBe(key)
     }
-    expect(db.rpc).not.toHaveBeenCalled()
+    expect(called()).toEqual([])
     // A second lead may hand in too.
     stored({}, placed({ teams: { name: 'x', owner_id: mate, team_members: [{ user_id: me, is_lead: true }] } }))
     expect(await submit()).toMatchObject({ ok: true })

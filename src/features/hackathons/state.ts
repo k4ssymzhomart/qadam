@@ -39,7 +39,7 @@ function registrationWindow({ registrationOpensAt: opens, registrationClosesAt: 
   return opens !== null && now.getTime() < time(opens) ? 'ahead' : 'open'
 }
 
-/** The pill for readers: outside its window the registration is not open, although the organiser has opened it. */
+/** The pill: outside its window the registration is not open, although the organiser has opened it. */
 export const shownStatus = (input: RegistrationWindow & { status: HackathonStatus }): HackathonStatus =>
   input.status === 'registration_open' && registrationWindow(input) !== 'open' ? 'announced' : input.status
 

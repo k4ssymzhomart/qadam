@@ -40,12 +40,17 @@ beforeEach(() => {
   db.queries.length = 0
 })
 
-/** The feed asks twice: for my teams (`me.user_id`), and for the recruiting ones of the school. */
-const feed = async (open: object[], mine: object[] = [], applied: string[] = []) => {
-  database({
-    teams: (q) => ({ data: 'me.user_id' in q.filters ? mine : open }),
-    team_applications: { data: applied.map((team_id) => ({ team_id })) },
-  })
+/** The teams of the school as the database gives them out: mine (`me`), those with my application (`asked`), or those that recruit */
+const school = (teams: ReturnType<typeof call>[], mine: object[], applied: string[]) => ({
+  teams: ({ filters }: Query) => ({
+    data:
+      'me.user_id' in filters
+        ? mine
+        : teams.filter((team) => ('asked.applicant_id' in filters ? applied.includes(team.id) : team.is_recruiting)),
+  }),
+})
+const feed = async (teams: ReturnType<typeof call>[], mine: object[] = [], applied: string[] = []) => {
+  database(school(teams, mine, applied))
   return getTeamsFeed(viewer)
 }
 
@@ -145,6 +150,32 @@ describe('getTeamsFeed', () => {
     expect(open.map((item) => item.id)).toEqual(['announced', 'registration_open'])
   })
 
+  // Five of them are the limit, and nothing but the lead or the student ends one: it has to be found to be withdrawn
+  it('begins with the teams that have my application, also those that take nobody any more', async () => {
+    const { open } = await feed(
+      [
+        call('open'),
+        call('call closed', { is_recruiting: false }),
+        call('hackathon has begun', { hackathon_teams: registered('in_progress') }),
+        call('closed, not mine to see', { is_recruiting: false }),
+        call('begun, not mine to see', { hackathon_teams: registered('in_progress') }),
+        call('waiting'),
+      ],
+      [],
+      ['call closed', 'hackathon has begun', 'waiting'],
+    )
+    expect(open.map((item) => [item.id, item.state, item.looking ?? true, item.roles.length])).toEqual([
+      ['call closed', 'applied', false, 0],
+      ['hackathon has begun', 'applied', false, 0],
+      ['waiting', 'applied', true, 1],
+      ['open', 'open', true, 1],
+    ])
+    expect(db.queries.find((q) => 'asked.applicant_id' in q.filters)!.filters).toEqual({
+      'asked.applicant_id': me,
+      'asked.status': 'pending',
+    })
+  })
+
   it('has nothing to offer without a school', async () => {
     database({ teams: { data: [] } })
     expect(await getTeamsFeed({ ...viewer, schoolId: null })).toEqual({ mine: [], open: [] })
@@ -162,17 +193,16 @@ describe('getTeamsFeed', () => {
 
 describe('getTeamCallsForMe', () => {
   it('puts the calls that need my skills first and offers only what I can answer', async () => {
+    const teams = [
+      call('speaker', { team_roles: [role('speaker')] }),
+      call('applied', { team_roles: [role('designer')] }),
+      call('applied and closed', { team_roles: [role('designer')], is_recruiting: false }),
+      call('full', { team_roles: [role('designer', 1, 1)] }),
+      call('designer', { team_roles: [role('designer')] }),
+      call('editor', { team_roles: [role('editor')] }),
+    ]
     database({
-      teams: {
-        data: [
-          call('speaker', { team_roles: [role('speaker')] }),
-          call('applied', { team_roles: [role('designer')] }),
-          call('full', { team_roles: [role('designer', 1, 1)] }),
-          call('designer', { team_roles: [role('designer')] }),
-          call('editor', { team_roles: [role('editor')] }),
-        ],
-      },
-      team_applications: { data: [{ team_id: 'applied' }] },
+      ...school(teams, [], ['applied', 'applied and closed']),
       profiles: { data: { skills: ['Figma'] } },
     })
     expect((await getTeamCallsForMe(viewer, 2)).map((item) => item.id)).toEqual(['designer', 'speaker'])

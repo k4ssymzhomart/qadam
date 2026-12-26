@@ -122,10 +122,14 @@ describe('the lists', () => {
     expect(await until({ registration_closes_at: null })).toBeNull()
   })
 
-  it('shows «Скоро» while the window of an open registration is still ahead, or over', async () => {
+  // The organisers too: they would send a class to register, or not notice that the date has to be moved
+  it.each([
+    ['students', () => getHackathonCards(student, 'ru', now)],
+    ['teachers', () => getTeacherHackathons(teacher, 'ru', now)],
+  ])('shows %s «Скоро» while the window of an open registration is still ahead, or over', async (_, list) => {
     const status = async (change: object) => {
       database({ hackathons: { data: [{ ...row, hackathon_teams: [], ...change }] } })
-      return (await getHackathonCards(student, 'ru', now))[0]!.status
+      return (await list())[0]!.status
     }
     expect(await status({})).toBe('registration_open')
     expect(await status({ registration_opens_at: '2026-12-16T05:00:00Z' })).toBe('announced')
@@ -144,7 +148,7 @@ describe('the lists', () => {
 
   it('gives teachers the hackathons of their own school', async () => {
     database({ hackathons: { data: [card('h', 'registration_open', '2026-12-20')] } })
-    expect(await getTeacherHackathons(teacher, 'ru')).toEqual([
+    expect(await getTeacherHackathons(teacher, 'ru', now)).toEqual([
       {
         id: 'h',
         href: '/hackathons/h',
@@ -162,11 +166,17 @@ describe('the lists', () => {
 })
 
 describe('getHackathonPage', () => {
+  const profile = (display_name: string, school_verified_at: string | null = '2026-09-01T07:00:00Z') => ({
+    display_name,
+    avatar_preset: null,
+    grade: 10,
+    school_verified_at,
+  })
   const mate = (user_id: string, joined: string, change: object = {}) => ({
     user_id,
     is_lead: false,
     joined_at: `2026-12-0${joined}T07:00:00Z`,
-    profiles: { display_name: user_id, avatar_preset: null, grade: 10 },
+    profiles: profile(user_id),
     ...change,
   })
   const team = (id: string, change: object = {}) => ({
@@ -177,9 +187,29 @@ describe('getHackathonPage', () => {
     team_members: [mate('anna', '3'), mate('me', '1', { is_lead: true })],
     ...change,
   })
+  const place = (id: string, teams = team(id)) => ({
+    team_id: id,
+    rank: null,
+    registered_at: '2026-12-11T07:00:00Z',
+    teams,
+  })
+  const sent = (team_id: string, submitted_at: string, work_id: string | null = 'w') => ({
+    team_id,
+    work_id,
+    submitted_at,
+  })
+  /** `handedIn`: what `hackathon_submissions` tells this reader */
   const page = async (
     viewer: Viewer,
-    { hackathon = {}, teams = [] as object[], places = [] as object[], certificates = 0 } = {},
+    {
+      hackathon = {},
+      teams = [] as object[],
+      places = [] as object[],
+      certificates = 0,
+      handedIn = { data: [] } as Answer,
+      showcase = [] as object[],
+      work = null as object | null,
+    } = {},
     at = now,
   ) => {
     database({
@@ -188,10 +218,15 @@ describe('getHackathonPage', () => {
       teams: { data: teams },
       certificates: { count: certificates },
     })
+    const answers: Record<string, Answer> = {
+      hackathon_submissions: handedIn,
+      showcase_hackathons: { data: showcase },
+      get_work: { data: work },
+    }
+    db.rpc.mockImplementation((name) => answers[name])
     return (await getHackathonPage(viewer, 'h', 'ru', at))!
   }
-  const mine = (submitted_at: string | null = null) =>
-    team('a', { hackathon_teams: { hackathon_id: 'h', submitted_at } })
+  const mine = () => team('a', { hackathon_teams: { hackathon_id: 'h' } })
 
   it('offers registration to a lead whose team fits', async () => {
     const seen = await page(student, {
@@ -199,7 +234,7 @@ describe('getHackathonPage', () => {
         team('big', { team_members: ['1', '2', '3', '4', '5'].map((id) => mate(id, id)) }),
         team('a'),
         team('led by another', { owner_id: 'x', team_members: [mate('me', '2'), mate('x', '1', { is_lead: true })] }),
-        team('elsewhere', { hackathon_teams: { hackathon_id: 'other', submitted_at: null } }),
+        team('elsewhere', { hackathon_teams: { hackathon_id: 'other' } }),
       ],
       places: [{ team_id: 'x', rank: null, teams: { name: 'X' } }],
     })
@@ -211,15 +246,42 @@ describe('getHackathonPage', () => {
     ])
   })
 
-  it('counts a member who has no name any more', async () => {
-    const teams = [team('a', { team_members: [mate('me', '1'), mate('gone', '2', { profiles: null })] })]
+  it('counts only whom the school confirms, as the database does at the registration', async () => {
+    const gone = mate('gone', '2', { profiles: null }) // mates cannot read an account that the school has removed
+    const of = (...team_members: object[]) => page(student, { teams: [team('a', { team_members })] })
+    const two = await of(mate('me', '1'), gone)
+    expect(two).toMatchObject({ state: 'sizeHint', ledTeams: [{ size: 1, fits: false }] })
+    const five = await of(...['1', '3', '4', '5'].map((day) => mate(day, day)), gone) // the maximum is 4
+    expect(five).toMatchObject({ state: 'register', ledTeams: [{ size: 4, fits: true }] })
+
+    // Still in the team until its lead takes them out: shown, without a name
     const members = [
       { name: 'me', avatar: null },
       { name: null, avatar: null },
     ]
-    expect((await page(student, { teams })).ledTeams).toMatchObject([{ members, size: 2, fits: true }])
-    const registered = [team('a', { ...teams[0], hackathon_teams: { hackathon_id: 'h', submitted_at: null } })]
-    expect((await page(student, { teams: registered })).myTeam!.members).toEqual(members)
+    expect(two.ledTeams[0]!.members).toEqual(members)
+    const registered = team('a', {
+      team_members: [mate('me', '1'), gone],
+      hackathon_teams: { hackathon_id: 'h' },
+    })
+    expect((await page(student, { teams: [registered] })).myTeam!.members).toEqual(members)
+  })
+
+  it('counts for the organisers only whom the school confirms, and names nobody else', async () => {
+    // They could still read the profile
+    const removed = mate('anna', '3', { profiles: profile('anna', null) })
+    const places = [place('a'), place('b', team('b', { team_members: [mate('me', '1'), removed] }))]
+    for (const viewer of [teacher, admin]) {
+      const { teams } = (await page(viewer, { places })).organiser!
+      expect(teams.map(({ size, belowMin }) => [size, belowMin])).toEqual([
+        [2, false],
+        [1, true],
+      ])
+      expect(teams[1]!.members).toEqual([
+        { name: 'me', grade: '10 класс' },
+        { name: null, grade: null },
+      ])
+    }
   })
 
   it('follows the team from the registration to the certificate', async () => {
@@ -241,9 +303,15 @@ describe('getHackathonPage', () => {
     expect(
       await page(student, { hackathon: { ...running, submission_deadline: null }, teams: [mine()] }, during),
     ).toMatchObject({ submitUntil: '21 дек., 18:00', timeLeft: { days: 1, hours: 5, minutes: 0 } })
-    expect(await page(student, { hackathon: running, teams: [mine('2026-12-20T12:42:00Z')] }, during)).toMatchObject({
+    const handedIn = { data: [sent('a', '2026-12-20T12:42:00Z')] }
+    expect(await page(student, { hackathon: running, teams: [mine()], handedIn }, during)).toMatchObject({
       state: 'submitted',
       myTeam: { submittedAt: '20 дек., 17:42' },
+    })
+    // The author has deleted the account and the work with it: the team has handed in all the same.
+    const gone = { data: [sent('a', '2026-12-20T12:42:00Z', null)] }
+    expect(await page(student, { hackathon: running, teams: [mine()], handedIn: gone }, during)).toMatchObject({
+      state: 'submitted',
     })
 
     const over = { status: 'finished' }
@@ -262,6 +330,17 @@ describe('getHackathonPage', () => {
     expect(await page(student, { hackathon: over, places })).toMatchObject({ state: 'results' })
     // Ranks stay secret until the hackathon is finished.
     expect((await page(student, { hackathon: { status: 'judging' }, places })).results).toEqual([])
+  })
+
+  it('does not take «not known» for «nothing handed in»', async () => {
+    const handedIn = { error: { code: '57014', message: 'canceling statement due to statement timeout' } }
+    await expect(page(student, { teams: [mine()], handedIn })).rejects.toThrow('hackathons.submissions: 57014')
+  })
+
+  it('shows the announcement to the owner of a registered team whom the school has removed', async () => {
+    // The team is still theirs to see, but what it has handed in is not told to them any more.
+    const seen = await page(who({}), { hackathon: { status: 'in_progress' }, teams: [mine()] })
+    expect(seen).toMatchObject({ state: 'readOnly', myTeam: null, ownSchool: true })
   })
 
   it('says from when to register while that is ahead, whatever the status is', async () => {
@@ -286,25 +365,36 @@ describe('getHackathonPage', () => {
     })
   })
 
+  it('shows the organisers the same pill as everybody; their next step goes by what they have opened', async () => {
+    const over = { registration_closes_at: '2026-12-14T05:00:00Z' }
+    for (const viewer of [teacher, admin]) {
+      const seen = await page(viewer, { hackathon: over })
+      expect(seen).toMatchObject({ status: 'registration_open', shownStatus: 'announced' })
+      expect(seen.organiser!.next).toBe('in_progress')
+      expect((await page(viewer)).shownStatus).toBe('registration_open')
+    }
+  })
+
   it('knows whether it is the school of the reader, also of one who waits for the confirmation', async () => {
     const own = async (viewer: Viewer) => (await page(viewer)).ownSchool
-    db.rpc.mockReturnValue({ data: [] })
     expect(await own(who({}))).toBe(true)
     expect(await own(visitor)).toBe(false)
     expect(await own(admin)).toBe(false)
   })
 
   it('shows others the announcement only', async () => {
-    db.rpc.mockReturnValue({ data: [{ id: 'h', teams_count: 7 }] })
     const led = [team('a')]
-    expect(await page(visitor, { teams: led })).toMatchObject({
+    expect(await page(visitor, { teams: led, showcase: [{ id: 'h', teams_count: 7 }] })).toMatchObject({
       state: 'readOnly',
       ledTeams: [],
       myTeam: null,
       organiser: null,
       teams: 7,
     })
-    expect(db.rpc.mock.calls).toEqual([['showcase_hackathons', { p_limit: 50 }]])
+    expect(db.rpc.mock.calls).toEqual([
+      ['hackathon_submissions', { p_hackathon_id: 'h' }],
+      ['showcase_hackathons', { p_limit: 50 }],
+    ])
     expect(await page(who({ isStaff: true, schoolId: 'another' }))).toMatchObject({ organiser: null })
     expect(await page(who({}))).toMatchObject({ state: 'readOnly', organiser: null })
   })
@@ -345,31 +435,20 @@ describe('getHackathonPage', () => {
       size_bytes: 2_500_000,
       storage_path: `w/${id}`,
     })
-    const place = (id: string, change: object = {}) => ({
-      team_id: id,
-      rank: null,
-      registered_at: '2026-12-11T07:00:00Z',
-      submitted_at: null,
-      teams: team(id),
-      ...change,
-    })
     const places = [
-      place('a', { submitted_at: '2026-12-20T12:42:00Z' }),
-      place('b', { teams: team('b', { team_members: [mate('me', '1', { profiles: null })] }) }),
+      place('a'),
+      place('b', team('b', { team_members: [mate('me', '1', { profiles: null })] })),
+      place('c'),
     ]
-    db.rpc.mockImplementation((name) =>
-      name === 'hackathon_submissions'
-        ? { data: [{ team_id: 'a', work_id: 'w' }] }
-        : {
-            data: {
-              body: 'Описание',
-              links: [{ url: 'https://github.com/x/y', label: 'evil' }, { url: 'http://plain.kz' }],
-              files: [file('f1', 1, 'application/pdf', 'Отчёт Тестов.pdf'), file('f2', 2, 'image/png', null)],
-            },
-          },
-    )
+    const handedIn = { data: [sent('c', '2026-12-20T13:00:00Z', null), sent('a', '2026-12-20T12:42:00Z')] }
+    const work = {
+      body: 'Описание',
+      links: [{ url: 'https://github.com/x/y', label: 'evil' }, { url: 'http://plain.kz' }],
+      files: [file('f1', 1, 'application/pdf', 'Отчёт Тестов.pdf'), file('f2', 2, 'image/png', null)],
+    }
     for (const viewer of [teacher, admin]) {
-      const { organiser, state } = await page(viewer, { places })
+      db.rpc.mockClear()
+      const { organiser, state } = await page(viewer, { places, handedIn, work })
       expect(state).toBe('readOnly')
       expect(organiser!.next).toBe('in_progress')
       expect(organiser!.teams).toMatchObject([
@@ -384,6 +463,13 @@ describe('getHackathonPage', () => {
           belowMin: false,
         },
         { id: 'b', members: [{ name: null, grade: null }], submittedAt: null, belowMin: true, submission: null },
+        // Handed in, and the work was deleted with the account of its author
+        { id: 'c', submittedAt: '20 дек., 18:00', submission: null },
+      ])
+      // What was handed in is asked once, and nothing about a work that is gone
+      expect(db.rpc.mock.calls).toEqual([
+        ['hackathon_submissions', { p_hackathon_id: 'h' }],
+        ['get_work', { p_work_id: 'w' }],
       ])
       expect(organiser!.teams[0]!.submission).toEqual({
         workId: 'w',
@@ -412,6 +498,7 @@ describe('getHackathonPage', () => {
       teams: { data: [] },
       certificates: { count: 0 },
     })
+    db.rpc.mockReturnValue({ data: [] })
     expect(await getHackathonPage(student, 'h', 'ru', now)).toBeNull()
   })
 })

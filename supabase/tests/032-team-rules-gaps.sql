@@ -1,6 +1,6 @@
 -- Δ4 · P4 · gap fills G4–G7 (PROGRESS.md › P4 › Decisions): what the screens hide is also refused by the database.
 begin;
-select plan(26);
+select plan(29);
 
 -- Setup as postgres (ids from supabase/seed.sql). Smart Astana …0001: timur (lead), aru («разработчик»), s1; registered.
 -- Eco Coders …0002: dana (lead).
@@ -29,22 +29,32 @@ select results_eq($$ select filled_count::int, is_open from public.team_roles wh
 select tests.authenticate_as_service_role();
 insert into public.team_members (team_id, user_id) values ('30000000-0000-4000-a000-000000000001', '10000000-0000-4000-a000-000000000015');
 
--- G6 · which work a team handed in
+-- G6 · which work a team handed in, and when
 update public.hackathon_teams set submission_work_id = '50000000-0000-4000-a000-0000000000a1', submitted_at = now()
 where team_id = '30000000-0000-4000-a000-000000000001';
 select tests.authenticate_as('s4');
-select results_eq($$ select team_id from public.hackathon_teams where submitted_at is not null $$,
-                  array['30000000-0000-4000-a000-000000000001'::uuid], 'schoolmates see which teams take part and that they handed in');
+select results_eq($$ select team_id from public.hackathon_teams $$,
+                  array['30000000-0000-4000-a000-000000000001'::uuid], 'schoolmates see which teams take part');
 select throws_ok($$ select submission_work_id from public.hackathon_teams $$, '42501', null, 'schoolmates cannot read which work it is');
+select throws_ok($$ select submitted_at from public.hackathon_teams $$, '42501', null, 'nor when it was handed in: the time leads to the work');
+select throws_ok($$ select updated_at from public.hackathon_teams $$, '42501', null, 'the time of the last change says the same');
 select throws_ok($$ select registered_by from public.hackathon_teams $$, '42501', null, 'nor who pressed the button');
 select is_empty($$ select * from public.hackathon_submissions('40000000-0000-4000-a000-000000000001') $$,
                 'the function tells a schoolmate nothing');
 select tests.authenticate_as('aru');
-select results_eq($$ select work_id from public.hackathon_submissions('40000000-0000-4000-a000-000000000001') $$,
-                  array['50000000-0000-4000-a000-0000000000a1'::uuid], 'a member of the team finds the final materials');
+select results_eq($$ select work_id, submitted_at from public.hackathon_submissions('40000000-0000-4000-a000-000000000001') $$,
+                  $$ values ('50000000-0000-4000-a000-0000000000a1'::uuid, now()) $$, 'a member of the team finds the final materials');
 select tests.authenticate_as('teacher');
-select results_eq($$ select work_id from public.hackathon_submissions('40000000-0000-4000-a000-000000000001') $$,
-                  array['50000000-0000-4000-a000-0000000000a1'::uuid], 'so does the organising school');
+select results_eq($$ select work_id, submitted_at from public.hackathon_submissions('40000000-0000-4000-a000-000000000001') $$,
+                  $$ values ('50000000-0000-4000-a000-0000000000a1'::uuid, now()) $$, 'so does the organising school');
+select tests.authenticate_as_service_role();
+update public.hackathon_teams set submission_work_id = null where team_id = '30000000-0000-4000-a000-000000000001';
+select tests.authenticate_as('teacher');
+select results_eq($$ select team_id, work_id from public.hackathon_submissions('40000000-0000-4000-a000-000000000001') $$,
+                  $$ values ('30000000-0000-4000-a000-000000000001'::uuid, null::uuid) $$, 'when the work is gone the hand-in still counts');
+select tests.authenticate_as_service_role();
+update public.hackathon_teams set submission_work_id = '50000000-0000-4000-a000-0000000000a1'
+where team_id = '30000000-0000-4000-a000-000000000001';
 select tests.clear_authentication();
 select throws_ok($$ select * from public.hackathon_submissions('40000000-0000-4000-a000-000000000001') $$, '42501', null,
                  'guests cannot call it');

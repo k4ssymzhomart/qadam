@@ -38,7 +38,7 @@ type TeamRowProps = { team: OrganiserTeam; minTeamSize: number; withMaterials: b
 function TeamRow({ team, minTeamSize, withMaterials }: TeamRowProps) {
   const t = useTranslations('hackathons.organiser')
   const tTeams = useTranslations('teams')
-  const { name, members, registeredAt, submittedAt, belowMin, submission } = team
+  const { name, members, size, registeredAt, submittedAt, belowMin, submission } = team
   return (
     <li
       className="flex flex-col gap-3 py-5 first:pt-1 last:pb-0"
@@ -56,10 +56,15 @@ function TeamRow({ team, minTeamSize, withMaterials }: TeamRowProps) {
         ) : (
           withMaterials && <p className="text-small text-muted">{t('notSubmitted')}</p>
         )}
+        {submittedAt && !submission && (
+          <p className="text-small" data-testid="organiser-work-gone">
+            {t('workGone')}
+          </p>
+        )}
       </div>
       {belowMin && (
         <Tag
-          label={t('belowMin', { n: members.length, min: minTeamSize })}
+          label={t('belowMin', { n: size, min: minTeamSize })}
           glyph="alert"
           className="self-start"
           data-testid="organiser-below-min"

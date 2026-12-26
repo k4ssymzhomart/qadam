@@ -164,6 +164,27 @@ describe('/hackathons/[id]', () => {
     expect(maybe('organiser-edit')).toBeNull()
   })
 
+  it('names a team that is too small before «Начать», with the number of those whom the school confirms', async () => {
+    viewer = teacher
+    const small = {
+      id: 'eco',
+      name: 'Eco Coders',
+      members: [
+        { name: 'Аружан С.', grade: '10 класс' },
+        { name: null, grade: null },
+      ],
+      size: 1,
+      registeredAt: '11 дек., 12:00',
+      submittedAt: null,
+      belowMin: true,
+      submission: null,
+    }
+    const enough = { ...small, id: 'air', name: 'Air', size: 2, belowMin: false }
+    await open({ organiser: { teams: [enough, small], next: 'in_progress' } })
+    fireEvent.click(maybe('organiser-next-status')!)
+    expect(words('status-small-teams')).toBe('Команды меньше минимума:Eco CodersМеньше минимума: 1 из 2')
+  })
+
   it('shows «Скоро» while the registration waits for its window, and says that a place is gone', async () => {
     const { unmount } = await open({ state: 'soon', shownStatus: 'announced', registrationFrom: '16 дек., 10:00' })
     expect(words('hackathon-status')).toBe(t.status.announced)
@@ -231,6 +252,10 @@ describe('/teacher/hackathons', () => {
     expect(textOf(row)).toContain(t.status.in_progress)
     expect(textOf(row)).toContain('Команд: 3')
     expect(row.querySelector('a')!.getAttribute('href')).toBe('/hackathons/h-1')
+    // `EventsSegments` dims the panel behind its row until the other half is here
+    expect(screen.getAllByRole('tablist')[0]!.parentElement!.nextElementSibling).toBe(
+      screen.getAllByRole('tabpanel')[0],
+    )
   })
 
   it('names the page by what it shows, never by the hackathon', async () => {

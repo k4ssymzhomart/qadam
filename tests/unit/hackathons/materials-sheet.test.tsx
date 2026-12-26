@@ -73,8 +73,9 @@ const WORK = '50000000-0000-4000-a000-000000000001'
 const GITHUB: WorkLink = { url: 'https://github.com/eco/air', label: 'github.com', kind: 'repo' }
 const TEXT =
   'Мы собрали датчик пыли из доступных деталей и карту, на которой видно, где в городе дышать труднее. '.repeat(2)
-const formOf = (values: Partial<WorkForm['values']> = {}, saved = 0): WorkForm =>
+const formOf = (values: Partial<WorkForm['values']> = {}, saved = 0, over: Partial<WorkForm> = {}): WorkForm =>
   ({
+    viewerId: 'me',
     values: {
       id: WORK,
       type: 'project',
@@ -93,6 +94,8 @@ const formOf = (values: Partial<WorkForm['values']> = {}, saved = 0): WorkForm =
     hasCover: false,
     usedBytes: 0,
     hackathon: { id: 'h-1', title: 'Smart City Hack' },
+    young: false,
+    ...over,
   }) as unknown as WorkForm
 type Change = { form?: WorkForm; isLead?: boolean; submittedAt?: string | null; taken?: boolean }
 
@@ -184,6 +187,27 @@ describe('sending', () => {
     expect(asks()).toBe(true)
   })
 
+  it('asks for it under a name, too, when outsiders are not to read it (grades 5–8)', async () => {
+    const form = (visibility: 'school' | 'public') =>
+      formOf({ description: TEXT, authorDisplay: 'name', visibility }, 1, { young: true })
+    const { unmount } = show({ form: form('school') })
+    expect(has('builder-no-surname')).toBe(false)
+    unmount()
+    show({ form: form('public') })
+    await press('materials-submit')
+    expect(screen.queryByText(b.noSurnameRequired)).not.toBeNull()
+    await press('builder-no-surname')
+    await press('materials-submit')
+    expect(asks()).toBe(true)
+  })
+
+  it('asks a lead who is not the author about the surname of the author', async () => {
+    show({ form: formOf({ description: TEXT }, 1, { signature: null }) })
+    expect(screen.getByLabelText(ru.projects.noSurnameAuthor)).toBe(screen.getByTestId('builder-no-surname'))
+    await press('materials-submit')
+    expect(screen.queryByText(b.noSurnameAuthorRequired)).not.toBeNull()
+  })
+
   it('saves first, then sends, once the lead has confirmed', async () => {
     show()
     write(TEXT)
@@ -273,6 +297,20 @@ describe('two people of the team at once', () => {
     expect(submitFinalMaterials.mock.lastCall![0]).toMatchObject({ workId: WORK, version: 'v2' })
   })
 
+  it('the only file may be one that a teammate has just added: the server looks', async () => {
+    submitFinalMaterials.mockResolvedValueOnce(no('errors.file_or_link_required', 'files') as never)
+    show({ form: formOf({ description: TEXT }, 0, { withOthers: true }) })
+    await press('materials-submit')
+    expect([asks(), screen.queryByText(ru.errors.file_or_link_required)]).toEqual([true, null])
+    await confirm()
+    await waitFor(() => expect(asks()).toBe(false))
+    expect(textOf(by('files'))).toBe(ru.errors.file_or_link_required) // there is none after all
+    await press('materials-submit')
+    await confirm()
+    await waitFor(() => expect(has('materials-sheet')).toBe(false))
+    expect(submitFinalMaterials).toHaveBeenCalledTimes(2)
+  })
+
   it('a change that the lead has not seen is not handed in', async () => {
     submitFinalMaterials.mockResolvedValueOnce(no('projects.builder.draftChanged') as never)
     newer(READY.form!, { description: theirs })
@@ -287,7 +325,7 @@ describe('two people of the team at once', () => {
 
   it('a title that waits in the editor holds nothing up: it is not on this page', async () => {
     const mine = { base: { title: 'Материалы · Eco' }, typed: { title: 'Датчик пыли' }, sent: [], lost: [], v: 1 }
-    localStorage.setItem(`qadam:work:${WORK}`, JSON.stringify(mine))
+    localStorage.setItem(`qadam:work:me:${WORK}`, JSON.stringify(mine))
     show({ form: formOf({ description: TEXT, links: [GITHUB], title: 'Воздух' }) })
     await press('materials-submit')
     await confirm()
@@ -296,8 +334,8 @@ describe('two people of the team at once', () => {
 })
 
 describe('a refusal', () => {
-  const send = async () => {
-    show(READY)
+  const send = async (change: Change = READY) => {
+    show(change)
     await press('materials-submit')
     await confirm()
   }
@@ -314,14 +352,26 @@ describe('a refusal', () => {
     expect(has('materials-sheet')).toBe(true)
   })
 
-  it('stands at its field when it has one, also at a box that was not there yet', async () => {
-    // A teammate has added a file that this page does not know of
+  it.each([
+    ['a teammate has just added a file', READY],
+    [
+      'the author has just signed with a name that outsiders are not to read',
+      { form: formOf({ description: TEXT, authorDisplay: 'name', visibility: 'public' }, 1) },
+    ],
+  ])('stands at its field, also at a box that was not there yet: %s', async (_, change) => {
     submitFinalMaterials.mockResolvedValue(no('projects.builder.noSurnameRequired', 'noSurname') as never)
-    await send()
+    await send(change)
     await waitFor(() => expect(has('builder-no-surname')).toBe(true))
     expect(screen.queryByText(b.noSurnameRequired)).not.toBeNull()
     expect(said()).toEqual([])
     await waitFor(() => expect(document.activeElement).toBe(by('builder-no-surname')))
+
+    // From now on the sheet asks by itself
+    await press('materials-submit')
+    expect(asks()).toBe(false)
+    await press('builder-no-surname')
+    await press('materials-submit')
+    expect(asks()).toBe(true)
   })
 })
 

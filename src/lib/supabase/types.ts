@@ -1182,7 +1182,7 @@ isOneToOne: false
                            },
 "hackathon_submissions":
 { Args: { "p_hackathon_id": string }; Returns: {
-              "team_id": string,"work_id": string
+              "submitted_at": string,"team_id": string,"work_id": string
             }[]
                            },
 "initiative_link":

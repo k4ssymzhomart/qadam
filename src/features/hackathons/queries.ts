@@ -11,7 +11,15 @@ import { formatDateRange, formatFileSize, formatShortDateTime, toAlmatyLocal } f
 import { formatGrade } from '@/lib/grade'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/supabase/types'
-import { deadlineLeft, hackathonStages, hackathonViewState, nextOrganiserStatus, shownStatus, teamFits } from './state'
+import {
+  closesAt,
+  deadlineLeft,
+  hackathonStages,
+  hackathonViewState,
+  nextOrganiserStatus,
+  shownStatus,
+  teamFits,
+} from './state'
 import type {
   HackathonCardItem,
   HackathonFormValues,
@@ -67,7 +75,7 @@ const registrationTime = (status: HackathonStatus, at: string | null, locale: Lo
   const open = status === 'announced' || status === 'registration_open'
   return open && at && Date.parse(at) > now.getTime() ? formatShortDateTime(at, locale) : null
 }
-/** What the pill says to a reader */
+/** What the pill says, to the organisers too */
 const pillOf = (
   row: { status: HackathonStatus; registration_opens_at: string | null; registration_closes_at: string | null },
   now: Date,
@@ -111,12 +119,16 @@ export async function getHackathonCards(
 }
 
 /** `/teacher/hackathons`: those of my school. Only verified staff: others would read a wrong number of teams. */
-export async function getTeacherHackathons(viewer: Viewer, locale: Locale): Promise<TeacherHackathon[]> {
+export async function getTeacherHackathons(
+  viewer: Viewer,
+  locale: Locale,
+  now: Date = new Date(),
+): Promise<TeacherHackathon[]> {
   if (!viewer.isStaff || !viewer.schoolId) return []
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('hackathons')
-    .select('id, title, status, starts_at, ends_at, hackathon_teams(id)')
+    .select('id, title, status, starts_at, ends_at, registration_opens_at, registration_closes_at, hackathon_teams(id)')
     .eq('school_id', viewer.schoolId)
     .order('starts_at', { ascending: false })
     .limit(LIST)
@@ -125,7 +137,7 @@ export async function getTeacherHackathons(viewer: Viewer, locale: Locale): Prom
     id: row.id,
     href: `/hackathons/${row.id}`,
     title: row.title,
-    status: row.status,
+    status: pillOf(row, now),
     dates: formatDateRange(row.starts_at, row.ends_at, locale),
     teams: row.hackathon_teams.length,
   }))
@@ -151,37 +163,53 @@ const teamPerson = ({ profiles: person }: { profiles: Profile }): TeamPerson => 
   avatar: person?.avatar_preset && isArtName(person.avatar_preset) ? person.avatar_preset : null,
 })
 
+/**
+ * Whom the school does not confirm any more stays in the team until its lead takes them out, but counts no longer: the
+ * registration goes by `private.confirmed_team_members`. Their mates cannot read the profile, and for the staff, who
+ * could, it is left out here.
+ */
+const confirmed = <T extends { school_verified_at: string | null }>(person: T | null) =>
+  person?.school_verified_at ? person : null
+const sizeOf = (team: { team_members: { profiles: { school_verified_at: string | null } | null }[] }) =>
+  team.team_members.filter(({ profiles }) => confirmed(profiles)).length
+
+/**
+ * What a team has handed in, and when. `hackathon_submissions` tells it to the members of the team, the staff of the
+ * school and the admin; the table tells nobody (N5). `work_id` is null once the work is deleted: no type says so.
+ */
+type HandedIn = { team_id: string; work_id: string | null; submitted_at: string }
 type SubmittedWork = { body: string | null; links: unknown; files: StoredFile[] }
 
 /** Registered teams with their people and final materials, for the organisers only. */
 async function organiserTeams(
   supabase: Client,
   hackathon: { id: string; min_team_size: number },
+  handedIn: readonly HandedIn[],
   locale: Locale,
 ): Promise<OrganiserTeam[]> {
-  const [{ data: rows, error }, { data: sent, error: noWorks }] = await Promise.all([
+  const [{ data: rows, error }, works] = await Promise.all([
     supabase
       .from('hackathon_teams')
       .select(
-        `team_id, registered_at, submitted_at,
-        teams(name, owner_id, team_members(user_id, is_lead, joined_at, profiles(display_name, grade)))`,
+        `team_id, registered_at,
+        teams(name, owner_id,
+          team_members(user_id, is_lead, joined_at, profiles(display_name, grade, school_verified_at)))`,
       )
       .eq('hackathon_id', hackathon.id)
       .order('registered_at')
       .limit(LIST),
-    supabase.rpc('hackathon_submissions', { p_hackathon_id: hackathon.id }),
+    // `get_work` gives staff the original file names, and it alone decides who gets them (N5).
+    Promise.all(
+      handedIn
+        .flatMap(({ team_id, work_id }) => (work_id ? [{ team_id, work_id }] : []))
+        .map(async ({ team_id, work_id }) => {
+          const { data, error: unread } = await supabase.rpc('get_work', { p_work_id: work_id })
+          check('hackathons.work', unread)
+          return { team_id, work_id, work: data as SubmittedWork | null }
+        }),
+    ),
   ])
   check('hackathons.organiser', error)
-  check('hackathons.submissions', noWorks)
-
-  // `get_work` gives staff the original file names, and it alone decides who gets them (N5).
-  const works = await Promise.all(
-    sent!.map(async ({ team_id, work_id }) => {
-      const { data, error: unread } = await supabase.rpc('get_work', { p_work_id: work_id })
-      check('hackathons.work', unread)
-      return { team_id, work_id, work: data as SubmittedWork | null }
-    }),
-  )
   const isImage = (file: StoredFile) => fileKind(file.mime_type) === 'image'
   const pictures = works.flatMap(({ work }) => work?.files.filter(isImage).map((file) => file.storage_path) ?? [])
   const thumbs = await signPaths(supabase, pictures)
@@ -209,6 +237,7 @@ async function organiserTeams(
         : [],
     ),
   )
+  const sentAt = new Map(handedIn.map((one) => [one.team_id, formatShortDateTime(one.submitted_at, locale)]))
 
   return rows!.flatMap(({ teams: team, ...row }) =>
     team
@@ -216,13 +245,17 @@ async function organiserTeams(
           {
             id: row.team_id,
             name: team.name,
-            members: inOrder(team).map(({ profiles: person }) => ({
-              name: person?.display_name ?? null,
-              grade: person?.grade ? formatGrade(person.grade, locale) : null,
-            })),
+            members: inOrder(team).map(({ profiles }) => {
+              const person = confirmed(profiles)
+              return {
+                name: person?.display_name ?? null,
+                grade: person?.grade ? formatGrade(person.grade, locale) : null,
+              }
+            }),
+            size: sizeOf(team),
             registeredAt: formatShortDateTime(row.registered_at, locale),
-            submittedAt: row.submitted_at && formatShortDateTime(row.submitted_at, locale),
-            belowMin: team.team_members.length < hackathon.min_team_size,
+            submittedAt: sentAt.get(row.team_id) ?? null,
+            belowMin: sizeOf(team) < hackathon.min_team_size,
             submission: submissions.get(row.team_id) ?? null,
           },
         ]
@@ -237,7 +270,7 @@ export async function getHackathonPage(
   now: Date = new Date(),
 ): Promise<HackathonPage | null> {
   const supabase = await createClient()
-  const [{ data: row, error }, { data: places, error: noPlaces }, { data: mine, error: noTeams }, certificate] =
+  const [{ data: row, error }, { data: places, error: noPlaces }, { data: mine, error: noTeams }, sent, certificate] =
     await Promise.all([
       supabase
         .from('hackathons')
@@ -252,12 +285,13 @@ export async function getHackathonPage(
       supabase
         .from('teams')
         .select(
-          `id, name, owner_id, hackathon_teams(hackathon_id, submitted_at), me:team_members!inner(user_id),
-          team_members(user_id, is_lead, joined_at, profiles(display_name, avatar_preset))`,
+          `id, name, owner_id, hackathon_teams(hackathon_id), me:team_members!inner(user_id),
+          team_members(user_id, is_lead, joined_at, profiles(display_name, avatar_preset, school_verified_at))`,
         )
         .eq('me.user_id', viewer.id)
         .order('created_at', { ascending: false })
         .limit(LIST),
+      supabase.rpc('hackathon_submissions', { p_hackathon_id: id }),
       supabase
         .from('certificates')
         .select('id', { count: 'exact', head: true })
@@ -268,18 +302,23 @@ export async function getHackathonPage(
   check('hackathons.page', error)
   check('hackathons.places', noPlaces)
   check('hackathons.teams', noTeams)
+  check('hackathons.submissions', sent.error)
   check('hackathons.certificate', certificate.error)
   if (!row) return null
 
   const eligible = viewer.isStudentMember && viewer.schoolId === row.school_id
   const teams = seesTeams(viewer, row.school_id) ? places!.length : await publicCount(supabase, id)
 
-  const registered = mine!.find((team) => team.hackathon_teams?.hackathon_id === id)
-  const led = eligible ? mine!.filter((team) => !team.hackathon_teams && leadsIt(team, viewer.id)) : []
+  const handedIn: HandedIn[] = sent.data!
+  // Nobody who is not eligible: an owner whom the school has removed still reads the team, but not what it has handed in.
+  const registered = eligible ? mine!.find((team) => team.hackathon_teams?.hackathon_id === id) : undefined
+  const led = eligible
+    ? mine!
+        .filter((team) => !team.hackathon_teams && leadsIt(team, viewer.id))
+        .map((team) => ({ ...team, size: sizeOf(team) }))
+    : []
   const isLead = registered ? leadsIt(registered, viewer.id) : false
-  const submittedAt = registered?.hackathon_teams?.submitted_at ?? null
-  // As `hackathonViewState` counts: without a deadline, materials are taken until the end.
-  const closesAt = row.submission_deadline ?? row.ends_at
+  const submittedAt = handedIn.find(({ team_id }) => team_id === registered?.id)?.submitted_at ?? null
 
   const state = hackathonViewState({
     status: row.status,
@@ -289,7 +328,7 @@ export async function getHackathonPage(
     endsAt: row.ends_at,
     eligible,
     registered: registered ? { isLead, submittedAt } : null,
-    led: led.map((team) => ({ size: team.team_members.length })),
+    led,
     minTeamSize: row.min_team_size,
     maxTeamSize: row.max_team_size,
     maxTeams: row.max_teams,
@@ -308,7 +347,7 @@ export async function getHackathonPage(
     summary: row.summary,
     description: row.description,
     status: row.status,
-    shownStatus: organises ? row.status : pillOf(row, now),
+    shownStatus: pillOf(row, now),
     dates: formatDateRange(row.starts_at, row.ends_at, locale),
     teamSize: { min: row.min_team_size, max: row.max_team_size },
     maxTeams: row.max_teams,
@@ -327,8 +366,8 @@ export async function getHackathonPage(
     ownSchool: viewer.schoolId === row.school_id,
     registrationFrom: registrationTime(row.status, row.registration_opens_at, locale, now),
     registrationUntil: registrationTime(row.status, row.registration_closes_at, locale, now),
-    submitUntil: formatShortDateTime(closesAt, locale),
-    timeLeft: row.status === 'in_progress' ? deadlineLeft(closesAt, now) : null,
+    submitUntil: formatShortDateTime(closesAt(row), locale),
+    timeLeft: row.status === 'in_progress' ? deadlineLeft(closesAt(row), now) : null,
     myTeam: registered
       ? {
           id: registered.id,
@@ -342,8 +381,8 @@ export async function getHackathonPage(
       id: team.id,
       name: team.name,
       members: inOrder(team).map(teamPerson),
-      size: team.team_members.length,
-      fits: teamFits(team.team_members.length, row.min_team_size, row.max_team_size),
+      size: team.size,
+      fits: teamFits(team.size, row.min_team_size, row.max_team_size),
     })),
     results:
       row.status === 'finished'
@@ -352,7 +391,7 @@ export async function getHackathonPage(
             .toSorted((a, b) => a.rank - b.rank)
         : [],
     organiser: organises
-      ? { teams: await organiserTeams(supabase, row, locale), next: nextOrganiserStatus(row.status) }
+      ? { teams: await organiserTeams(supabase, row, handedIn, locale), next: nextOrganiserStatus(row.status) }
       : null,
   }
 }

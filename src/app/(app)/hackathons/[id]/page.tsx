@@ -141,7 +141,7 @@ export default async function HackathonScreen({ params }: PageProps<'/hackathons
                 next={organiser.next}
                 opensAt={hackathon.registrationFrom}
                 teams={organiser.teams.length}
-                small={small.map(({ name, members }) => ({ name, size: members.length }))}
+                small={small.map(({ name, size }) => ({ name, size }))}
                 minTeamSize={min}
                 editable={viewer.isStaff}
               />

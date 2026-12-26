@@ -11,7 +11,7 @@ import { flushTelegram } from '@/features/notifications/telegram-fanout'
 import { formError } from '@/features/works/field-errors'
 import { readWorkLinks } from '@/features/works/links'
 import { getWorkForm } from '@/features/works/queries'
-import { checkMaterials, DRAFT_CHANGED } from '@/features/works/schemas'
+import { checkMaterials, DRAFT_CHANGED, signedOf } from '@/features/works/schemas'
 import type { WorkForm, WorkStatus } from '@/features/works/types'
 import type { Locale } from '@/i18n/locales'
 import { requireViewer, type Viewer } from '@/lib/auth/viewer'
@@ -218,9 +218,15 @@ export async function saveHackathon(input: unknown): Promise<ActionResult | (Ref
   const { stop, v, viewer, supabase } = await open(S.hackathonSchema, input)
   if (stop) return stop
   if (!viewer.isStaff) return refuse('errors.forbidden')
-  // Opened before its window, the registration would call a whole school to a button that does not work yet
-  if (v.openRegistrationNow && !v.id && isAhead(v.registrationOpensAt))
-    return refuse('hackathons.builder.openNowLater', 'registrationOpensAt')
+  // Opened outside its window, the registration would call a whole school to a button that does not work
+  if (v.openRegistrationNow && !v.id) {
+    if (isAhead(v.registrationOpensAt)) return refuse('hackathons.builder.openNowLater', 'registrationOpensAt')
+    if (!isAhead(v.registrationClosesAt ?? v.startsAt))
+      return refuse(
+        'hackathons.builder.errRegistrationPast',
+        v.registrationClosesAt ? 'registrationClosesAt' : 'startsAt',
+      )
+  }
 
   let id = v.id ?? (await savedBefore(supabase, viewer, v))
   let status: HackathonStatus = 'announced'
@@ -280,15 +286,18 @@ export async function setHackathonStatus(input: unknown): Promise<ActionResult<{
   if (stop) return stop
   const { data: row, error: unread } = await supabase
     .from('hackathons')
-    .select('status, registration_opens_at')
+    .select('status, registration_opens_at, registration_closes_at, starts_at')
     .eq('id', v.hackathonId)
     .maybeSingle()
   if (unread) return failed('status', unread)
   // The database takes the same step again and would write to the whole school a second time.
   if (row?.status !== v.status) {
-    // The school hears of an open registration once: not before anybody can use it.
-    if (v.status === 'registration_open' && isAhead(row?.registration_opens_at))
-      return outdated('hackathons.builder.openNowLater')
+    // The school hears of an open registration once: not before anybody can use it, and not when it is over.
+    if (row?.status === 'announced' && v.status === 'registration_open') {
+      if (isAhead(row.registration_opens_at)) return outdated('hackathons.builder.openNowLater')
+      if (!isAhead(row.registration_closes_at ?? row.starts_at))
+        return outdated('hackathons.builder.errRegistrationPast')
+    }
     const { error } = await supabase.rpc('set_hackathon_status', {
       p_hackathon_id: v.hackathonId,
       p_status: v.status,
@@ -363,17 +372,29 @@ type Place = { hackathonId: string; teamId: string }
 type NewWork = Database['public']['Tables']['works']['Insert']
 const EDITABLE: readonly WorkStatus[] = ['draft', 'needs_revision']
 
+/** What the team has handed in; the table itself tells nobody (N5). `work_id` is null once that work is deleted. */
+async function handedIn(supabase: Client, { hackathonId, teamId }: Place) {
+  const { data, error } = await supabase.rpc('hackathon_submissions', { p_hackathon_id: hackathonId })
+  const found: { work_id: string | null } | undefined = data?.find((row) => row.team_id === teamId)
+  return { found, error }
+}
+
 /** The place of the team in the hackathon, with what both steps have to know about the two. */
-const placeOf = (supabase: Client, { hackathonId, teamId }: Place) =>
-  supabase
-    .from('hackathon_teams')
-    .select(
-      `submitted_at, hackathons!hackathon_teams_hackathon_id_fkey(title, status, submission_deadline, ends_at),
-      teams(name, owner_id, team_members(user_id, is_lead))`,
-    )
-    .eq('hackathon_id', hackathonId)
-    .eq('team_id', teamId)
-    .maybeSingle()
+async function placeOf(supabase: Client, { hackathonId, teamId }: Place) {
+  const [{ data, error }, sent] = await Promise.all([
+    supabase
+      .from('hackathon_teams')
+      .select(
+        `hackathons!hackathon_teams_hackathon_id_fkey(title, status, submission_deadline, ends_at),
+        teams(name, owner_id, team_members(user_id, is_lead))`,
+      )
+      .eq('hackathon_id', hackathonId)
+      .eq('team_id', teamId)
+      .maybeSingle(),
+    handedIn(supabase, { hackathonId, teamId }),
+  ])
+  return { data: data && { ...data, handedIn: sent.found }, error: error ?? sent.error }
+}
 
 /** One work per team and hackathon: with two of them, everybody uses the first. */
 const materialsOf = (supabase: Client, { hackathonId, teamId }: Place) =>
@@ -387,12 +408,6 @@ const materialsOf = (supabase: Client, { hackathonId, teamId }: Place) =>
     .limit(1)
     .maybeSingle()
 
-/** The work a team has handed in; the column itself answers to nobody (Δ4). */
-async function handedIn(supabase: Client, { hackathonId, teamId }: Place): Promise<string | undefined> {
-  const { data } = await supabase.rpc('hackathon_submissions', { p_hackathon_id: hackathonId })
-  return data?.find((row) => row.team_id === teamId)?.work_id
-}
-
 /** «Загрузить материалы»: the draft that the whole team fills, made by whoever opens it first. */
 export async function ensureMaterialsWork(input: unknown): Promise<ActionResult<{ workId: string; form: WorkForm }>> {
   const { stop, v, viewer, supabase } = await open(S.materialsSchema, input)
@@ -401,7 +416,7 @@ export async function ensureMaterialsWork(input: unknown): Promise<ActionResult<
   if (error) return failed('materials', error)
   if (!place?.teams) return outdated('errors.team_not_registered')
   if (!place.teams.team_members.some((member) => member.user_id === viewer.id)) return outdated('errors.forbidden')
-  if (place.submitted_at !== null || !takesMaterials(place.hackathons)) return outdated('errors.submission_closed')
+  if (place.handedIn || !takesMaterials(place.hackathons)) return outdated('errors.submission_closed')
 
   const { data: old, error: unread } = await materialsOf(supabase, v)
   if (unread) return failed('materials.find', unread)
@@ -458,9 +473,9 @@ async function handIn(
   const { owner_id, team_members: members } = place.teams
   if (owner_id !== viewer.id && !members.some((m) => m.user_id === viewer.id && m.is_lead))
     return outdated('errors.forbidden')
-  if (place.submitted_at !== null) {
+  if (place.handedIn) {
     // The first tap went through and its answer got lost: it is done, and it was counted.
-    if ((await handedIn(supabase, v)) !== v.workId) return outdated('errors.submission_closed')
+    if (place.handedIn.work_id !== v.workId) return outdated('errors.submission_closed')
     refresh()
     return DONE
   }
@@ -468,7 +483,9 @@ async function handIn(
 
   const { data: work, error: unread } = await supabase
     .from('works')
-    .select('status, updated_at, body, links, author_display, work_files(id)')
+    .select(
+      'author_id, status, updated_at, body, links, visibility, author_display, public_author_label, work_files(id)',
+    )
     .eq('id', v.workId)
     .eq('team_id', v.teamId)
     .eq('hackathon_id', v.hackathonId)
@@ -484,7 +501,8 @@ async function handIn(
       description: work.body ?? '',
       files: work.work_files.length,
       links: readWorkLinks(work.links),
-      authorDisplay: work.author_display,
+      ...signedOf(work),
+      isAuthor: work.author_id === viewer.id,
       noSurnameConfirmed: v.noSurnameConfirmed,
     }),
   )
@@ -508,7 +526,7 @@ async function handIn(
   if (refused) {
     const { error: kept } = submits ? await supabase.rpc('withdraw_work', { p_work_id: v.workId }) : { error: null }
     // «not_withdrawable»: the materials are in after all, and only the answer got lost.
-    const arrived = kept?.message === 'not_withdrawable' && (await handedIn(supabase, v)) === v.workId
+    const arrived = kept?.message === 'not_withdrawable' && (await handedIn(supabase, v)).found?.work_id === v.workId
     if (kept && !arrived) failed('final.withdraw', kept)
     if (!arrived) return failed('final.attach', refused)
   }

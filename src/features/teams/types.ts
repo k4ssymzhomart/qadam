@@ -26,7 +26,7 @@ export type TeamCallItem = {
   members: number
   max: number
   state: 'open' | 'applied' | 'member' | 'closed'
-  /** false: my own team takes nobody now. A team of others is `closed` then. */
+  /** false: it takes nobody now, but it is mine or has my application. Any other team is `closed` then. */
   looking?: false
 }
 

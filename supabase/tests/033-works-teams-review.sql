@@ -1,6 +1,6 @@
--- Δ4 · P4 · gap fills G9–G17 (PROGRESS.md › P4 › Decisions): what an independent review found. G8 is in 031, the files of G14 in 060.
+-- Δ4 · P4 · gap fills G9–G20 (PROGRESS.md › P4 › Decisions): what two independent reviews found. G8 is in 031, the files of G14 in 060.
 begin;
-select plan(68);
+select plan(89);
 
 -- Setup as postgres (ids from supabase/seed.sql). Smart Astana …0001: timur (owner), aru, s1; registered for hackathon …01.
 -- Eco Coders …0002: dana (owner); here also s2, a second lead s3 and vol2.
@@ -155,8 +155,7 @@ select results_eq($$ delete from public.works where id = '50000000-0000-4000-a00
 select tests.authenticate_as('timur');
 select throws_ok($$ select public.submit_hackathon_materials('40000000-0000-4000-a000-000000000001', '30000000-0000-4000-a000-000000000001',
                       '50000000-0000-4000-a000-0000000000b2') $$, 'P0001', 'invalid_transition', 'a draft is not handed in: it could still be written');
-select results_eq($$ select submitted_at is null from public.hackathon_teams where team_id = '30000000-0000-4000-a000-000000000001' $$, array[true],
-                  'the team has handed in nothing');
+select is_empty($$ select * from public.hackathon_submissions('40000000-0000-4000-a000-000000000001') $$, 'the team has handed in nothing');
 select public.submit_work('50000000-0000-4000-a000-0000000000b2');
 select lives_ok($$ select public.submit_hackathon_materials('40000000-0000-4000-a000-000000000001', '30000000-0000-4000-a000-000000000001',
                      '50000000-0000-4000-a000-0000000000b2') $$, 'the sent work is');
@@ -165,7 +164,7 @@ update public.hackathon_teams set submitted_at = now() - interval '1 hour' where
 select tests.authenticate_as('timur');
 select lives_ok($$ select public.submit_hackathon_materials('40000000-0000-4000-a000-000000000001', '30000000-0000-4000-a000-000000000001',
                      '50000000-0000-4000-a000-0000000000b2') $$, 'a repeated tap is quiet');
-select results_eq($$ select submitted_at < now() - interval '30 minutes' from public.hackathon_teams where team_id = '30000000-0000-4000-a000-000000000001' $$,
+select results_eq($$ select submitted_at < now() - interval '30 minutes' from public.hackathon_submissions('40000000-0000-4000-a000-000000000001') $$,
                   array[true], 'and keeps the time of the first');
 select throws_ok($$ select public.submit_hackathon_materials('40000000-0000-4000-a000-000000000001', '30000000-0000-4000-a000-000000000001',
                       '50000000-0000-4000-a000-000000000006') $$, 'P0001', 'submission_closed', 'another work does not replace what is handed in');
@@ -227,9 +226,13 @@ values ('30000000-0000-4000-a000-0000000000b9', '00000000-0000-4000-a000-0000000
 insert into public.team_members (team_id, user_id, is_lead, joined_at) values
   ('30000000-0000-4000-a000-0000000000b9', '10000000-0000-4000-a000-000000000017', true, now() + interval '1 minute'),      -- s3, removed, a second lead
   ('30000000-0000-4000-a000-0000000000b9', '10000000-0000-4000-a000-000000000011', false, now() + interval '2 minutes');    -- vol4
-insert into public.works (id, type, author_id, school_id, team_id, title, status, visibility, author_display) values
+insert into public.works (id, type, author_id, school_id, team_id, title, status, visibility, author_display, reviewed_at) values
   ('50000000-0000-4000-a000-0000000000b6', 'project', '10000000-0000-4000-a000-000000000010', '00000000-0000-4000-a000-000000000001',
-   '30000000-0000-4000-a000-0000000000b9', 'Работа с именем', 'draft', 'school', 'name');
+   '30000000-0000-4000-a000-0000000000b9', 'Черновик с именем', 'draft', 'school', 'name', null),
+  ('50000000-0000-4000-a000-0000000000b7', 'project', '10000000-0000-4000-a000-000000000010', '00000000-0000-4000-a000-000000000001',
+   '30000000-0000-4000-a000-0000000000b9', 'Проверенная работа с именем', 'reviewed', 'school', 'name', now()),
+  ('50000000-0000-4000-a000-0000000000b8', 'project', '10000000-0000-4000-a000-000000000010', '00000000-0000-4000-a000-000000000001',
+   '30000000-0000-4000-a000-0000000000b9', 'Проверенная работа с псевдонимом', 'reviewed', 'school', 'pseudonym', now());
 select tests.authenticate_as_service_role();
 select lives_ok($$ select public.prepare_account_deletion('10000000-0000-4000-a000-000000000010') $$, 'vol3 deletes the account');
 select tests.authenticate_as_service_role();
@@ -239,7 +242,15 @@ select results_eq($$ select w.author_id, w.author_display::text, w.author_label 
                      from public.works w join public.profile_private pp on pp.user_id = w.author_id
                      where w.id = '50000000-0000-4000-a000-0000000000b6' $$,
                   $$ values ('10000000-0000-4000-a000-000000000011'::uuid, 'pseudonym', true, true) $$,
-                  'and its work goes on under the pseudonym of the new author, never under a name that person did not choose');
+                  'and its draft goes on under the pseudonym of the new author, never under a name that person did not choose');
+select results_eq($$ select author_id, author_display::text, author_label, public_author_label
+                     from public.works where id = '50000000-0000-4000-a000-0000000000b7' $$,
+                  $$ values ('10000000-0000-4000-a000-000000000011'::uuid, 'anonymous', null::text, null::text) $$,
+                  'a work that schoolmates have read with the name shows no pseudonym: it would give the new author away');
+select results_eq($$ select w.author_display::text, w.author_label = pp.pseudonym
+                     from public.works w join public.profile_private pp on pp.user_id = w.author_id
+                     where w.id = '50000000-0000-4000-a000-0000000000b8' $$,
+                  $$ values ('pseudonym', true) $$, 'a work signed with a pseudonym keeps being signed with one');
 
 -- G17 · a team that has everybody takes no application, with a role or without one ---------------------------------------------
 insert into public.teams (id, school_id, owner_id, name)
@@ -258,6 +269,92 @@ select lives_ok($$ select public.apply_to_team('30000000-0000-4000-a000-00000000
 select tests.authenticate_as('timur');
 select throws_ok($$ select public.apply_to_team('30000000-0000-4000-a000-0000000000ba') $$, 'P0001', 'team_not_recruiting',
                  'with every role filled nobody applies any more, though the call was never closed');
+
+-- G18 · who reads a report ----------------------------------------------------------------------------------------------------
+select tests.authenticate_as('vol5');
+insert into public.reports (target_type, target_id, reason, details)
+values ('hackathon', '40000000-0000-4000-a000-000000000001', 'bullying', 'Учитель унижает нас на занятиях');
+select results_eq($$ select details from public.reports $$, array['Учитель унижает нас на занятиях'], 'whoever reports sees the own report');
+select tests.authenticate_as('aru');
+select is_empty($$ select id from public.reports $$, 'another student does not');
+select tests.authenticate_as('teacher');
+select is_empty($$ select id from public.reports $$, 'nor does a teacher of the school: the report may be about that very teacher');
+select is_empty($$ update public.reports set status = 'dismissed' returning id $$, 'who cannot close it either');
+select tests.authenticate_as('zavuch');
+select results_eq($$ select details from public.reports $$, array['Учитель унижает нас на занятиях'], 'the school_admin reads it');
+select results_eq($$ update public.reports set status = 'dismissed' returning status::text $$, array['dismissed'], 'and decides about it');
+select tests.authenticate_as('admin');
+select results_eq($$ select count(*)::int from public.reports $$, array[1], 'so does the platform admin');
+
+-- G19 · file names of a team with students of different ages ------------------------------------------------------------------
+select tests.authenticate_as_service_role();
+insert into public.teams (id, school_id, owner_id, name)
+values ('30000000-0000-4000-a000-0000000000bb', '00000000-0000-4000-a000-000000000001', '10000000-0000-4000-a000-000000000007', 'Разные классы');  -- dana, 11
+insert into public.team_members (team_id, user_id) values ('30000000-0000-4000-a000-0000000000bb', '10000000-0000-4000-a000-000000000018');      -- s4, 7
+insert into public.works (id, type, author_id, school_id, team_id, title, status, visibility, author_display, reviewed_at) values
+  ('50000000-0000-4000-a000-0000000000b9', 'project', '10000000-0000-4000-a000-000000000007', '00000000-0000-4000-a000-000000000001',
+   '30000000-0000-4000-a000-0000000000bb', 'Работа разных классов', 'reviewed', 'public', 'name', now());
+insert into public.work_files (id, work_id, uploaded_by, storage_path, file_name, mime_type, size_bytes) values
+  ('51000000-0000-4000-a000-0000000000b1', '50000000-0000-4000-a000-0000000000b9', '10000000-0000-4000-a000-000000000007',
+   '50000000-0000-4000-a000-0000000000b9/1f8c2a52-6c3e-4c55-9d2f-3a1b7e9c4d10.pdf', 'Отчёт.pdf', 'application/pdf', 1000),
+  ('51000000-0000-4000-a000-0000000000b2', '50000000-0000-4000-a000-0000000000b9', '10000000-0000-4000-a000-000000000018',
+   '50000000-0000-4000-a000-0000000000b9/2f8c2a52-6c3e-4c55-9d2f-3a1b7e9c4d10.pdf', 'Малышева 7А.pdf', 'application/pdf', 1000);
+create function pg_temp.names(p_work jsonb) returns text language sql as $$
+  select string_agg(coalesce(f ->> 'file_name', '—'), ', ' order by (f ->> 'position')::int) from jsonb_array_elements(p_work -> 'files') f $$;
+grant execute on function pg_temp.names(jsonb) to anon, authenticated;
+select tests.clear_authentication();
+select results_eq($$ select pg_temp.names(public.showcase_work('50000000-0000-4000-a000-0000000000b9')) $$, array['—, —'],
+                  'a guest reads no file name of a team with a young member, though the author signs with a name that may be public');
+select tests.authenticate_as('committee');
+select results_eq($$ select pg_temp.names(public.get_work('50000000-0000-4000-a000-0000000000b9')) $$, array['—, —'], 'nor does a reader from outside the school');
+select tests.authenticate_as('vol5');
+select results_eq($$ select pg_temp.names(public.get_work('50000000-0000-4000-a000-0000000000b9')) $$, array['Отчёт.pdf, Малышева 7А.pdf'],
+                  'schoolmates read them as before');
+select tests.authenticate_as_service_role();
+delete from public.team_members where team_id = '30000000-0000-4000-a000-0000000000bb' and user_id = '10000000-0000-4000-a000-000000000018';
+select tests.clear_authentication();
+select results_eq($$ select pg_temp.names(public.showcase_work('50000000-0000-4000-a000-0000000000b9')) $$, array['—, —'],
+                  'the file a young student has added keeps the names closed after that student has left');
+select tests.authenticate_as_service_role();
+update public.work_files set uploaded_by = null where id = '51000000-0000-4000-a000-0000000000b2';
+select tests.clear_authentication();
+select results_eq($$ select pg_temp.names(public.showcase_work('50000000-0000-4000-a000-0000000000b9')) $$, array['—, —'],
+                  'and after the account is deleted');
+select tests.authenticate_as_service_role();
+delete from public.work_files where id = '51000000-0000-4000-a000-0000000000b2';
+select tests.clear_authentication();
+select results_eq($$ select pg_temp.names(public.showcase_work('50000000-0000-4000-a000-0000000000b9')) $$, array['Отчёт.pdf'],
+                  'with nobody young in the team and among the uploaders a guest reads the names');
+select throws_ok($$ select private.public_file_names_allowed('50000000-0000-4000-a000-0000000000b9') $$, '42501', null, 'the rule itself cannot be asked');
+
+-- G20 · who gets the mark and the certificate of a team's work ------------------------------------------------------------------
+select tests.authenticate_as_service_role();
+insert into public.teams (id, school_id, owner_id, name)
+values ('30000000-0000-4000-a000-0000000000bc', '00000000-0000-4000-a000-000000000001', '10000000-0000-4000-a000-000000000007', 'Защита');       -- dana
+insert into public.team_members (team_id, user_id) values
+  ('30000000-0000-4000-a000-0000000000bc', '10000000-0000-4000-a000-000000000010'),      -- vol3 stays
+  ('30000000-0000-4000-a000-0000000000bc', '10000000-0000-4000-a000-000000000011');      -- vol4 is removed by the school
+insert into public.works (id, type, author_id, school_id, team_id, title, body, status, visibility, author_display, submitted_at) values
+  ('50000000-0000-4000-a000-0000000000ba', 'project', '10000000-0000-4000-a000-000000000007', '00000000-0000-4000-a000-000000000001',
+   '30000000-0000-4000-a000-0000000000bc', 'Работа, которую защищают', 'т', 'submitted', 'school', 'name', now());
+create function pg_temp.got(p_what text) returns text[] language sql as $$        -- who has it, by key
+  select coalesce(array_agg(k.key order by k.key), '{}') from (values ('dana'), ('vol3'), ('vol4')) k (key)
+  where case p_what
+    when 'certificate' then exists (select 1 from public.certificates c
+      where c.recipient_id = tests.get_supabase_uid(k.key) and c.work_id = '50000000-0000-4000-a000-0000000000ba')
+    else exists (select 1 from public.notifications n where n.user_id = tests.get_supabase_uid(k.key) and n.kind = p_what
+      and n.payload ->> 'work_id' = '50000000-0000-4000-a000-0000000000ba') end $$;
+select tests.authenticate_as('zavuch');
+select lives_ok($$ select public.verify_student_membership('10000000-0000-4000-a000-000000000011', false) $$, 'the school removes a member of the team');
+select tests.authenticate_as_service_role();
+select results_eq($$ select count(*)::int from public.team_members where team_id = '30000000-0000-4000-a000-0000000000bc' $$, array[3],
+                  'who still stands in the team');
+select tests.authenticate_as('teacher');
+select results_eq($$ select array_length(certificate_codes, 1) from public.review_work('50000000-0000-4000-a000-0000000000ba', 'reviewed', 5::smallint, 'Хорошо', true) $$,
+                  array[2], 'the defence gives two certificates');
+select tests.authenticate_as_service_role();
+select is(pg_temp.got('certificate'), array['dana', 'vol3'], 'to the author and to the member whom the school confirms');
+select is(pg_temp.got('work.reviewed'), array['dana', 'vol3'], 'and nobody else reads the mark');
 
 select * from finish();
 rollback;
