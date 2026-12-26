@@ -81,11 +81,15 @@ jobs:
           path: src/lib/supabase/types.ts
 
   e2e:
-    name: e2e
-    # From P2 on every spec needs the seeded local stack (docs/03 §19.7); run on demand.
+    name: e2e (${{ matrix.project }})
+    # From P2 on every spec needs the seeded local stack (docs/03 §19.7); run on demand. One runner per browser, each with a stack of its own.
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [Mobile Chrome, Mobile Safari, Desktop Chrome]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -114,13 +118,13 @@ jobs:
             echo "CRON_SECRET=ci-cron-placeholder"
           } > .env.local
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps
-      - run: pnpm test:e2e
+      - run: pnpm exec playwright install --with-deps ${{ matrix.project == 'Mobile Safari' && 'webkit' || 'chromium' }}
+      - run: pnpm test:e2e --project="${{ matrix.project }}"
         env:
           CI: 'true'
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report ${{ matrix.project }}
           path: playwright-report/
           retention-days: 14
