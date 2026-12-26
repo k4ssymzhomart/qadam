@@ -212,7 +212,13 @@ export function Dialog({
       )}
     >
       {size === 'tall' ? (
-        <div className={cn('flex max-h-[90dvh] flex-col', presentation === 'sheet' && 'h-full md:h-auto')}>
+        // Large text on a small phone: when the header, the footer and a readable body do not fit, all of it scrolls.
+        <div
+          className={cn(
+            'flex max-h-[90dvh] flex-col overflow-y-auto overscroll-contain',
+            presentation === 'sheet' && 'h-full md:h-auto',
+          )}
+        >
           <div className="flex min-h-18 shrink-0 items-center gap-2 pt-5 pr-3 pb-2 pl-6 md:min-h-19 md:pt-6 md:pr-5 md:pl-8">
             <h2 id={titleId} className="min-w-0 flex-1 text-heading wrap-break-word">
               {title}
@@ -223,7 +229,8 @@ export function Dialog({
             ref={reading ? text : undefined}
             {...(reading && { tabIndex: 0, role: 'region', 'aria-labelledby': titleId, 'data-autofocus': true })}
             className={cn(
-              'min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 md:px-8',
+              'min-h-0 flex-1 overflow-y-auto px-6 md:px-8',
+              presentation === 'sheet' && 'max-md:min-h-40',
               reading && 'focus-visible:-outline-offset-2',
               footer ? 'pb-4' : END[presentation],
             )}
