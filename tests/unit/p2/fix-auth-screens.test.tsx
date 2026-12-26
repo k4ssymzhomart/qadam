@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DeviceOwner } from '@/features/auth/components/device-owner'
 import { saveSegment, takeNext } from '@/features/auth/device'
 import type { ActionResult } from '@/lib/errors'
 import ru from '../../../messages/ru.json'
@@ -211,6 +213,78 @@ describe('/signup?role=student', () => {
     expect(at('auth-email').value).toBe(EMAIL)
     await focused('auth-email')
   })
+})
+
+// US-PRIV-07: whoever is signed out here may be somebody else
+describe.each([
+  ['/', () => <PortalAuth />],
+  ['/login', () => <LoginScreen next="/volunteer/2" />],
+  ['/signup', () => <SignupRole />],
+  ['/signup?role=student', () => <SignupScreen role="student" showcase next="/volunteer/2" />],
+])('what is on the device when %s opens', (path, screenOf) => {
+  const OF_THE_LAST_PERSON = {
+    localStorage: [
+      'qadam:qr:v1',
+      'qadam:coupon:v1:binom',
+      'qadam:work:somebody:new',
+      'qadam:work:somebody:new:reviewer',
+      'qadam:onb:v1',
+      'qadam:owner',
+      'qadam:activity:v1',
+      'qadam:celebrated:first_join',
+      'qadam:celebrated:first_certificate',
+      'qadam:install:dismissed_at',
+    ],
+    sessionStorage: ['qadam:auth_method'],
+  }
+  const OF_THIS_VISIT = {
+    localStorage: ['qadam:go:binom', 'qadam:invite:v1', 'qadam-pref:segment'],
+    sessionStorage: ['qadam:next', 'qadam:portal:viewed', 'qadam:signup_src'],
+  }
+  const areas = ['localStorage', 'sessionStorage'] as const
+  const SESSION = 'sb-127-auth-token'
+  const cookie = (name: string, more = '') => (document.cookie = `${name}=base64-abc; path=/${more}`)
+  beforeEach(() => {
+    for (const area of areas)
+      for (const key of [...OF_THE_LAST_PERSON[area], ...OF_THIS_VISIT[area]]) window[area].setItem(key, 'x')
+  })
+  afterEach(() => {
+    for (const name of [SESSION, `${SESSION}.0`, `${SESSION}-code-verifier`]) cookie(name, '; max-age=0')
+  })
+  const keys = (area: (typeof areas)[number]) => Object.keys(window[area]).sort()
+
+  it('of the last person goes, of this visit stays', () => {
+    cookie(`${SESSION}-code-verifier`) // Google was opened and left again: that is no session
+    renderWithIntl(screenOf())
+    for (const area of areas) expect(keys(area)).toEqual([...OF_THIS_VISIT[area]].sort())
+    // What this page brings itself comes after that
+    expect(takeNext()).toBe(path === '/' || path === '/signup' ? '/home' : '/volunteer/2')
+  })
+
+  // Signed in through another tab: «Назад» shows this page once more, without asking the server
+  it.each([SESSION, `${SESSION}.0`])('stays for somebody who is signed in (%s)', (name) => {
+    const before = areas.map(keys)
+    cookie(name)
+    renderWithIntl(screenOf())
+    expect(areas.map(keys)).toEqual(before)
+  })
+})
+
+it('a page behind a link from a letter reads nothing that somebody else has left', () => {
+  localStorage.setItem('qadam:owner', 'aru')
+  localStorage.setItem('qadam:onb:v1', 'x')
+  const read = vi.fn()
+  const Page = () => {
+    useEffect(() => read(localStorage.getItem('qadam:onb:v1')), [])
+    return null
+  }
+  renderWithIntl(
+    <>
+      <DeviceOwner viewerId="dana" />
+      <Page />
+    </>,
+  )
+  expect(read).toHaveBeenCalledWith(null)
 })
 
 describe('the way back from the code step', () => {

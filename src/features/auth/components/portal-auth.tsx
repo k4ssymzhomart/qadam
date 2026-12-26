@@ -1,8 +1,8 @@
 'use client'
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFocusInvalid } from '@/lib/use-focus-invalid'
-import { handOverEmail, readSegment } from '../device'
+import { forgetLastPerson, handOverEmail, readSegment } from '../device'
 import { AuthPanel } from './auth-panel'
 import { useEmailCode, useSentEmail, type SentEmail } from './use-email-code'
 
@@ -43,6 +43,7 @@ export function PortalAuth() {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const { sent, returned, openCode, changeEmail } = useSentEmail()
+  useEffect(forgetLastPerson, [])
   if (sent) return <CodeStep sent={sent} role={readSegment()} onChangeEmail={changeEmail} />
   return (
     <AuthPanel
