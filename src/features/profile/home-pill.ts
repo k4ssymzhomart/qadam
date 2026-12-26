@@ -1,5 +1,4 @@
-// The one ink action of /home (docs/02 §7.5, order: docs/01 §4.2.1). Rules 1, 3, 4 and 7 are built; P4 adds 5 and 6,
-// P6 adds 2.
+// The one ink action of /home (docs/02 §7.5, order: docs/01 §4.2.1). Rule 2, the coupon, comes with P6.
 import type { ArtName } from '@/config/art'
 import { categories, type Category } from '@/config/categories'
 import type { SignupStatus } from '@/features/volunteer/types'
@@ -10,6 +9,8 @@ export type HomePill =
   | { kind: 'scanner'; href: '/scan' | `/scan?initiative=${string}`; art: ArtName }
   | { kind: 'eventQr'; href: '/me/qr'; art: ArtName; title: string } // «Скоро: {title}»
   | { kind: 'confirmSchool'; art: ArtName } // opens ConfirmSchoolSheet
+  | { kind: 'reviseWork'; href: `/projects/${string}`; art: ArtName } // «Учитель вернул работу»: the page with the feedback
+  | { kind: 'continueDraft'; href: `/projects/${string}/edit`; art: ArtName } // «Черновик ждёт»
   | { kind: 'findAction'; href: '/volunteer'; art: ArtName } // no signups yet: «Начни с одной акции»
   | { kind: 'nextAction'; href: '/volunteer'; art: ArtName } // «Что дальше?»
 
@@ -21,6 +22,10 @@ export type HomePillInput = {
   scanTargets?: readonly { id: string }[]
   /** `findEventSoon()` */
   eventSoon?: { title: string; category: Category } | null
+  /** `getWorkSteps()`: a work of mine that a teacher has returned */
+  needsRevision?: { id: string } | null
+  /** `getWorkSteps()`: a draft of mine */
+  draft?: { id: string } | null
   /** The student has joined an action before */
   hasSignups?: boolean
 }
@@ -37,6 +42,9 @@ export function pickHomePill(input: HomePillInput): HomePill {
     return { kind: 'eventQr', href: '/me/qr', art: categories.find((c) => c.key === category)?.art ?? 'nametag', title }
   }
   if (input.membershipUnconfirmed) return { kind: 'confirmSchool', art: 'gradcap' }
+  if (input.needsRevision)
+    return { kind: 'reviseWork', href: `/projects/${input.needsRevision.id}`, art: 'highlighter' }
+  if (input.draft) return { kind: 'continueDraft', href: `/projects/${input.draft.id}/edit`, art: 'lightbulb' }
   if (input.hasSignups) return { kind: 'nextAction', href: '/volunteer', art: 'stairs' }
   return { kind: 'findAction', href: '/volunteer', art: 'compass' }
 }

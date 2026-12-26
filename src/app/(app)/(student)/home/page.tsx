@@ -14,6 +14,7 @@ import { getHoursSummary, getLiveScanTargets } from '@/features/profile/hours-qu
 import { FirstJoinCelebration } from '@/features/volunteer/components/first-join'
 import { JoinButton } from '@/features/volunteer/components/join-button'
 import { getHomeLists } from '@/features/volunteer/queries'
+import { getWorkSteps } from '@/features/works/queries'
 import type { Locale } from '@/i18n/locales'
 import { requireOnboarded } from '@/lib/auth/viewer'
 import { formatOverline } from '@/lib/dates'
@@ -28,6 +29,8 @@ const TITLE = {
   confirmSchool: 'title.confirmSchool',
   findAction: 'title.findAction',
   eventQr: 'pill.soonTitle',
+  reviseWork: 'pill.reviseTitle',
+  continueDraft: 'pill.draftTitle',
   nextAction: 'pill.nextTitle',
 } as const
 const CTA = {
@@ -35,6 +38,8 @@ const CTA = {
   confirmSchool: 'cta.verifySchool',
   findAction: 'cta.find',
   eventQr: 'cta.qr',
+  reviseWork: 'cta.revise',
+  continueDraft: 'cta.draft',
   nextAction: 'cta.find',
 } as const
 const MY_ACTIONS = '/volunteer?seg=mine'
@@ -45,13 +50,14 @@ export default async function HomePage() {
   const locale = (await getLocale()) as Locale
   const now = new Date()
   const supabase = await createClient()
-  const [t, tNav, own, lists, hours, scanTargets] = await Promise.all([
+  const [t, tNav, own, lists, hours, scanTargets, steps] = await Promise.all([
     getTranslations('home'),
     getTranslations('nav'),
     supabase.from('profile_private').select('first_name').eq('user_id', viewer.id).maybeSingle(),
     getHomeLists(viewer, locale, now),
     getHoursSummary(viewer, now),
     getLiveScanTargets(viewer, locale, now),
+    getWorkSteps(viewer),
   ])
   if (own.error) throw new Error(`home: ${own.error.code}`)
 
@@ -61,6 +67,8 @@ export default async function HomePage() {
     scanTargets,
     eventSoon: findEventSoon(lists.registered, now),
     membershipUnconfirmed: unconfirmed,
+    needsRevision: steps.needsRevision,
+    draft: steps.draft,
     hasSignups: lists.hasSignups,
   })
   const inHero = pill.kind === 'confirmSchool'
