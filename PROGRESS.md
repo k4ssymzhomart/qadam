@@ -630,3 +630,46 @@ Branch `p4-projects-teams`, cut from `main` (`8eea99e`) on 2026-12-25.
 **P7 must pick up:** the organiser panel shows no action at `judging` and reserves the slot for places 1–3 and «Завершить и выдать грамоты» (`finish_hackathon`); extend `showcase_hackathons` with team size and results by team name together with Δ7 (US-SHOW-03); the orphan job must keep objects referenced by `works.cover_path`; the `team.recruiting` batch (N-14) can reuse `rankTeamCalls`; Telegram copy `telegram.<kind>` for `team_application_new`, `team_application_decided`, `hackathon_registered`, `hackathon_registration_open`, `work_submitted`.
 
 **Added while building:** `hackathon_teams` has a column-level `select` grant (G6): never `select('*')`; which work a team handed in, and when, comes from `hackathon_submissions(p_hackathon_id)`. A review must name the version it was made on (`works.submitted_at`), because a student can take a work back and change it while the teacher reads. An open form of a work goes through `whileSignedIn(viewerId, …)`. **`review_work` of Δ5 and `finish_hackathon` of Δ7 must keep G20:** marks, certificates and news for the author and confirmed members only, so Δ5 starts from the Δ4 body of `review_work` as well. The orphan job must also take objects without a row in `work_files`.
+
+## P5 · Teacher cabinet, admissions committee, search, stats and export
+
+Branch `p5-teacher-committee-search`, cut from `p4-projects-teams` on 2026-12-27 (pull request 4 is not merged yet).
+
+### Definition of done (P5 §10)
+- [x] Δ5 `20261218000100_committee_moderation.sql` applied locally; section 9 built from the live Δ4 bodies; `095-committee-moderation.sql` and every earlier pgTAP file green; advisors clean; types regenerated. (As `20261225000300_committee_moderation.sql`; `096-moderation-gaps.sql` adds 34 assertions for G1, G3 and the rules of Δ4 that must survive: 24 files, 528 assertions.)
+- [ ] **F3.4** review interface: queue, statuses «На проверке» / «Проверено» / «Нужна доработка», mark and comment, reopen (P5-S2, S3, S6).
+- [ ] **FLOW3** teacher flow: inbox → files → mark and comment → (P3) confirm the list from the inbox → certificates (P5-S1, S3, S5).
+- [ ] **F4.1** (touch): a defence with a date creates `project_defense` rows with `defended_on` (P5-S4); confirmation rows from P3 reachable from the inbox.
+- [ ] **ROLE3** teacher cabinet usable by a verified teacher and a school_admin (inbox, reviews, reports, statistics) (P5-S1–S8, S15).
+- [ ] **FLOW4 / ROLE4 / F1.3** committee: search with the seven filters, the audited verified portfolio, shortlist (P5-S9–S11, S21).
+- [ ] **F5.4** exports: committee portfolio PDF with watermark, shortlist CSV/XLSX, participants CSV/XLSX, own portfolio PDF/XLSX; no contacts, no marks, audited where docs require (P5-S12, S13, S16, S17).
+- [ ] **F5.1** global search with role-aware people results and working links for every role (P5-S14).
+- [ ] **F5.3** statistics for the school_admin, the admin and the portal (P5-S15, S18).
+- [ ] **D4** demo script of §2 runs end to end locally after `pnpm db:reset`, at 390 × 844 (device emulation) and at 1440 (the seed accounts exist only locally).
+- [ ] **P4 hand-off:** «Мои» works render as a `DataTable` at ≥ 1200 px (`my-works-table`), cards below.
+- [ ] Moderation (N9): holds, auto-hide, limits, the school_admin queue (P5-S7, S8); student transparency and certificate cards (P5-S19, S20).
+- [ ] All acceptance criteria of §4 pass; Vitest, Playwright (three projects) and the manual QA script per role pass.
+- [ ] `pnpm lint`, `typecheck`, `test`, `i18n:check`, `build` green; KK strings listed in `messages/kk.review.md`.
+- [ ] Lighthouse mobile accessibility ≥ 95 on `/teacher`, `/committee` and `/search` (scores recorded in `PROGRESS.md`); DevTools › Application › Manifest still shows the app installable; no new console errors.
+- [ ] Screenshots saved to `docs/screens/P5/`: `teacher-inbox-390.png`, `teacher-review-390.png`, `review-panel-390.png`, `teacher-review-1440.png`, `school-reports-390.png`, `school-stats-768.png`, `committee-search-390.png`, `committee-search-1440.png`, `committee-student-390.png`, `shortlist-export-390.png`, `search-390.png`, `me-certificates-390.png`, `portfolio-pdf-page1.png`.
+- [ ] `PROGRESS.md` › P5 updated: what was built, the discrepancies resolved in §0 (items 1–13) and any merges of live function bodies under Decisions, known gaps (e.g. seed files without stored objects, `/verify/[code]` pending P7, no typo-tolerant search until Stage 2), how to demo (§2), and the §11 hand-off copied in.
+- [ ] **Release** (AGENTS.md; one hosted database, so staging and production are one step): the owner's go → Δ4 and Δ5 loaded into `qadam-prod` and compared with the local database → the pull request's preview checked at 390 × 844 → the owner's go for the merge.
+
+### Handed over by earlier phases
+- [ ] The inbox cards «Подтвердите участников» and «Предложения учеников»; «Скачать список (XLSX)» on `/teacher/initiatives/[id]` with its text `attendance.downloadList`; the attendance list as a `DataTable` where a wide screen asks for it (P3 §11).
+- [ ] `/me/certificates`: cards and the detail sheet (P3 §11).
+- [ ] `/teacher/reviews`, `/teacher/reviews/[workId]` and `/verify` exist: until now the tab «Проверка», the notification `work.submitted` and the footer of the public pages lead to 404 (P3, P4 known gaps).
+- [ ] The queue «Школа › Жалобы», which must expect rows with `school_id` null (P4 known gaps), and `report.resolved`.
+- [ ] «Мои» works as a `DataTable` at ≥ 1200 px (P4 §11).
+- [ ] The counter strip of the portal, desktop only (P2 C14); the event `export_created` (P2).
+- [ ] `whileSignedIn` speaks to students («ты»); the forms of the staff need the same sentence with «вы» (P4).
+
+### Decisions
+- **Δ5 is `20261225000300_committee_moderation.sql`,** dated after the newest file, not `20261218000100` (the ruling of P3). It holds the SQL of §5.2 and starts from the live Δ4 bodies of `get_work`, `showcase_works`, `showcase_work`, `global_search`, `can_view_work` and `review_work`, so G1–G20 of P4 stay in force.
+- **Gap fills G1–G4.** Each only takes access away or closes a hole in a flow the prompt describes; the owner sees the two in the database before the hosted load.
+  - **G1 · marks, certificates and news of a review go to people the school still confirms (N8, N9).** §5.2 would give a certificate to a team member whom the school has removed. The author always hears the decision.
+  - **G2 · a hidden work can come back.** `moderate_work(…, false)` exists, and no screen offers it, so a work hidden by the school would stay hidden after the author had repaired it (docs/01 §7.9 «can fix it»). The review page shows the school_admin a notice on such a work with «Показать снова».
+  - **G3 · a decision is about the text the teacher has read.** A student can take a work back, change it and send it again while the old text is still on the teacher's screen; «Принять работу» would then publish a text nobody has read. `review_work` has a seventh argument `p_submitted_at` and answers `work_changed` when the work was sent again since.
+  - **G4 · staff see whose hackathon materials they check.** Their title is the hackathon's name only (P4), so the rows of the inbox and the queue and the review page name the team.
+- **Packages** `pdf-lib` 1.17.1, `@pdf-lib/fontkit` 1.1.1, `write-excel-file` 4.1.17 and (dev) `subset-font` 2.10.0, pinned as docs/03 §2 says.
+- **STOP point, open:** `assets/fonts/src/Inter[opsz,wght].ttf` needs the owner's yes before it is downloaded. Until then the PDF routes answer 503 with a plain sentence; everything else is built without it.
