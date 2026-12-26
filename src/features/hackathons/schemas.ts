@@ -108,7 +108,6 @@ export const hackathonSchema = z
     endsAt: almatyIso(v.endsAt)!,
     submissionDeadline: almatyIso(v.submissionDeadline),
   }))
-export type HackathonInput = z.input<typeof hackathonSchema>
 
 /** `deleteHackathon` */
 export const hackathonIdSchema = z.object({ id })

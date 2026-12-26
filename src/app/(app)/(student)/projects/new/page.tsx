@@ -4,8 +4,8 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { brand } from '@/config/brand'
 import { BUILDER_PATH } from '@/features/works/builder-place'
+import { NeedsSchoolPage } from '@/features/onboarding'
 import { WorkBuilder } from '@/features/works/components/work-builder'
-import { WorkNeedsSchool } from '@/features/works/components/work-needs-school'
 import { getWorkForm } from '@/features/works/queries'
 import type { Locale } from '@/i18n/locales'
 import { requireOnboarded } from '@/lib/auth/viewer'
@@ -17,7 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
 /** /projects/new (P4 §6): `?hackathon=` starts a work for a hackathon, `?draft=` goes on with a draft after a reload. */
 export default async function NewWorkPage({ searchParams }: PageProps<'/projects/new'>) {
   const viewer = await requireOnboarded({ roleHint: 'student' })
-  if (!viewer.isStudentMember) return <WorkNeedsSchool declined={viewer.membershipDeclined} />
+  if (!viewer.isStudentMember) {
+    const t = await getTranslations('projects')
+    const page = { title: t('new'), body: t('verifyBody'), close: '/projects', declined: viewer.membershipDeclined }
+    return <NeedsSchoolPage {...page} data-testid="work-needs-school" />
+  }
   const [{ draft, hackathon }, locale] = await Promise.all([searchParams, getLocale() as Promise<Locale>])
   const form = await getWorkForm(
     viewer,

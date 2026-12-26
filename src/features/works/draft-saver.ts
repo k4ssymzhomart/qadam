@@ -334,4 +334,3 @@ export function createDraftSaver({ hackathonId, ...start }: DraftStart, save: Sa
     },
   }
 }
-export type DraftSaver = ReturnType<typeof createDraftSaver>

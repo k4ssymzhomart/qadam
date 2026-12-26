@@ -37,7 +37,7 @@ vi.mock('@/features/works/actions', () => ({ saveWorkDraft }))
 vi.mock('@/features/teams/actions', () => ({}))
 const getSession = vi.fn()
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ auth: { getSession } }) }))
-vi.mock('@/features/onboarding', () => ({
+vi.mock('@/features/onboarding/components/confirm-school', () => ({
   ConfirmSchoolSheet: ({ open }: { open: boolean }) => <dialog open={open} data-testid="confirm-school" />,
 }))
 

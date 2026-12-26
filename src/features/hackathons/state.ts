@@ -80,10 +80,6 @@ const NEXT: Record<HackathonStatus, OrganiserStatus | null> = {
 /** The organiser goes one step forward at a time. */
 export const nextOrganiserStatus = (status: HackathonStatus): OrganiserStatus | null => NEXT[status]
 
-/** For the confirmation of «Начать»: people may have left since the team was registered. */
-export const teamsBelowMinimum = <T extends { name: string; size: number }>(teams: readonly T[], min: number): T[] =>
-  teams.filter(({ size }) => size < min)
-
 /** null when it is over or was never set. A minute that has begun counts as a whole one. */
 export function deadlineLeft(deadline: string | null, now: Date): TimeLeft | null {
   if (deadline === null) return null

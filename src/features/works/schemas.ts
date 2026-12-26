@@ -163,7 +163,6 @@ export const workDraftSchema = z
     links: v.links && tidyLinks(v.links),
   }))
 export type WorkDraftInput = z.input<typeof workDraftSchema>
-export type WorkDraft = z.output<typeof workDraftSchema>
 
 // Files ------------------------------------------------------------------------------------------------------------
 

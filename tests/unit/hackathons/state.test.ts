@@ -6,7 +6,6 @@ import {
   nextOrganiserStatus,
   shownStatus,
   teamFits,
-  teamsBelowMinimum,
   type HackathonStateInput,
 } from '@/features/hackathons/state'
 import type { HackathonStatus, HackathonViewState } from '@/features/hackathons/types'
@@ -178,18 +177,6 @@ describe('nextOrganiserStatus', () => {
   it('goes forward one step and never finishes', () => {
     const statuses: HackathonStatus[] = ['announced', 'registration_open', 'in_progress', 'judging', 'finished']
     expect(statuses.map(nextOrganiserStatus)).toEqual(['registration_open', 'in_progress', 'judging', null, null])
-  })
-})
-
-describe('teamsBelowMinimum', () => {
-  it('keeps the teams that are too small, in their order', () => {
-    const teams = [
-      { name: 'Eco Coders', size: 1 },
-      { name: 'Қадам', size: 2 },
-      { name: 'Solo', size: 1 },
-    ]
-    expect(teamsBelowMinimum(teams, 2).map((t) => t.name)).toEqual(['Eco Coders', 'Solo'])
-    expect(teamsBelowMinimum(teams, 1)).toEqual([])
   })
 })
 
