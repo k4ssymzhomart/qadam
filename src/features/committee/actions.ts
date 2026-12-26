@@ -1,0 +1,85 @@
+'use server'
+// The star, the private note and the two calls of the search that a page cannot make by itself (P5 §5.6). Only a live seat
+// gets an answer; RLS and `committee_search` ask for it once more.
+import { refresh } from 'next/cache'
+import { getLocale } from 'next-intl/server'
+import type { z } from 'zod'
+import { formError } from '@/features/works/field-errors'
+import type { Locale } from '@/i18n/locales'
+import { requireViewer } from '@/lib/auth/viewer'
+import { dbError, type ActionResult, type AppError } from '@/lib/errors'
+import { createClient } from '@/lib/supabase/server'
+import type { Database } from '@/lib/supabase/types'
+import { countStudents, readStudents, type StudentsPage } from './queries'
+import { countStudentsSchema, moreStudentsSchema, shortlistNoteSchema, shortlistSchema } from './schemas'
+
+type Star = Database['public']['Tables']['shortlists']['Insert']
+type Refused = { ok: false; error: AppError }
+
+const refuse = (key: string): Refused => ({ ok: false, error: { key } })
+const failed = (scope: string, error: { code: string; message: string }): Refused => {
+  console.error({ scope: `committee.${scope}`, code: error.code })
+  return { ok: false, error: dbError(error) }
+}
+
+async function open<T extends z.ZodType>(schema: T, input: unknown) {
+  const parsed = schema.safeParse(input)
+  if (!parsed.success) return { stop: { ok: false as const, error: formError(parsed.error) } }
+  const viewer = await requireViewer()
+  if (!viewer.isCommittee) return { stop: refuse('errors.forbidden') }
+  return { v: parsed.data, viewer }
+}
+
+/**
+ * «В шортлист» and back. It is told what the list shall hold, so a second tap, or one whose answer was lost, finds it done.
+ *
+ * It never calls `refresh()`: on the page of a student that would read the portfolio again, and the student would see one more
+ * view for every star. The button keeps its own state; a list that must lose the card calls `router.refresh()`.
+ */
+export async function toggleShortlist(input: unknown): Promise<ActionResult<{ on: boolean }>> {
+  const { stop, v, viewer } = await open(shortlistSchema, input)
+  if (stop) return stop
+  const shortlists = (await createClient()).from('shortlists')
+  // Whose list it is comes from the trigger: the table does not take an owner from anybody.
+  const star: Partial<Star> = { student_id: v.studentId }
+  const { error } = v.on
+    ? await shortlists.upsert(star as Star, { onConflict: 'owner_id,student_id', ignoreDuplicates: true })
+    : await shortlists.delete().eq('owner_id', viewer.id).eq('student_id', v.studentId)
+  // RLS takes only students who are open to committees: this one has closed the profile in the meantime.
+  if (v.on && error?.code === '42501') return refuse('errors.student_not_found')
+  if (error) return failed('shortlist', error)
+  return { ok: true, data: { on: v.on } }
+}
+
+/** «Заметка» on /committee/shortlist, only there: `refresh()` shows the list as it is now. */
+export async function saveShortlistNote(input: unknown): Promise<ActionResult<{ note: string | null }>> {
+  const { stop, v, viewer } = await open(shortlistNoteSchema, input)
+  if (stop) return stop
+  const { data, error } = await (
+    await createClient()
+  )
+    .from('shortlists')
+    .update({ note: v.note })
+    .eq('owner_id', viewer.id)
+    .eq('student_id', v.studentId)
+    .select('id')
+  if (error) return failed('note', error)
+  refresh()
+  // Whoever closes the profile leaves every list at once, and the note goes with them.
+  if (data.length === 0) return refuse('errors.student_not_found')
+  return { ok: true, data: { note: v.note } }
+}
+
+/** «Показать ещё» */
+export async function loadMoreStudents(input: unknown): Promise<ActionResult<StudentsPage>> {
+  const { stop, v } = await open(moreStudentsSchema, input)
+  if (stop) return stop
+  return { ok: true, data: await readStudents(v.query, v.offset, (await getLocale()) as Locale) }
+}
+
+/** «Показать {n}» for filters that are chosen in the sheet and not applied yet; `more` means «50+». */
+export async function countCommitteeResults(input: unknown): Promise<ActionResult<{ n: number; more: boolean }>> {
+  const { stop, v } = await open(countStudentsSchema, input)
+  if (stop) return stop
+  return { ok: true, data: await countStudents(v.query) }
+}

@@ -2,7 +2,9 @@
 import type { Database } from '@/lib/supabase/types'
 
 export type CertificateKind = Database['public']['Enums']['certificate_kind']
-export type CertificateSegment = 'all' | 'volunteering' | 'projects' | 'hackathons'
+/** `?seg=` on /me/certificates */
+export const CERTIFICATE_SEGMENTS = ['all', 'volunteering', 'projects', 'hackathons'] as const
+export type CertificateSegment = (typeof CERTIFICATE_SEGMENTS)[number]
 /** docs/02 §5.7.6. School and partners as they were on the day of issue. */
 export type CertificateItem = {
   id: string
