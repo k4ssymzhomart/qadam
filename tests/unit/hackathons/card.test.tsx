@@ -58,9 +58,9 @@ describe('HackathonCard (docs/02 §5.7.4)', () => {
     expect(within(card).queryByRole('list')).toBeNull()
   })
 
-  it.each(Object.keys(ru.explore.status) as HackathonStatus[])('%s has its words on the violet card', (status) => {
+  it.each(Object.keys(ru.hackathons.status) as HackathonStatus[])('%s has its words on the violet card', (status) => {
     const pill = within(show({ status })).getByTestId('hackathon-card-status')
-    expect(textOf(pill)).toBe(ru.explore.status[status])
+    expect(textOf(pill)).toBe(ru.hackathons.status[status])
     expect(pill.className).toContain('bg-white')
   })
 

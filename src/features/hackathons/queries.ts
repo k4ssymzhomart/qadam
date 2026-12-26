@@ -10,16 +10,17 @@ import type { Viewer } from '@/lib/auth/viewer'
 import { formatDateRange, formatFileSize, formatShortDateTime, toAlmatyLocal } from '@/lib/dates'
 import { formatGrade } from '@/lib/grade'
 import { createClient } from '@/lib/supabase/server'
-import { deadlineLeft, hackathonStages, hackathonViewState, nextOrganiserStatus, teamFits } from './state'
+import type { Database } from '@/lib/supabase/types'
+import { deadlineLeft, hackathonStages, hackathonViewState, nextOrganiserStatus, shownStatus, teamFits } from './state'
 import type {
   HackathonCardItem,
   HackathonFormValues,
   HackathonPage,
   HackathonStatus,
-  LedTeam,
   OrganiserTeam,
   PartnerItem,
   TeacherHackathon,
+  TeamPerson,
 } from './types'
 
 type Client = Awaited<ReturnType<typeof createClient>>
@@ -61,16 +62,22 @@ const byInterest = (a: Ordered, b: Ordered) =>
   ORDER[a.status] - ORDER[b.status] ||
   (ORDER[a.status] < 3 ? 1 : -1) * (Date.parse(a.starts_at) - Date.parse(b.starts_at))
 
-/** While the registration can still be used */
-const registrationUntil = (
-  row: { status: HackathonStatus; registration_closes_at: string | null },
-  locale: Locale,
-  now: Date,
-) => {
-  const open = row.status === 'announced' || row.status === 'registration_open'
-  const closes = row.registration_closes_at
-  return open && closes && Date.parse(closes) > now.getTime() ? formatShortDateTime(closes, locale) : null
+/** The beginning or the end of the registration, while it is ahead and still means something */
+const registrationTime = (status: HackathonStatus, at: string | null, locale: Locale, now: Date) => {
+  const open = status === 'announced' || status === 'registration_open'
+  return open && at && Date.parse(at) > now.getTime() ? formatShortDateTime(at, locale) : null
 }
+/** What the pill says to a reader */
+const pillOf = (
+  row: { status: HackathonStatus; registration_opens_at: string | null; registration_closes_at: string | null },
+  now: Date,
+) =>
+  shownStatus({
+    status: row.status,
+    registrationOpensAt: row.registration_opens_at,
+    registrationClosesAt: row.registration_closes_at,
+    now,
+  })
 
 // Lists ------------------------------------------------------------------------------------------------------
 
@@ -83,8 +90,8 @@ export async function getHackathonCards(
   const { data, error } = await supabase
     .from('hackathons')
     .select(
-      `id, school_id, title, summary, status, starts_at, ends_at, registration_closes_at, min_team_size, max_team_size,
-      partners(${PARTNER}), hackathon_teams(id)`,
+      `id, school_id, title, summary, status, starts_at, ends_at, registration_opens_at, registration_closes_at,
+      min_team_size, max_team_size, partners(${PARTNER}), hackathon_teams(id)`,
     )
     .order('starts_at', { ascending: false })
     .limit(LIST)
@@ -94,10 +101,10 @@ export async function getHackathonCards(
     href: `/hackathons/${row.id}`,
     title: row.title,
     summary: row.summary,
-    status: row.status,
+    status: pillOf(row, now),
     dates: formatDateRange(row.starts_at, row.ends_at, locale),
     teamSize: { min: row.min_team_size, max: row.max_team_size },
-    registrationUntil: registrationUntil(row, locale, now),
+    registrationUntil: registrationTime(row.status, row.registration_closes_at, locale, now),
     partners: partnersOf(supabase, [row.partners], locale),
     teams: seesTeams(viewer, row.school_id) ? row.hackathon_teams.length : null,
   }))
@@ -136,6 +143,13 @@ const inOrder = <T extends Member>(team: { owner_id: string; team_members: T[] }
   )
 const leadsIt = (team: { owner_id: string; team_members: Member[] }, userId: string) =>
   team.owner_id === userId || team.team_members.some((member) => member.user_id === userId && member.is_lead)
+
+type Profile = { display_name: string; avatar_preset: string | null } | null
+/** Without the id of the person: nothing on the page needs it */
+const teamPerson = ({ profiles: person }: { profiles: Profile }): TeamPerson => ({
+  name: person?.display_name ?? null,
+  avatar: person?.avatar_preset && isArtName(person.avatar_preset) ? person.avatar_preset : null,
+})
 
 type SubmittedWork = { body: string | null; links: unknown; files: StoredFile[] }
 
@@ -216,20 +230,12 @@ async function organiserTeams(
   )
 }
 
-/** `size` counts everybody: `members` leaves out people whose name nobody may read any more. */
-export type LedTeamWithSize = LedTeam & { size: number }
-export type HackathonPageData = Omit<HackathonPage, 'ledTeams'> & {
-  ledTeams: LedTeamWithSize[]
-  /** «До дедлайна {time}», while the materials are taken */
-  timeLeft: ReturnType<typeof deadlineLeft>
-}
-
 export async function getHackathonPage(
   viewer: Viewer,
   id: string,
   locale: Locale,
   now: Date = new Date(),
-): Promise<HackathonPageData | null> {
+): Promise<HackathonPage | null> {
   const supabase = await createClient()
   const [{ data: row, error }, { data: places, error: noPlaces }, { data: mine, error: noTeams }, certificate] =
     await Promise.all([
@@ -302,6 +308,7 @@ export async function getHackathonPage(
     summary: row.summary,
     description: row.description,
     status: row.status,
+    shownStatus: organises ? row.status : pillOf(row, now),
     dates: formatDateRange(row.starts_at, row.ends_at, locale),
     teamSize: { min: row.min_team_size, max: row.max_team_size },
     maxTeams: row.max_teams,
@@ -317,7 +324,9 @@ export async function getHackathonPage(
       now,
     }).map(({ key, at, state: stage }) => ({ key, date: at && formatShortDateTime(at, locale), state: stage })),
     state,
-    registrationUntil: registrationUntil(row, locale, now),
+    ownSchool: viewer.schoolId === row.school_id,
+    registrationFrom: registrationTime(row.status, row.registration_opens_at, locale, now),
+    registrationUntil: registrationTime(row.status, row.registration_closes_at, locale, now),
     submitUntil: formatShortDateTime(closesAt, locale),
     timeLeft: row.status === 'in_progress' ? deadlineLeft(closesAt, now) : null,
     myTeam: registered
@@ -325,18 +334,14 @@ export async function getHackathonPage(
           id: registered.id,
           name: registered.name,
           isLead,
-          members: inOrder(registered).map(({ user_id, profiles: person }) => ({
-            id: user_id,
-            name: person?.display_name ?? null,
-            avatar: person?.avatar_preset && isArtName(person.avatar_preset) ? person.avatar_preset : null,
-          })),
+          members: inOrder(registered).map(teamPerson),
           submittedAt: submittedAt && formatShortDateTime(submittedAt, locale),
         }
       : null,
     ledTeams: led.map((team) => ({
       id: team.id,
       name: team.name,
-      members: inOrder(team).flatMap(({ profiles: person }) => (person ? [person.display_name] : [])),
+      members: inOrder(team).map(teamPerson),
       size: team.team_members.length,
       fits: teamFits(team.team_members.length, row.min_team_size, row.max_team_size),
     })),
@@ -396,6 +401,47 @@ const NEW: HackathonFormValues = {
   visibility: 'school',
 }
 
+/** What the organiser's form shows and `saveHackathon` checks */
+export const HACKATHON_FORM = `id, school_id, title, summary, description, status, visibility, partner_id,
+  registration_opens_at, registration_closes_at, starts_at, ends_at, submission_deadline, min_team_size, max_team_size,
+  max_teams` as const
+type FormRow = Pick<
+  Database['public']['Tables']['hackathons']['Row'],
+  | 'id'
+  | 'title'
+  | 'summary'
+  | 'description'
+  | 'visibility'
+  | 'partner_id'
+  | 'registration_opens_at'
+  | 'registration_closes_at'
+  | 'starts_at'
+  | 'ends_at'
+  | 'submission_deadline'
+  | 'min_team_size'
+  | 'max_team_size'
+  | 'max_teams'
+>
+export function formValues(row: FormRow): HackathonFormValues {
+  const local = (at: string | null) => (at ? toAlmatyLocal(at) : '')
+  return {
+    id: row.id,
+    title: row.title,
+    summary: row.summary ?? '',
+    description: row.description ?? '',
+    registrationOpensAt: local(row.registration_opens_at),
+    registrationClosesAt: local(row.registration_closes_at),
+    startsAt: local(row.starts_at),
+    endsAt: local(row.ends_at),
+    submissionDeadline: local(row.submission_deadline),
+    minTeamSize: row.min_team_size,
+    maxTeamSize: row.max_team_size,
+    maxTeams: row.max_teams,
+    partnerId: row.partner_id,
+    visibility: row.visibility === 'public' ? 'public' : 'school',
+  }
+}
+
 export type HackathonFormData = {
   values: HackathonFormValues
   /** null for a new one */
@@ -425,34 +471,10 @@ export async function getHackathonForm(
 
   const { data: row, error: unread } = await supabase
     .from('hackathons')
-    .select(
-      `id, school_id, title, summary, description, status, visibility, partner_id, registration_opens_at,
-      registration_closes_at, starts_at, ends_at, submission_deadline, min_team_size, max_team_size, max_teams`,
-    )
+    .select(HACKATHON_FORM)
     .eq('id', id)
     .maybeSingle()
   check('hackathons.form', unread)
   if (!row || row.school_id !== viewer.schoolId) return null
-  const local = (at: string | null) => (at ? toAlmatyLocal(at) : '')
-  return {
-    values: {
-      id: row.id,
-      title: row.title,
-      summary: row.summary ?? '',
-      description: row.description ?? '',
-      registrationOpensAt: local(row.registration_opens_at),
-      registrationClosesAt: local(row.registration_closes_at),
-      startsAt: local(row.starts_at),
-      endsAt: local(row.ends_at),
-      submissionDeadline: local(row.submission_deadline),
-      minTeamSize: row.min_team_size,
-      maxTeamSize: row.max_team_size,
-      maxTeams: row.max_teams,
-      partnerId: row.partner_id,
-      visibility: row.visibility === 'public' ? 'public' : 'school',
-    },
-    status: row.status,
-    partners: options,
-    locked: lockedFields(row.status),
-  }
+  return { values: formValues(row), status: row.status, partners: options, locked: lockedFields(row.status) }
 }

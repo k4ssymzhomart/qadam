@@ -2,6 +2,7 @@
 // server. Times are read on the clock of Almaty, wherever the teacher's laptop thinks it is.
 import { z } from 'zod'
 import { addErrors, errorsOf, type FieldErrors } from '@/features/works/field-errors'
+import { draftVersion } from '@/features/works/schemas'
 import { fits, tidyLine, tidyText } from '@/features/works/text'
 import type { HackathonFormValues, OrganiserStatus } from './types'
 
@@ -92,6 +93,8 @@ export const hackathonSchema = z
     visibility: z.enum(['school', 'public']),
     /** «Сразу открыть регистрацию», only for a new one */
     openRegistrationNow: z.boolean().default(false),
+    /** An edit: the fields this person has changed. The form may be older than the row, and only these are written. */
+    changed: z.array(z.string()).max(40).optional(),
   })
   .superRefine((v, ctx) => addErrors(ctx, checkHackathon(v)))
   .transform((v) => ({
@@ -124,5 +127,6 @@ export const submitMaterialsSchema = z.object({
   hackathonId: id,
   teamId: id,
   workId: id,
+  version: draftVersion,
   noSurnameConfirmed: z.boolean(),
 })

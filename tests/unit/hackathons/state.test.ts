@@ -4,6 +4,7 @@ import {
   hackathonStages,
   hackathonViewState,
   nextOrganiserStatus,
+  shownStatus,
   teamFits,
   teamsBelowMinimum,
   type HackathonStateInput,
@@ -154,6 +155,22 @@ describe('hackathonViewState', () => {
     expect(state({ ...mine, submissionDeadline: null })).toBe('upload')
     expect(state({ ...mine, submissionDeadline: null, endsAt: '2026-12-15T06:00:00+00:00' })).toBe('submissionClosed')
     expect(state({ ...mine, endsAt: '2026-12-15T06:00:00+00:00' })).toBe('upload') // the deadline counts, not the end
+  })
+})
+
+describe('shownStatus', () => {
+  const shown = (change: Partial<HackathonStateInput>) => shownStatus({ ...base, ...change })
+
+  it('does not call a registration open outside its window', () => {
+    expect(shown({})).toBe('registration_open')
+    expect(shown({ registrationOpensAt: null, registrationClosesAt: null })).toBe('registration_open')
+    expect(shown({ registrationOpensAt: '2026-12-16T04:00:00+00:00' })).toBe('announced')
+    expect(shown({ registrationClosesAt: '2026-12-15T07:00:00+00:00' })).toBe('announced')
+  })
+
+  it('leaves every other status as it is', () => {
+    for (const status of ['announced', 'in_progress', 'judging', 'finished'] as const)
+      expect(shown({ status, registrationClosesAt: '2026-12-01T07:00:00+00:00' })).toBe(status)
   })
 })
 

@@ -6,21 +6,21 @@ import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { getLocale } from 'next-intl/server'
 import type { z } from 'zod'
-import { WORK_TITLE } from '@/config/limits'
 import { track } from '@/features/analytics/track'
 import { flushTelegram } from '@/features/notifications/telegram-fanout'
 import { formError } from '@/features/works/field-errors'
 import { readWorkLinks } from '@/features/works/links'
 import { getWorkForm } from '@/features/works/queries'
-import { checkMaterials } from '@/features/works/schemas'
+import { checkMaterials, DRAFT_CHANGED } from '@/features/works/schemas'
 import type { WorkForm, WorkStatus } from '@/features/works/types'
 import type { Locale } from '@/i18n/locales'
 import { requireViewer, type Viewer } from '@/lib/auth/viewer'
 import { dbError, type ActionResult, type AppError } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/supabase/types'
-import { lockedFields } from './queries'
+import { formValues, HACKATHON_FORM, lockedFields } from './queries'
 import * as S from './schemas'
+import { closesAt, takesMaterials } from './state'
 import type { HackathonFormValues, HackathonStatus, OrganiserStatus } from './types'
 
 type Client = Awaited<ReturnType<typeof createClient>>
@@ -111,8 +111,7 @@ const TIMES: readonly Column[] = [
 /** The form knows minutes: the seconds that a row may hold are no change. */
 const minute = (time: unknown) => (typeof time === 'string' ? Math.floor(Date.parse(time) / 60_000) : null)
 const differs = (column: Column, a: unknown, b: unknown) => (TIMES.includes(column) ? minute(a) !== minute(b) : a !== b)
-/** Materials are taken until their deadline; without one, until the end. */
-const closesAt = (h: { submission_deadline: string | null; ends_at: string }) => h.submission_deadline ?? h.ends_at
+const isAhead = (time: string | null | undefined) => Date.parse(time ?? '') > Date.now()
 
 /** RLS shows the active partners, but a foreign key would take any. */
 async function knownPartner(supabase: Client, partnerId: string | null) {
@@ -122,57 +121,67 @@ async function knownPartner(supabase: Client, partnerId: string | null) {
 }
 
 /** Teams that are registered keep their place and their people. */
-async function fitsTeams(supabase: Client, id: string, v: Values): Promise<Refused | null> {
+async function fitsTeams(
+  supabase: Client,
+  id: string,
+  limits: { max_team_size: number; max_teams: number | null },
+): Promise<Refused | null> {
   const { data, error } = await supabase
     .from('hackathon_teams')
     .select('team_id, teams(team_members(user_id))')
     .eq('hackathon_id', id)
   if (error) return failed('save.teams', error)
   const biggest = Math.max(0, ...data.map((row) => row.teams?.team_members.length ?? 0))
-  if (v.maxTeamSize < biggest)
+  if (limits.max_team_size < biggest)
     return refuse('hackathons.builder.errMaxBelowTeam', 'maxTeamSize', { n: String(biggest) })
-  if (v.maxTeams !== null && v.maxTeams < data.length)
+  if (limits.max_teams !== null && limits.max_teams < data.length)
     return refuse('hackathons.builder.errMaxTeamsBelow', 'maxTeams', { n: String(data.length) })
   return null
 }
 
-/** Writes what this person has changed, as long as the hackathon still has the status that was checked. */
+/**
+ * Writes what this person has changed, as long as the hackathon still has the status that was checked. The form may be
+ * older than the row: a field that `changed` does not name stays as a colleague has saved it, and the rules are checked
+ * on what the hackathon will be.
+ */
 async function saveEdit(
   supabase: Client,
   viewer: Viewer,
   id: string,
   v: Values,
 ): Promise<Refused | { ok: true; status: HackathonStatus }> {
-  const { data: row, error } = await supabase
-    .from('hackathons')
-    .select(
-      `school_id, status, title, summary, description, partner_id, visibility, registration_opens_at,
-      registration_closes_at, starts_at, ends_at, submission_deadline, min_team_size, max_team_size, max_teams`,
-    )
-    .eq('id', id)
-    .maybeSingle()
+  const { data: row, error } = await supabase.from('hackathons').select(HACKATHON_FORM).eq('id', id).maybeSingle()
   if (error) return failed('save.read', error)
   if (!row) return refuse('errors.hackathon_not_found')
   if (row.school_id !== viewer.schoolId) return refuse('errors.forbidden')
 
   const all = columnsOf(v)
-  const changed = (Object.keys(all) as Column[]).filter((column) => differs(column, all[column], row[column]))
+  const changed = (Object.keys(all) as Column[])
+    .filter((column) => v.changed?.includes(FIELD_OF[column]) ?? true)
+    .filter((column) => differs(column, all[column], row[column]))
   const locked = lockedFields(row.status)
   const late = changed.find((column) => locked.includes(FIELD_OF[column]))
   if (late) return outdated('hackathons.builder.errLocked', FIELD_OF[late])
   if (changed.includes('partner_id') && !(await knownPartner(supabase, v.partnerId)))
     return refuse('errors.invalid_input', 'partnerId')
+
+  const columns: Columns = Object.fromEntries(changed.map((column) => [column, all[column]]))
+  const next = { ...row, ...columns }
+  const [wrong, ...more] = Object.entries(S.checkHackathon(formValues(next))).map(([field, e]) => ({ ...e, field }))
+  if (wrong) {
+    refresh() // it does not fit what a colleague has saved: the form shows that now
+    return { ok: false, error: { ...wrong, ...(more.length > 0 && { more }) } as AppError }
+  }
   if (row.status === 'registration_open' && (changed.includes('max_team_size') || changed.includes('max_teams'))) {
-    const refused = await fitsTeams(supabase, id, v)
+    const refused = await fitsTeams(supabase, id, next)
     if (refused) return refused
   }
   // While the teams work, the time for their materials may move, but not into the past: nobody would have known.
-  const closes = closesAt({ ends_at: v.endsAt, submission_deadline: v.submissionDeadline })
-  if (row.status === 'in_progress' && minute(closes) !== minute(closesAt(row)) && Date.parse(closes) <= Date.now())
-    return refuse('hackathons.builder.errDeadlinePast', v.submissionDeadline ? 'submissionDeadline' : 'endsAt')
+  const closes = closesAt(next)
+  if (row.status === 'in_progress' && minute(closes) !== minute(closesAt(row)) && !isAhead(closes))
+    return refuse('hackathons.builder.errDeadlinePast', next.submission_deadline ? 'submissionDeadline' : 'endsAt')
 
   if (changed.length > 0) {
-    const columns: Columns = Object.fromEntries(changed.map((column) => [column, all[column]]))
     const { data, error: refused } = await supabase
       .from('hackathons')
       .update(columns)
@@ -209,6 +218,9 @@ export async function saveHackathon(input: unknown): Promise<ActionResult | (Ref
   const { stop, v, viewer, supabase } = await open(S.hackathonSchema, input)
   if (stop) return stop
   if (!viewer.isStaff) return refuse('errors.forbidden')
+  // Opened before its window, the registration would call a whole school to a button that does not work yet
+  if (v.openRegistrationNow && !v.id && isAhead(v.registrationOpensAt))
+    return refuse('hackathons.builder.openNowLater', 'registrationOpensAt')
 
   let id = v.id ?? (await savedBefore(supabase, viewer, v))
   let status: HackathonStatus = 'announced'
@@ -227,15 +239,17 @@ export async function saveHackathon(input: unknown): Promise<ActionResult | (Ref
     if (error) return failed('create', error)
     id = data.id
   }
-  if (v.openRegistrationNow && status === 'announced') {
+  if (v.openRegistrationNow && !v.id && status === 'announced') {
     const { error } = await supabase.rpc('set_hackathon_status', { p_hackathon_id: id, p_status: 'registration_open' })
     if (error) {
       failed('create.open', error)
-      return { ...refuse('hackathons.builder.openFailed'), savedId: id }
+      return { ...outdated('hackathons.builder.openFailed'), savedId: id }
     }
     after(flushTelegram)
   }
-  redirect(`/hackathons/${id}`)
+  // The page takes the place of the form: «back» must not lead to a form that is done with, but to a list as it is now
+  refresh()
+  redirect(`/hackathons/${id}`, 'replace')
 }
 
 /** Only while it is announced: later, teams have registered. Leads to the list. */
@@ -256,7 +270,8 @@ export async function deleteHackathon(input: unknown): Promise<ActionResult> {
     // No row: the first tap went through.
     if (row) return outdated(row.status === 'announced' ? 'errors.forbidden' : 'hackathons.builder.errDelete')
   }
-  redirect('/teacher/hackathons')
+  refresh()
+  redirect('/teacher/hackathons', 'replace')
 }
 
 /** One step forward; `finished` belongs to P7. */
@@ -265,12 +280,15 @@ export async function setHackathonStatus(input: unknown): Promise<ActionResult<{
   if (stop) return stop
   const { data: row, error: unread } = await supabase
     .from('hackathons')
-    .select('status')
+    .select('status, registration_opens_at')
     .eq('id', v.hackathonId)
     .maybeSingle()
   if (unread) return failed('status', unread)
   // The database takes the same step again and would write to the whole school a second time.
   if (row?.status !== v.status) {
+    // The school hears of an open registration once: not before anybody can use it.
+    if (v.status === 'registration_open' && isAhead(row?.registration_opens_at))
+      return outdated('hackathons.builder.openNowLater')
     const { error } = await supabase.rpc('set_hackathon_status', {
       p_hackathon_id: v.hackathonId,
       p_status: v.status,
@@ -357,10 +375,6 @@ const placeOf = (supabase: Client, { hackathonId, teamId }: Place) =>
     .eq('team_id', teamId)
     .maybeSingle()
 
-/** As `hackathonViewState` offers it: while the hackathon runs. The database would take them during the registration too. */
-const takesMaterials = (h: { status: HackathonStatus; submission_deadline: string | null; ends_at: string }) =>
-  h.status === 'in_progress' && Date.now() <= Date.parse(closesAt(h))
-
 /** One work per team and hackathon: with two of them, everybody uses the first. */
 const materialsOf = (supabase: Client, { hackathonId, teamId }: Place) =>
   supabase
@@ -400,7 +414,8 @@ export async function ensureMaterialsWork(input: unknown): Promise<ActionResult<
       .maybeSingle()
     const row: Partial<NewWork> = {
       type: 'project',
-      title: [...`${place.teams.name} · ${place.hackathons.title}`].slice(0, WORK_TITLE.max).join('').trim(),
+      // Without the team: next to a pseudonym its name would tell the school who is behind it (N5).
+      title: place.hackathons.title,
       team_id: v.teamId,
       hackathon_id: v.hackathonId,
       visibility: 'school',
@@ -428,7 +443,15 @@ export async function ensureMaterialsWork(input: unknown): Promise<ActionResult<
  */
 export async function submitFinalMaterials(input: unknown): Promise<ActionResult> {
   const { stop, v, viewer, supabase } = await open(S.submitMaterialsSchema, input)
-  if (stop) return stop
+  return stop ?? handIn(supabase, viewer, v)
+}
+
+async function handIn(
+  supabase: Client,
+  viewer: Viewer,
+  v: z.output<typeof S.submitMaterialsSchema>,
+  again = false,
+): Promise<ActionResult> {
   const { data: place, error } = await placeOf(supabase, v)
   if (error) return failed('final', error)
   if (!place?.teams) return outdated('errors.team_not_registered')
@@ -445,13 +468,16 @@ export async function submitFinalMaterials(input: unknown): Promise<ActionResult
 
   const { data: work, error: unread } = await supabase
     .from('works')
-    .select('status, body, links, author_display, work_files(id)')
+    .select('status, updated_at, body, links, author_display, work_files(id)')
     .eq('id', v.workId)
     .eq('team_id', v.teamId)
     .eq('hackathon_id', v.hackathonId)
     .maybeSingle()
   if (unread) return failed('final.read', unread)
   if (!work) return outdated('errors.work_must_belong_to_team')
+  const submits = EDITABLE.includes(work.status)
+  // A teammate has changed it: the lead sends only what the sheet has shown
+  if (submits && work.updated_at !== v.version) return outdated(DRAFT_CHANGED)
   // The sheet asks the same; the database would take 50 characters, because it counts the summary too.
   const [wrong] = Object.entries(
     checkMaterials({
@@ -465,9 +491,13 @@ export async function submitFinalMaterials(input: unknown): Promise<ActionResult
   if (wrong) return refuse(wrong[1].key, wrong[0], wrong[1].values)
 
   // Sent for review on its own page already: then it only has to be handed in.
-  const submits = EDITABLE.includes(work.status)
   if (submits) {
     const { error: refused } = await supabase.rpc('submit_work', { p_work_id: v.workId })
+    if (refused?.message === 'forbidden' && !again) {
+      // Somebody else was a moment faster? Read again, the materials are in already, or only have to be handed in.
+      const { data: now } = await supabase.from('works').select('status').eq('id', v.workId).maybeSingle()
+      if (now && !EDITABLE.includes(now.status)) return handIn(supabase, viewer, v, true)
+    }
     if (refused) return failed('final.submit', refused)
   }
   const { error: refused } = await supabase.rpc('submit_hackathon_materials', {

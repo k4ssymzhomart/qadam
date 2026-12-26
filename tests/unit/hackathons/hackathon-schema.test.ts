@@ -212,8 +212,10 @@ describe('the small inputs', () => {
     expect(registerSchema.parse(ids)).toEqual(ids)
     expect(materialsSchema.parse(ids)).toEqual(ids)
     expect(registerSchema.safeParse({ hackathonId: hackathon }).success).toBe(false)
-    expect(submitMaterialsSchema.safeParse({ ...ids, workId: team, noSurnameConfirmed: true }).success).toBe(true)
-    expect(submitMaterialsSchema.safeParse({ ...ids, workId: team }).success).toBe(false)
+    const sent = { ...ids, workId: team, version: '2026-12-26T10:00:00.123456+00:00', noSurnameConfirmed: true }
+    expect(submitMaterialsSchema.safeParse(sent).success).toBe(true)
+    expect(submitMaterialsSchema.safeParse({ ...sent, version: undefined }).success).toBe(false)
+    expect(submitMaterialsSchema.safeParse({ ...sent, noSurnameConfirmed: undefined }).success).toBe(false)
     expect(hackathonIdSchema.safeParse({ id: hackathon }).success).toBe(true)
   })
 })

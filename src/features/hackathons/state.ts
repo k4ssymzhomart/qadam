@@ -1,5 +1,5 @@
 // What /hackathons/[id] offers this viewer now (P4 §6). Pure; the RPCs check the same rules once more.
-import type { HackathonStage, HackathonStatus, HackathonViewState, OrganiserStatus } from './types'
+import type { HackathonStage, HackathonStatus, HackathonViewState, OrganiserStatus, TimeLeft } from './types'
 
 export type HackathonStateInput = {
   status: HackathonStatus
@@ -24,7 +24,24 @@ export type HackathonStateInput = {
 
 const time = (at: string) => Date.parse(at)
 
+/** Materials are taken until their deadline; without one, until the end. */
+export const closesAt = (h: { submission_deadline: string | null; ends_at: string }) =>
+  h.submission_deadline ?? h.ends_at
+/** While the hackathon runs. The database would take them during the registration too. */
+export const takesMaterials = (h: { status: HackathonStatus; submission_deadline: string | null; ends_at: string }) =>
+  h.status === 'in_progress' && Date.now() <= time(closesAt(h))
+
 export const teamFits = (size: number, min: number, max: number): boolean => size >= min && size <= max
+
+type RegistrationWindow = Pick<HackathonStateInput, 'registrationOpensAt' | 'registrationClosesAt' | 'now'>
+function registrationWindow({ registrationOpensAt: opens, registrationClosesAt: closes, now }: RegistrationWindow) {
+  if (closes !== null && now.getTime() >= time(closes)) return 'over'
+  return opens !== null && now.getTime() < time(opens) ? 'ahead' : 'open'
+}
+
+/** The pill for readers: outside its window the registration is not open, although the organiser has opened it. */
+export const shownStatus = (input: RegistrationWindow & { status: HackathonStatus }): HackathonStatus =>
+  input.status === 'registration_open' && registrationWindow(input) !== 'open' ? 'announced' : input.status
 
 export function hackathonViewState(input: HackathonStateInput): HackathonViewState {
   const { registered, led, minTeamSize, maxTeamSize, maxTeams } = input
@@ -36,9 +53,9 @@ export function hackathonViewState(input: HackathonStateInput): HackathonViewSta
       return 'soon'
     case 'registration_open': {
       if (registered) return 'registered'
-      const over = input.registrationClosesAt !== null && now >= time(input.registrationClosesAt)
-      if (over || (maxTeams !== null && input.teams >= maxTeams)) return 'registrationClosed'
-      if (input.registrationOpensAt !== null && now < time(input.registrationOpensAt)) return 'soon'
+      const registration = registrationWindow(input)
+      if (registration === 'over' || (maxTeams !== null && input.teams >= maxTeams)) return 'registrationClosed'
+      if (registration === 'ahead') return 'soon'
       if (led.some(({ size }) => teamFits(size, minTeamSize, maxTeamSize))) return 'register'
       return led.length > 0 ? 'sizeHint' : 'buildTeam'
     }
@@ -68,10 +85,7 @@ export const teamsBelowMinimum = <T extends { name: string; size: number }>(team
   teams.filter(({ size }) => size < min)
 
 /** null when it is over or was never set. A minute that has begun counts as a whole one. */
-export function deadlineLeft(
-  deadline: string | null,
-  now: Date,
-): { days: number; hours: number; minutes: number } | null {
+export function deadlineLeft(deadline: string | null, now: Date): TimeLeft | null {
   if (deadline === null) return null
   const minutes = Math.ceil((time(deadline) - now.getTime()) / 60_000)
   if (!(minutes > 0)) return null

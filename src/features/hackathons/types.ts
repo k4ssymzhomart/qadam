@@ -54,16 +54,18 @@ export type HackathonStage = {
   date: string | null
   state: 'done' | 'now' | 'next'
 }
+/** `name` is null for somebody whom the school has removed: nobody may read it any more. */
+export type TeamPerson = { name: string | null; avatar: ArtName | null }
 export type MyHackathonTeam = {
   id: string
   name: string
   isLead: boolean
-  members: { id: string; name: string | null; avatar: ArtName | null }[]
+  members: TeamPerson[]
   /** «20 дек., 17:42», or null before the final materials */
   submittedAt: string | null
 }
 /** A team I lead that is not registered anywhere yet */
-export type LedTeam = { id: string; name: string; members: string[]; fits: boolean }
+export type LedTeam = { id: string; name: string; members: TeamPerson[]; size: number; fits: boolean }
 
 export type OrganiserTeam = {
   id: string
@@ -80,12 +82,17 @@ export type OrganiserView = {
   next: OrganiserStatus | null
 }
 
+/** «До дедлайна {time}» */
+export type TimeLeft = { days: number; hours: number; minutes: number }
+
 export type HackathonPage = {
   id: string
   title: string
   summary: string | null
   description: string | null
   status: HackathonStatus
+  /** For the pill: readers see `announced` while the registration is outside its window (`shownStatus`) */
+  shownStatus: HackathonStatus
   dates: string
   teamSize: { min: number; max: number }
   maxTeams: number | null
@@ -93,9 +100,15 @@ export type HackathonPage = {
   partners: PartnerItem[]
   stages: HackathonStage[]
   state: HackathonViewState
+  /** Only while it is ahead, like `registrationUntil` */
+  registrationFrom: string | null
   registrationUntil: string | null
   /** «21 дек., 18:00» */
   submitUntil: string | null
+  /** Only while the materials are taken */
+  timeLeft: TimeLeft | null
+  /** The school of the viewer, also while it has not confirmed them yet */
+  ownSchool: boolean
   myTeam: MyHackathonTeam | null
   ledTeams: LedTeam[]
   /** Ranks by the team's name, once P7 has written them */

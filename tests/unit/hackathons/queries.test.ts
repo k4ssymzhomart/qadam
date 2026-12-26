@@ -122,6 +122,17 @@ describe('the lists', () => {
     expect(await until({ registration_closes_at: null })).toBeNull()
   })
 
+  it('shows «Скоро» while the window of an open registration is still ahead, or over', async () => {
+    const status = async (change: object) => {
+      database({ hackathons: { data: [{ ...row, hackathon_teams: [], ...change }] } })
+      return (await getHackathonCards(student, 'ru', now))[0]!.status
+    }
+    expect(await status({})).toBe('registration_open')
+    expect(await status({ registration_opens_at: '2026-12-16T05:00:00Z' })).toBe('announced')
+    expect(await status({ registration_closes_at: '2026-12-14T05:00:00Z' })).toBe('announced')
+    expect(await status({ status: 'judging', registration_closes_at: '2026-12-14T05:00:00Z' })).toBe('judging')
+  })
+
   it('does not say «0 teams» to somebody who cannot see them', async () => {
     database({ hackathons: { data: [{ ...row, hackathon_teams: [] }] } })
     const teams = async (viewer: Viewer) => (await getHackathonCards(viewer, 'ru', now))[0]!.teams
@@ -193,20 +204,22 @@ describe('getHackathonPage', () => {
       places: [{ team_id: 'x', rank: null, teams: { name: 'X' } }],
     })
     expect(seen).toMatchObject({ state: 'register', myTeam: null, teams: 1, organiser: null, results: [] })
+    const people = (...names: string[]) => names.map((name) => ({ name, avatar: null }))
     expect(seen.ledTeams).toEqual([
-      { id: 'big', name: 'Команда big', members: ['1', '2', '3', '4', '5'], size: 5, fits: false },
-      { id: 'a', name: 'Команда a', members: ['me', 'anna'], size: 2, fits: true },
+      { id: 'big', name: 'Команда big', members: people('1', '2', '3', '4', '5'), size: 5, fits: false },
+      { id: 'a', name: 'Команда a', members: people('me', 'anna'), size: 2, fits: true },
     ])
   })
 
   it('counts a member who has no name any more', async () => {
     const teams = [team('a', { team_members: [mate('me', '1'), mate('gone', '2', { profiles: null })] })]
-    expect((await page(student, { teams })).ledTeams).toMatchObject([{ members: ['me'], size: 2, fits: true }])
+    const members = [
+      { name: 'me', avatar: null },
+      { name: null, avatar: null },
+    ]
+    expect((await page(student, { teams })).ledTeams).toMatchObject([{ members, size: 2, fits: true }])
     const registered = [team('a', { ...teams[0], hackathon_teams: { hackathon_id: 'h', submitted_at: null } })]
-    expect((await page(student, { teams: registered })).myTeam!.members).toEqual([
-      { id: 'me', name: 'me', avatar: null },
-      { id: 'gone', name: null, avatar: null },
-    ])
+    expect((await page(student, { teams: registered })).myTeam!.members).toEqual(members)
   })
 
   it('follows the team from the registration to the certificate', async () => {
@@ -249,6 +262,36 @@ describe('getHackathonPage', () => {
     expect(await page(student, { hackathon: over, places })).toMatchObject({ state: 'results' })
     // Ranks stay secret until the hackathon is finished.
     expect((await page(student, { hackathon: { status: 'judging' }, places })).results).toEqual([])
+  })
+
+  it('says from when to register while that is ahead, whatever the status is', async () => {
+    const ahead = { registration_opens_at: '2026-12-16T05:00:00Z' }
+    expect(await page(student, { hackathon: ahead, teams: [team('a')] })).toMatchObject({
+      state: 'soon',
+      status: 'registration_open',
+      shownStatus: 'announced',
+      registrationFrom: '16 дек., 10:00',
+      registrationUntil: '18 дек., 18:00',
+    })
+    expect(await page(student, { hackathon: { ...ahead, status: 'announced' } })).toMatchObject({
+      state: 'soon',
+      registrationFrom: '16 дек., 10:00',
+    })
+    expect(await page(student, { teams: [team('a')] })).toMatchObject({
+      shownStatus: 'registration_open',
+      registrationFrom: null,
+    })
+    expect(await page(student, { hackathon: { ...ahead, status: 'in_progress' } })).toMatchObject({
+      registrationFrom: null,
+    })
+  })
+
+  it('knows whether it is the school of the reader, also of one who waits for the confirmation', async () => {
+    const own = async (viewer: Viewer) => (await page(viewer)).ownSchool
+    db.rpc.mockReturnValue({ data: [] })
+    expect(await own(who({}))).toBe(true)
+    expect(await own(visitor)).toBe(false)
+    expect(await own(admin)).toBe(false)
   })
 
   it('shows others the announcement only', async () => {
