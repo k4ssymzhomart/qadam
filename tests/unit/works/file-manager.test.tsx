@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within, type RenderOptions } from '@testing-library/react'
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider, Toaster } from '@/components/ui/toast'
 import type { EditableFile, WorkLink } from '@/features/works/types'
@@ -330,6 +330,18 @@ describe('files in the work', () => {
     await waitFor(() => expect(textOf(rows()[0])).toContain('Итог.pdf'))
   })
 
+  it('renames one on a step of the builder, which is a form too', async () => {
+    const goOn = vi.fn((event: FormEvent) => event.preventDefault())
+    const Step = ({ children }: { children: ReactNode }) => <form onSubmit={goOn}>{children}</form>
+    show({ files: [saved('a', 'Отчёт.pdf')] }, { wrapper: Step })
+    await choose(0, 'file-rename')
+    expect(document.querySelector('form form')).toBeNull()
+    fireEvent.change(by('file-rename-input'), { target: { value: 'Итог' } })
+    await press(by('file-rename-save'))
+    expect(actions.renameWorkFile).toHaveBeenCalledWith({ fileId: 'a', fileName: 'Итог' })
+    expect(goOn).not.toHaveBeenCalled()
+  })
+
   it('moves one, says its place, and moves it back when the server refuses', async () => {
     show({ files: [saved('a'), saved('b')] })
     const ids = () => rows().map((row) => row.dataset.id)
@@ -440,6 +452,44 @@ describe('links', () => {
     expect(taken).toBeNull()
     expect(document.activeElement).toBe(field())
   })
+
+  it('say why, for a page that lists all its mistakes and leads to them', () => {
+    show({ id: 'files-field', links: [link('example.kz')] })
+    expect(field().id).toBe('files-field-link')
+    expect(manager!.wrongLink()).toBeNull()
+    for (const [typed, reason] of [
+      ['   ', null],
+      ['https://github.com/star/bot', null],
+      ['http://github.com', 'projects.builder.linkHttps'],
+      ['https://example.kz', 'projects.builder.linkDuplicate'],
+    ] as const) {
+      type(typed)
+      expect(manager!.wrongLink()).toBe(reason)
+    }
+    expect(field().getAttribute('aria-invalid')).not.toBe('true') // it only asks
+  })
+})
+
+it('knows of a file that did not arrive until it is there or away', async () => {
+  actions.attachWorkFile.mockResolvedValueOnce(no('errors.generic'))
+  show()
+  await pick(pdf('a.pdf'))
+  expect(manager!.failed()).toBe(false)
+  await answer(0)
+  expect(manager!.failed()).toBe(true)
+  await press(within(rows()[0]!).getByRole('button', { name: named(t.retryNamed, 'a.pdf') }))
+  expect(manager!.failed()).toBe(false)
+  await answer(1)
+  expect([states(), manager!.failed()]).toEqual([['done'], false])
+
+  actions.attachWorkFile.mockResolvedValueOnce(no('errors.generic'))
+  await pick(pdf('b.pdf'))
+  await answer(2)
+  expect(manager!.failed()).toBe(true)
+  const told = onChange.mock.calls.length
+  await press(within(rows()[1]!).getByTestId('file-remove'))
+  expect([states(), manager!.failed()]).toEqual([['done'], false])
+  expect(onChange).toHaveBeenCalledTimes(told + 1) // the page may still say that something is missing
 })
 
 it('is only a list where nothing may change', () => {

@@ -74,7 +74,7 @@ describe('uploadToWork', () => {
 
   it('does not begin without a session, and knows a lost connection from a lost sign-in', async () => {
     getSession.mockResolvedValue({ data: { session: null }, error: null })
-    expect(await start()).toEqual({ ok: false, reason: 'forbidden' })
+    expect(await start()).toEqual({ ok: false, reason: 'signed_out' })
     getSession.mockResolvedValue({ data: { session: null }, error: new AuthRetryableFetchError('offline', 0) })
     expect(await start()).toEqual({ ok: false, reason: 'network' })
     expect(FakeXhr.sent).toEqual([])

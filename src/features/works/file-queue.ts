@@ -15,6 +15,7 @@ import { compressImage, PhotoError } from './compress'
 import { buildStoragePath, fileKind, sanitizeFileName, validateFile, type WorkMime } from './files'
 import type { EditableFile } from './types'
 import { findUploaded, removeFromWork, uploadToWork } from './upload'
+import { whileSignedIn } from './while-signed-in'
 
 const PARALLEL = 2
 const THUMB_SIDE = 160
@@ -83,6 +84,11 @@ type Job = {
 }
 type Outcome = { id: string } | { refused: Partial<RefusedFile> } | { error: AppError | null }
 
+/** What another try does not help against */
+const reasonKey = (reason: string): string | null => {
+  if (reason === 'signed_out') return 'projects.builder.signedOut'
+  return reason === 'forbidden' ? 'errors.forbidden' : null
+}
 const FAILED: Outcome = { error: null }
 const DONE: ActionResult = { ok: true, data: undefined }
 const SETTLED = { state: 'done', preparing: false, progress: null, error: null } as const
@@ -112,7 +118,7 @@ const underway = ({ state }: FileItem) => state === 'queued' || state === 'uploa
 /** An answer that got lost on the way is a refusal without a reason. */
 async function ask(action: () => Promise<ActionResult>): Promise<ActionResult> {
   try {
-    return await action()
+    return await whileSignedIn(action)
   } catch {
     return { ok: false, error: { key: 'errors.generic' } }
   }
@@ -319,19 +325,22 @@ export function createFileQueue(start: Start) {
     const sent = await uploadToWork({ path, blob, mime, onProgress, signal })
     if (!sent.ok) {
       if (sent.reason === 'too_big') return { refused: { reason: 'size', maxMb: FILE_MAX_BYTES / 1024 / 1024 } }
-      return sent.reason === 'forbidden' ? { error: { key: 'errors.forbidden' } } : FAILED
+      const why = reasonKey(sent.reason)
+      return why ? { error: { key: why } } : FAILED
     }
     if (signal.aborted) return FAILED
 
     try {
-      const answer = await attachWorkFile({
-        workId: work,
-        storagePath: path,
-        fileName: find(key)?.name ?? '',
-        mimeType: mime,
-        sizeBytes: blob.size,
-        sortOrder: order,
-      })
+      const answer = await whileSignedIn(() =>
+        attachWorkFile({
+          workId: work,
+          storagePath: path,
+          fileName: find(key)?.name ?? '',
+          mimeType: mime,
+          sizeBytes: blob.size,
+          sortOrder: order,
+        }),
+      )
       if (answer.ok) return { id: answer.data.id }
       void removeFromWork([path])
       job.path = null
@@ -469,9 +478,7 @@ export function createFileQueue(start: Start) {
       if (!cover) return { ok: false, error: { key: 'errors.generic' } }
       const path = buildStoragePath(workId!, 'image/jpeg')
       const sent = await uploadToWork({ path, blob: cover, mime: 'image/jpeg' })
-      if (!sent.ok) {
-        return { ok: false, error: { key: sent.reason === 'forbidden' ? 'errors.forbidden' : 'errors.generic' } }
-      }
+      if (!sent.ok) return { ok: false, error: { key: reasonKey(sent.reason) ?? 'errors.generic' } }
       // Without an answer the work may already point to the new object, so only a clear refusal takes it away
       const answer = await setWorkCover({ workId: workId!, coverPath: path })
       if (!answer.ok) void removeFromWork([path])

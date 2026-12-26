@@ -132,7 +132,7 @@ const INPUT: Record<string, unknown> = {
   removeWorkFile: { fileId: id },
   setWorkCover: { workId: id, coverPath: null },
   getWorkFileUrl: { workId: id, fileId: id },
-  submitWork: { workId: id, noSurnameConfirmed: false },
+  submitWork: { workId: id, version: '2026-12-26T10:00:00+00:00', noSurnameConfirmed: false },
   withdrawWork: { workId: id },
   setWorkPrivacy: { workId: id, visibility: 'school' },
   createReport: { targetType: 'work', targetId: id, reason: 'spam' },
@@ -165,7 +165,13 @@ const INPUT: Record<string, unknown> = {
   registerTeam: { hackathonId: id, teamId: id },
   unregisterTeam: { hackathonId: id, teamId: id },
   ensureMaterialsWork: { hackathonId: id, teamId: id },
-  submitFinalMaterials: { hackathonId: id, teamId: id, workId: id, noSurnameConfirmed: true },
+  submitFinalMaterials: {
+    hackathonId: id,
+    teamId: id,
+    workId: id,
+    version: '2026-12-26T10:00:00+00:00',
+    noSurnameConfirmed: true,
+  },
 }
 
 const walk = (dir: string): string[] =>

@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
   type Ref,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { ConfirmSheet } from '@/components/ui/confirm-sheet'
 import { FileDrop } from '@/components/ui/file-drop'
@@ -35,6 +36,11 @@ import { useRowFocus } from './use-row-focus'
 const MB = 1024 * 1024
 /** From here on somebody with a slow connection should know that it takes a while. */
 const BIG_FILE = 6 * MB
+const WRONG_LINK = {
+  https: 'projects.builder.linkHttps',
+  max: 'projects.builder.linksMax',
+  duplicate: 'projects.builder.linkDuplicate',
+} as const
 
 export type FilesChange = { files: EditableFile[]; hasCover: boolean; usedBytes: number; busy: boolean }
 export type FileManagerHandle = {
@@ -43,6 +49,10 @@ export type FileManagerHandle = {
    * text is no link; then the field says so and has the focus.
    */
   takeLink: () => WorkLink[] | null
+  /** Why it has answered null, for a page that lists all its mistakes. The field is `<id>-link`. */
+  wrongLink: () => string | null
+  /** A file is not in the work, although nothing is on its way any more */
+  failed: () => boolean
 }
 type FileManagerProps = {
   workId: string | null
@@ -60,7 +70,7 @@ type FileManagerProps = {
   /** e.g. nothing was added */
   error?: string
   onChange?: (state: FilesChange) => void
-  /** Of the button «Выбрать файлы», for an `ErrorSummary` */
+  /** Of the button «Выбрать файлы», for an `ErrorSummary`; the field of the link gets one from it */
   id?: string
   ref?: Ref<FileManagerHandle>
 }
@@ -123,7 +133,9 @@ export function FileManager({
     usedBytes: state.usedBytes,
     busy: isBusy(state),
   }
-  const report = JSON.stringify(now) // the page does not want to know every per cent
+  const failed = items.some((item) => item.state === 'error')
+  // The page does not want to know every per cent, but that a file which did not arrive was given up
+  const report = JSON.stringify([now, failed])
   const told = useRef(report)
   const tell = useEffectEvent(() => onChange?.(now))
   useEffect(() => {
@@ -192,12 +204,7 @@ export function FileManager({
   const addLink = (): WorkLink[] | null => {
     const result = addWorkLink(links, typed)
     if (!result.ok) {
-      const WHY = {
-        https: t('builder.linkHttps'),
-        max: t('builder.linksMax'),
-        duplicate: t('builder.linkDuplicate'),
-      }
-      setWrong(WHY[result.reason])
+      setWrong(message(WRONG_LINK[result.reason]))
       field.current?.focus()
       return null
     }
@@ -210,7 +217,15 @@ export function FileManager({
     say(t('files.linkRemoved'))
     onLinksChange(links.filter((one) => one !== link))
   }
-  useImperativeHandle(ref, () => ({ takeLink: () => (typed.trim() ? addLink() : links) }))
+  useImperativeHandle(ref, () => ({
+    takeLink: () => (typed.trim() ? addLink() : links),
+    wrongLink: () => {
+      const result = addWorkLink(links, typed)
+      return typed.trim() && !result.ok ? WRONG_LINK[result.reason] : null
+    },
+    // Asked right after an upload has ended, when this page may not be rendered yet
+    failed: () => queue.getSnapshot().items.some((item) => item.state === 'error'),
+  }))
 
   return (
     <div className="flex flex-col gap-3">
@@ -241,7 +256,7 @@ export function FileManager({
               error={item.error ? message(item.error.key, item.error.values) : undefined}
               tag={state.coverOf === item.key ? t('files.cover') : undefined}
               busy={isOpening(item.id) || (state.savingCover && state.coverOf === item.key)}
-              onOpen={(event) => item.id && open({ ...item, id: item.id, position: i + 1 })(event)}
+              onOpen={() => item.id && open({ ...item, id: item.id, position: i + 1 })()}
               download={!opensHere(item)}
               onRemove={readOnly ? undefined : () => queue.cancel(item.key)}
               onRetry={() => act(() => queue.retry(item.key))}
@@ -250,16 +265,11 @@ export function FileManager({
                   <Menu
                     label={tUi('actionsFor', { name: shortened(item.name) })}
                     items={menuOf(item, i)}
-                    trigger={({ onClick, ...props }) => (
+                    trigger={(props) => (
                       <IconButton
                         {...props}
                         glyph="more"
                         label={tUi('actionsFor', { name: item.name })}
-                        onClick={(event) => {
-                          // Safari does not do it, and then a sheet has nothing to give the focus back to
-                          event.currentTarget.focus()
-                          onClick(event)
-                        }}
                         data-testid="file-menu"
                       />
                     )}
@@ -294,6 +304,7 @@ export function FileManager({
         <div className="flex flex-col gap-3">
           <TextField
             ref={field}
+            id={id && `${id}-link`}
             label={t('builder.linkLabel')}
             type="url"
             autoComplete="off"
@@ -365,33 +376,37 @@ function RenameSheet({ name, pending, onSave, ...sheet }: RenameSheetProps) {
   const ext = /\.[^.]+$/.exec(name)?.[0] ?? ''
   const [typed, setTyped] = useState(name.slice(0, name.length - ext.length))
   const [error, setError] = useState<string>()
-  return (
-    <FormSheet
-      {...sheet}
-      title={t('files.renameTitle')}
-      submitLabel={t('save')}
-      pending={pending}
-      submitTestId="file-rename-save"
-      onSubmit={() =>
-        onSave(typed, ({ field }, text) => {
-          setError(field && text)
-          return field !== undefined
-        })
-      }
-    >
-      <TextField
-        label={t('files.nameLabel')}
-        autoComplete="off"
-        value={typed}
-        suffix={ext}
-        error={error}
-        onChange={(event) => {
-          setTyped(event.target.value)
-          setError(undefined)
-        }}
-        data-testid="file-rename-input"
-      />
-    </FormSheet>
+  return createPortal(
+    // In <body>, and its submit goes no further: a page may have this list in a form of its own
+    <div className="contents" onSubmit={(event) => event.stopPropagation()}>
+      <FormSheet
+        {...sheet}
+        title={t('files.renameTitle')}
+        submitLabel={t('save')}
+        pending={pending}
+        submitTestId="file-rename-save"
+        onSubmit={() =>
+          onSave(typed, ({ field }, text) => {
+            setError(field && text)
+            return field !== undefined
+          })
+        }
+      >
+        <TextField
+          label={t('files.nameLabel')}
+          autoComplete="off"
+          value={typed}
+          suffix={ext}
+          error={error}
+          onChange={(event) => {
+            setTyped(event.target.value)
+            setError(undefined)
+          }}
+          data-testid="file-rename-input"
+        />
+      </FormSheet>
+    </div>,
+    document.body,
   )
 }
 

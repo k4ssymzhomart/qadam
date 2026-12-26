@@ -8,7 +8,7 @@ const BUCKET = 'work-files'
 /** So long without a sign of life means that the connection is gone, whatever the phone says. */
 const STALLED_MS = 60_000
 
-type Refusal = 'aborted' | 'network' | 'forbidden' | 'too_big' | 'failed'
+type Refusal = 'aborted' | 'network' | 'signed_out' | 'forbidden' | 'too_big' | 'failed'
 export type UploadResult = { ok: true } | { ok: false; reason: Refusal }
 
 type Upload = {
@@ -29,7 +29,7 @@ export async function uploadToWork(upload: Upload): Promise<UploadResult> {
   // Asked for right before every upload: an hour-old token is exchanged for a fresh one here
   const { data, error } = await createClient().auth.getSession()
   if (isAborted(signal)) return no('aborted')
-  if (!data.session) return no(isAuthRetryableFetchError(error) ? 'network' : 'forbidden')
+  if (!data.session) return no(isAuthRetryableFetchError(error) ? 'network' : 'signed_out')
 
   const status = await send(upload, data.session.access_token)
   if (isAborted(signal)) return no('aborted')

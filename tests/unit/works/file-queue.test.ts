@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EditableFile } from '@/features/works/types'
 import type { ActionResult } from '@/lib/errors'
-import { createClient, FakeXhr, findRow, libraryUpload, removeObjects, resetStorage, settle } from './fake-storage'
+import {
+  createClient,
+  FakeXhr,
+  findRow,
+  getSession,
+  libraryUpload,
+  removeObjects,
+  resetStorage,
+  settle,
+} from './fake-storage'
 
 // The files of a work while somebody edits them (P4-S2, §5.4): the real queue and the real upload in front of a Storage
 // and Server Actions that answer what the test wants.
@@ -560,5 +569,38 @@ describe('the cover', () => {
     expect(compressImage).toHaveBeenCalledWith(stored, 1280)
     await answer(0)
     expect(await saving).toEqual(OK)
+  })
+})
+
+describe('somebody has signed out in another tab', () => {
+  const GONE = { data: { session: null }, error: null }
+  const signedOut = no('projects.builder.signedOut')
+
+  it('says so in the row of a new file, and sends nothing', async () => {
+    getSession.mockResolvedValue(GONE)
+    const queue = open()
+    await add(queue, picked('a.pdf'))
+    expect(queue.getSnapshot().items).toMatchObject([{ name: 'a.pdf', state: 'error', error: signedOut.error }])
+    expect(FakeXhr.sent).toEqual([])
+  })
+
+  it('also when it happens during the upload', async () => {
+    const queue = open()
+    await add(queue, picked('a.pdf'))
+    getSession.mockResolvedValue(GONE)
+    await answer(0)
+    expect(queue.getSnapshot().items).toMatchObject([{ name: 'a.pdf', state: 'error', error: signedOut.error }])
+    expect(actions.attachWorkFile).not.toHaveBeenCalled()
+  })
+
+  it('calls no action, which would lead to /login and away from what is typed', async () => {
+    getSession.mockResolvedValue(GONE)
+    const queue = open({ files: [saved('a', { kind: 'image' }), saved('b')], hasCover: true })
+    expect(await queue.rename('a', 'Другое')).toEqual(signedOut)
+    expect(await queue.move('a', 1)).toEqual(signedOut)
+    expect(await queue.remove('a')).toEqual(signedOut)
+    expect(await queue.removeCover()).toEqual(signedOut)
+    expect(names(queue)).toEqual(['a.pdf', 'b.pdf'])
+    for (const one of Object.values(actions)) expect(one).not.toHaveBeenCalled()
   })
 })
