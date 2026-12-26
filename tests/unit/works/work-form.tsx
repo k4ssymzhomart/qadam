@@ -75,6 +75,13 @@ export const file = (id: string): EditableFile => ({
   thumbUrl: null,
 })
 
+/** For `vi.mock('@/lib/supabase/client')`: whoever has the page open is still signed in (while-signed-in.ts). */
+export const signedInClient = () => ({
+  createClient: () => ({
+    auth: { getSession: async () => ({ data: { session: { user: { id: ME } } }, error: null }) },
+  }),
+})
+
 /** Files have tests of their own (file-manager.test.tsx): here only what a page hears about them, and what it asks. */
 export const files = {
   say: (() => {}) as (change: Partial<FilesChange>) => void,
