@@ -103,8 +103,11 @@ export async function createTeamCall(input: unknown): Promise<ActionResult<{ id:
   const { stop, v, viewer, supabase } = await open(S.teamCallSchema, input)
   if (stop) return stop
   const stay = (input as { stay?: unknown }).stay === true
-  const arrive = (id: string): ActionResult<{ id: string }> =>
-    stay ? { ok: true, data: { id } } : redirect(`/teams/${id}`)
+  const arrive = (id: string): ActionResult<{ id: string }> => {
+    if (stay) return { ok: true, data: { id } }
+    refresh() // «back» leads to a list that has the new team
+    redirect(`/teams/${id}`)
+  }
 
   if (v.workId) {
     const { data: work, error } = await supabase
@@ -183,8 +186,20 @@ export async function updateTeamRoles(input: unknown): Promise<ActionResult> {
   if (!leads) return outdated('errors.forbidden')
 
   const now = new Map(team.team_roles.map((role) => [role.id, role]))
-  const wanted = v.roles.map((role, i) => ({ old: role.id ? now.get(role.id) : undefined, row: roleRow(role, i) }))
   const removed = v.removeIds.filter((id) => now.has(id))
+  const known = new Set([...removed, ...v.roles.map((role) => role.id)])
+  /** Roles that the form does not know: another lead has added them, or an earlier press whose answer was lost */
+  const left = team.team_roles.filter(({ id }) => !known.has(id))
+  const wanted = v.roles.map((role, i) => {
+    const same = role.id ? -1 : left.findIndex(({ title }) => title === role.title)
+    const old = role.id ? now.get(role.id) : left.splice(same, same < 0 ? 0 : 1)[0]
+    return { old, row: roleRow(role, i) }
+  })
+  if (left.length + wanted.length > S.TEAM_ROLES_MAX) {
+    refresh()
+    const values = { n: String(S.TEAM_ROLES_MAX) }
+    return { ok: false, error: { key: 'teams.sheet.rolesMax', field: 'roles', values } }
+  }
   const taken = () => outdated('teams.slotsBelowFilled', 'roles')
   if (removed.some((id) => now.get(id)!.filled_count > 0)) return taken()
   if (wanted.some(({ old, row }) => old && row.slots < old.filled_count)) return taken()

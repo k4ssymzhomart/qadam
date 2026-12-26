@@ -31,16 +31,20 @@ const openPlaces = (roles: Places[]) => roles.filter(isOpen).reduce((n, role) =>
 /** Registered for a hackathon that has begun: nobody joins, leaves or applies (`private.team_frozen`, G4). */
 const isFrozen = (status: HackathonStatus | undefined) =>
   status !== undefined && status !== 'announced' && status !== 'registration_open'
-/** «4 из 6 участников» */
-const maxOf = (members: number, roles: Places[], hackathonMax: number | undefined) =>
-  hackathonMax ?? Math.min(PROJECT_TEAM_MAX, members + openPlaces(roles))
 
 type Team = { is_recruiting: boolean; team_roles: Places[]; team_members: unknown[] }
 type Hackathon = { status: HackathonStatus; max_team_size: number } | null | undefined
-/** Nobody could be accepted any more, though `apply_to_team` would still take the application. No roles at all: anybody. */
+/** «4 из 6 участников»: without a hackathon everybody who can still come; where no roles are named, that is anybody. */
+const maxOf = ({ is_recruiting, team_roles: roles, team_members: { length } }: Team, hackathon: Hackathon) => {
+  if (hackathon) return hackathon.max_team_size
+  if (!is_recruiting) return length
+  return roles.length > 0 ? Math.min(PROJECT_TEAM_MAX, length + openPlaces(roles)) : PROJECT_TEAM_MAX
+}
+const isFull = (team: Pick<Team, 'team_members'>, hackathon: Hackathon) =>
+  team.team_members.length >= (hackathon?.max_team_size ?? PROJECT_TEAM_MAX)
+/** Nobody could be accepted any more, so `apply_to_team` refuses too (G17). A team that names no roles takes anybody. */
 export const isComplete = (team: Omit<Team, 'is_recruiting'>, hackathon: Hackathon) =>
-  team.team_members.length >= (hackathon?.max_team_size ?? PROJECT_TEAM_MAX) ||
-  (team.team_roles.length > 0 && !team.team_roles.some(isOpen))
+  isFull(team, hackathon) || (team.team_roles.length > 0 && !team.team_roles.some(isOpen))
 const accepts = (team: Team, hackathon: Hackathon) =>
   team.is_recruiting && !isFrozen(hackathon?.status) && !isComplete(team, hackathon)
 
@@ -68,23 +72,21 @@ type CallRow = {
 
 function toCall(team: CallRow, viewer: Viewer, applied: ReadonlySet<string>): TeamCallItem {
   const hackathon = team.hackathon_teams?.hackathons
-  const members = team.team_members.length
+  const mine = team.team_members.some((member) => member.user_id === viewer.id)
+  const looking = accepts(team, hackathon)
   return {
     id: team.id,
     href: `/teams/${team.id}`,
     name: team.name,
-    roles: inOrder(team.team_roles)
-      .filter(isOpen)
-      .map((role) => ({ title: role.title, places: role.slots - role.filled_count })),
-    members,
-    max: maxOf(members, team.team_roles, hackathon?.max_team_size),
-    state: team.team_members.some((member) => member.user_id === viewer.id)
-      ? 'member'
-      : applied.has(team.id)
-        ? 'applied'
-        : accepts(team, hackathon)
-          ? 'open'
-          : 'closed',
+    roles: looking
+      ? inOrder(team.team_roles)
+          .filter(isOpen)
+          .map((role) => ({ title: role.title, places: role.slots - role.filled_count }))
+      : [],
+    members: team.team_members.length,
+    max: maxOf(team, hackathon),
+    state: mine ? 'member' : applied.has(team.id) ? 'applied' : looking ? 'open' : 'closed',
+    ...(mine && !looking && { looking }),
   }
 }
 
@@ -152,32 +154,67 @@ export async function getTeamCallsForMe(viewer: Viewer, limit: number): Promise<
 
 // The page ---------------------------------------------------------------------------------------------------
 
-const PAGE = `id, name, description, owner_id, is_recruiting,
+const PAGE = `id, name, description, owner_id, is_recruiting, created_at,
   team_roles(id, title, description, slots, filled_count, is_open, sort_order),
   team_members(user_id, is_lead, role_title, team_role_id, joined_at, profiles(display_name, grade, avatar_preset)),
   hackathon_teams(hackathons!hackathon_teams_hackathon_id_fkey(id, title, status, max_team_size)),
   works!works_team_id_fkey(id, title, created_at)` as const
 
 /** Those that wait for the lead, oldest first */
-async function waiting(supabase: Client, teamId: string, locale: Locale, now: Date): Promise<TeamApplication[]> {
+async function waiting(
+  supabase: Client,
+  team: { id: string; team_members: unknown[] },
+  hackathon: Hackathon,
+  locale: Locale,
+  now: Date,
+): Promise<TeamApplication[]> {
   const { data, error } = await supabase
     .from('team_applications')
     .select(
-      `id, message, created_at, team_roles(title),
+      `id, message, created_at, team_roles(title, slots, filled_count),
       profiles!team_applications_applicant_id_fkey(display_name, grade, avatar_preset)`,
     )
-    .eq('team_id', teamId)
+    .eq('team_id', team.id)
     .eq('status', 'pending')
     .order('created_at')
     .limit(LIST)
   check('teams.applications', error)
+  const full = isFull(team, hackathon)
   return data!.map((row) => ({
     id: row.id,
     ...personOf(row.profiles, locale),
     roleTitle: row.team_roles?.title ?? null,
+    // What `decide_application` would answer; the school no longer confirms an applicant without a readable profile
+    blocked: !row.profiles
+      ? 'application_not_found'
+      : full
+        ? 'team_full'
+        : row.team_roles && row.team_roles.filled_count >= row.team_roles.slots
+          ? 'role_full'
+          : null,
     message: row.message,
     sentAt: formatRelative(row.created_at, locale, now),
   }))
+}
+
+/** What `school_works` gives at most in one answer */
+const SCHOOL_WORKS = 60
+
+/**
+ * For those outside the team: the table hides the works of others, and the list of the school says which ones everybody
+ * there may see. It names the team only for a work signed with its author's name (N5). A work joins a team while it can
+ * still be changed, so its review is younger than the team, and the list starts with the youngest.
+ */
+async function shownWorks(supabase: Client, team: { id: string; created_at: string }): Promise<TeamPage['works']> {
+  const found: TeamPage['works'] = []
+  for (let p_offset = 0; ; p_offset += SCHOOL_WORKS) {
+    const { data, error } = await supabase.rpc('school_works', { p_limit: SCHOOL_WORKS, p_offset })
+    check('teams.works', error)
+    found.push(...data!.filter((work) => work.team_id === team.id).map(({ id, title }) => ({ id, title })))
+    const last = data!.at(-1)
+    const more = last && data!.length === SCHOOL_WORKS && Date.parse(last.reviewed_at) >= Date.parse(team.created_at)
+    if (!more) return found
+  }
 }
 
 export async function getTeamPage(
@@ -233,7 +270,7 @@ export async function getTeamPage(
         isOwner: member.user_id === team.owner_id,
         isMe: member.user_id === viewer.id,
       })),
-    max: maxOf(team.team_members.length, team.team_roles, hackathon?.max_team_size),
+    max: maxOf(team, hackathon),
     roles: inOrder(team.team_roles).map((role) => ({
       id: role.id,
       title: role.title,
@@ -251,10 +288,10 @@ export async function getTeamPage(
     pendingCount: count ?? 0,
     works:
       me === 'none'
-        ? []
+        ? await shownWorks(supabase, team)
         : team.works
             .toSorted((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
             .map(({ id: workId, title }) => ({ id: workId, title })),
-    applications: leads ? await waiting(supabase, id, locale, now) : [],
+    applications: leads ? await waiting(supabase, team, hackathon, locale, now) : [],
   }
 }

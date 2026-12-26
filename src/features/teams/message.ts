@@ -7,6 +7,8 @@ import { addErrors, errorsOf } from '@/features/works/field-errors'
 import { tidyText } from '@/features/works/text'
 
 const LINK = /https?:\/\/|\bwww\.[\p{L}\p{N}]/iu
+/** Telegram, also with a space or a comma in it; «Қай топ: Т, ме?» is a question. */
+const MESSENGER = /(?<![\p{L}\p{N}’'])[tт](?:\s?\.(?:me|ме)(?!\p{L})|[\s.,\\]{1,3}(?:me|ме)\s?[/\\])/iu
 /** An email and a nick */
 const NICK = /@[\p{L}\p{N}_]/u
 
@@ -33,7 +35,7 @@ function isSite(run: string, hasPath: boolean): boolean {
 }
 
 // Numbers are told by how people group them: «7.5 7.0 8.0 7.5 7.0» has ten digits as well, and they are marks.
-const GAP = '[\\s().–—-]{0,4}'
+const GAP = '[\\s().,/*_–—-]{0,4}'
 const TAIL = `(?:\\d{3}${GAP}\\d\\d${GAP}\\d\\d|\\d\\d${GAP}\\d\\d${GAP}\\d{3})`
 const PHONES = [
   // 8 (701) 000-00-00, +7 701 …, 701 …, and with a code of four digits: 8 (7172) 00-00-00
@@ -43,12 +45,22 @@ const PHONES = [
   // Written together, an IIN or a card too; «3.1415926535» is not
   `(?:^|[^\\d.,])\\d{10,}`,
 ].map((pattern) => new RegExp(pattern, 'u'))
+/** Eleven digits with the code of a mobile operator, whatever the grouping: «870 123 45678» */
+const MOBILE = new RegExp(
+  `(?:^|\\D)((?:\\+?7|8)${GAP}7${GAP}(?:0${GAP}[0-25-8]|4${GAP}7|7${GAP}[15-8])(?:${GAP}\\d){7})(?!\\d)`,
+  'gu',
+)
+/** Marks look like that too, «8 7 0 5 …»: a number has a group of three, or is told digit by digit. */
+const isTold = (number: string) => /\d{3}/.test(number) || /^\+?\d( \d){10}$/.test(number)
 
+/** The time grows with the square of the length: ask only about texts that are not too long. */
 export function hasContacts(text: string): boolean {
   const plain = text.normalize('NFKC').replace(/\p{Cf}/gu, '')
   return (
     LINK.test(plain) ||
     NICK.test(plain) ||
+    MESSENGER.test(plain) ||
+    [...plain.matchAll(MOBILE)].some(([, number]) => isTold(number!)) ||
     [...plain.matchAll(DOTTED)].some(([, run, path]) => isSite(run!, path !== undefined)) ||
     PHONES.some((phone) => phone.test(plain))
   )
@@ -64,7 +76,7 @@ export const applicationMessageSchema = z
       errorsOf({
         '':
           text !== null &&
-          (hasContacts(text) ? 'teams.noContacts' : text.length > APPLICATION_MESSAGE_MAX && 'teams.messageTooLong'),
+          (text.length > APPLICATION_MESSAGE_MAX ? 'teams.messageTooLong' : hasContacts(text) && 'teams.noContacts'),
       }),
     ),
   )

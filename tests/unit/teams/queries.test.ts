@@ -76,15 +76,24 @@ describe('getTeamsFeed', () => {
 
   it('counts the maximum of the hackathon, or everybody who can still come, at most eight', async () => {
     const wants = { team_roles: [role('a', 3), role('b', 3), role('c', 3)], team_members: people('lead', 'x') }
-    const { open } = await feed([
-      call('a'),
-      call('b', wants),
-      call('c', { ...wants, hackathon_teams: registered('registration_open', 4) }),
-    ])
-    expect(open.map((item) => [item.id, item.max])).toEqual([
+    const hack = { hackathon_teams: registered('registration_open', 4) }
+    const closed = { ...wants, team_members: people('lead', me), is_recruiting: false }
+    const { open, mine } = await feed(
+      [
+        call('a'),
+        call('b', wants),
+        call('c', { ...wants, ...hack }),
+        call('anybody', { team_roles: [], team_members: people('lead', 'x') }),
+      ],
+      [call('closed', closed), call('closed in time', { ...closed, ...hack })],
+    )
+    expect([...open, ...mine].map((item) => [item.id, item.max])).toEqual([
       ['a', 2],
       ['b', 8],
       ['c', 4],
+      ['anybody', 8],
+      ['closed', 2],
+      ['closed in time', 4],
     ])
   })
 
@@ -107,6 +116,27 @@ describe('getTeamsFeed', () => {
       ['eight', 'closed'],
     ])
     expect(mine.map((item) => [item.id, item.state])).toEqual([['mine', 'member']])
+  })
+
+  it('my own team looks for people only while it takes them, and names no places after that', async () => {
+    const team_members = people('lead', me)
+    const { mine } = await feed(
+      [],
+      [
+        call('looks', { team_members }),
+        call('looks for anybody', { team_members, team_roles: [] }),
+        call('closed', { team_members, is_recruiting: false }),
+        call('complete', { team_members, team_roles: [role('designer', 1, 1)] }),
+        call('hackathon has begun', { team_members, hackathon_teams: registered('in_progress') }),
+      ],
+    )
+    expect(mine.map((item) => [item.id, item.state, item.looking ?? true, item.roles.length])).toEqual([
+      ['looks', 'member', true, 1],
+      ['looks for anybody', 'member', true, 0],
+      ['closed', 'member', false, 0],
+      ['complete', 'member', false, 0],
+      ['hackathon has begun', 'member', false, 0],
+    ])
   })
 
   it('leaves out teams whose hackathon has begun', async () => {
@@ -166,6 +196,7 @@ describe('getTeamPage', () => {
     description: 'Считаем пластик',
     owner_id: 'owner',
     is_recruiting: true,
+    created_at: '2026-12-01T07:00:00Z',
     team_roles: [
       { id: 'r2', description: null, ...role('Инженер 3D', 2, 0, true, 1) },
       { id: 'r1', description: 'Макеты', ...role('designer', 1, 1, false, 0) },
@@ -187,18 +218,38 @@ describe('getTeamPage', () => {
       id: 'a1',
       message: 'Рисую',
       created_at: '2026-12-10T05:00:00Z',
-      team_roles: { title: 'Инженер 3D' },
+      team_roles: { title: 'Инженер 3D', slots: 2, filled_count: 1 },
       profiles: profile('Анна Т.', 9),
     },
     { id: 'a2', message: null, created_at: '2026-12-10T06:00:00Z', team_roles: null, profiles: null },
+    {
+      id: 'a3',
+      message: null,
+      created_at: '2026-12-10T06:30:00Z',
+      team_roles: { title: 'designer', slots: 1, filled_count: 1 },
+      profiles: profile('Олжас Т.', 11),
+    },
   ]
+  /** A row of `school_works`: the function names the team only for works signed by name */
+  const shown = (id: string, reviewed_at: string, team_id: string | null = null) => ({
+    id,
+    title: `Работа ${id}`,
+    team_id,
+    reviewed_at,
+    author_id: 'author',
+    cover_path: 'covers/1.webp',
+  })
   const page = (id: string, change: object = {}, application: object | null = null) => {
+    db.rpc.mockImplementation(() => ({ data: school.splice(0, 60) }))
     database({
       teams: { data: { ...team, ...change } },
       team_applications: (q) => ('applicant_id' in q.filters ? { data: application, count: 2 } : { data: waiting }),
     })
     return getTeamPage({ ...viewer, id }, 't', 'ru', now)
   }
+
+  const school: ReturnType<typeof shown>[] = []
+  beforeEach(() => void school.splice(0))
 
   it('lists the owner, the leads and the members, and a neutral gap for who is gone', async () => {
     const seen = (await page('early'))!
@@ -220,15 +271,37 @@ describe('getTeamPage', () => {
       const { me: who, works, applications } = (await page(id))!
       return [who, works.map((w) => w.title), applications.length]
     }
-    expect(await seen('owner')).toEqual(['owner', ['Новая', 'Старая'], 2])
-    expect(await seen('second')).toEqual(['lead', ['Новая', 'Старая'], 2])
+    expect(await seen('owner')).toEqual(['owner', ['Новая', 'Старая'], 3])
+    expect(await seen('second')).toEqual(['lead', ['Новая', 'Старая'], 3])
     expect(await seen('early')).toEqual(['member', ['Новая', 'Старая'], 0])
+    expect(db.rpc).not.toHaveBeenCalled()
     db.queries.length = 0
     expect(await seen('stranger')).toEqual(['none', [], 0])
     // Nobody else even asks for them.
     expect(db.queries.filter((q) => q.table === 'team_applications').every((q) => 'applicant_id' in q.filters)).toBe(
       true,
     )
+  })
+
+  it('names to others only the works that the whole school may see', async () => {
+    const titles = async () => (await page('stranger'))!.works
+    school.push(shown('1', '2026-12-09T07:00:00Z'), shown('2', '2026-12-08T07:00:00Z', 't'), shown('3', '', 'other'))
+    expect(await titles()).toEqual([{ id: '2', title: 'Работа 2' }]) // no author, no path
+    expect(db.rpc.mock.calls).toEqual([['school_works', { p_limit: 60, p_offset: 0 }]])
+  })
+
+  it('stops looking for them where the works are older than the team', async () => {
+    const day = (n: number) => `2026-${n > 30 ? '11' : '12'}-${String(n > 30 ? n - 30 : n).padStart(2, '0')}T07:00:00Z`
+    const full = (at: string, last: string) => [
+      ...Array.from({ length: 59 }, (_, i) => shown(`${at}-${i}`, at)),
+      shown(`last-${last}`, last, 't'),
+    ]
+    school.push(...full(day(9), day(1)), ...full(day(1), day(40)), ...full(day(40), day(35)))
+    expect((await page('stranger'))!.works.map((work) => work.id)).toEqual([`last-${day(1)}`, `last-${day(40)}`])
+    expect(db.rpc.mock.calls.map(([, args]) => args)).toEqual([
+      { p_limit: 60, p_offset: 0 },
+      { p_limit: 60, p_offset: 60 },
+    ])
   })
 
   it('reads an application like a person would', async () => {
@@ -239,11 +312,26 @@ describe('getTeamPage', () => {
         avatar: null,
         grade: '9 класс',
         roleTitle: 'Инженер 3D',
+        blocked: null,
         message: 'Рисую',
         sentAt: '2 часа назад',
       },
-      { id: 'a2', name: null, avatar: null, grade: null, roleTitle: null, message: null, sentAt: '1 час назад' },
+      {
+        id: 'a2',
+        name: null,
+        avatar: null,
+        grade: null,
+        roleTitle: null,
+        blocked: 'application_not_found', // the school no longer confirms this account
+        message: null,
+        sentAt: '1 час назад',
+      },
+      // Somebody else has got the only place meanwhile
+      expect.objectContaining({ id: 'a3', roleTitle: 'designer', blocked: 'role_full' }),
     ])
+    const full = { hackathon_teams: { hackathons: { id: 'h', status: 'registration_open', max_team_size: 2 } } }
+    const blocked = (await page('owner', full))!.applications.map((item) => item.blocked)
+    expect(blocked).toEqual(['team_full', 'application_not_found', 'team_full'])
   })
 
   it('tells me about my own application, but not once I am in', async () => {

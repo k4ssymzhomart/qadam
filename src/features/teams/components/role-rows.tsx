@@ -33,6 +33,8 @@ type RoleRowsProps = {
   errors?: FieldErrors
   /** Places already taken, by role id: such a role stays, and its number of places cannot go below them */
   locked?: Readonly<Record<string, number>>
+  /** The sheet has no field above the chips: it opens on them, without the keyboard of a phone over the rows */
+  startsHere?: boolean
 }
 
 /**
@@ -42,16 +44,22 @@ type RoleRowsProps = {
 const NARROW = [
   '@max-[14rem]:p-2.5 @max-[14rem]:hyphens-auto',
   '@max-[14rem]:[&_button]:size-[44px] @max-[14rem]:[&_button>span]:size-full',
-  '@max-[14rem]:[&_input[type=number]]:w-[1.5ch]',
+  '@max-[14rem]:[&_input[type=number]]:w-[44px]',
 ]
 
 /** Whom the team looks for: a chip adds a role, its row says how many people and what they will do (P4-S9). */
-export function RoleRows({ roles, onChange, errors = {}, locked = {} }: RoleRowsProps) {
+export function RoleRows({ roles, onChange, errors = {}, locked = {}, startsHere = false }: RoleRowsProps) {
   const t = useTranslations('teams')
   const message = useMessage()
   const id = useId()
   const full = roles.length >= TEAM_ROLES_MAX
   const taken = (role: RoleInput) => (role.id && locked[role.id]) || 0
+  const rowOf = (preset: RolePreset) => roles.findIndex((role) => role.preset === preset)
+  const fixed = (preset: RolePreset) => {
+    const chosen = roles[rowOf(preset)]
+    return chosen ? taken(chosen) > 0 : full
+  }
+  const firstFree = ROLE_PRESETS.find((preset) => !fixed(preset))
   const errorOf = (field: string) => {
     const error = errors[field]
     return error && message(error.key, error.values)
@@ -86,19 +94,20 @@ export function RoleRows({ roles, onChange, errors = {}, locked = {} }: RoleRows
         hint={full ? t('sheet.rolesMax', { n: TEAM_ROLES_MAX }) : undefined}
       >
         <div className="flex flex-wrap gap-2 @max-[14rem]:hyphens-auto">
-          {ROLE_PRESETS.map((preset, i) => {
-            const index = roles.findIndex((role) => role.preset === preset)
-            const chosen = roles[index]
+          {ROLE_PRESETS.map((preset) => {
+            const index = rowOf(preset)
+            const chosen = index >= 0
             return (
               <Chip
                 key={preset}
                 id={`${id}-add-${preset}`}
                 label={roleLabel(preset, t)}
-                selected={chosen !== undefined}
-                disabled={chosen ? taken(chosen) > 0 : full}
+                selected={chosen}
+                disabled={fixed(preset)}
                 onClick={() => (chosen ? remove(index) : add(preset))}
-                // The group cannot hold the focus itself
-                data-invalid={i === 0 && listError ? true : undefined}
+                // The group cannot hold the focus itself, and neither can a chip that is fixed
+                data-invalid={preset === firstFree && listError ? true : undefined}
+                data-autofocus={preset === firstFree && startsHere ? true : undefined}
                 data-testid={`teamcall-role-${preset}`}
               />
             )

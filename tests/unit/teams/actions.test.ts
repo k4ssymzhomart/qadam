@@ -8,6 +8,7 @@ const team = '30000000-0000-4000-a000-000000000001'
 const oldTeam = '30000000-0000-4000-a000-000000000009'
 const role = '31000000-0000-4000-a000-000000000001'
 const role2 = '31000000-0000-4000-a000-000000000002'
+const role3 = '31000000-0000-4000-a000-000000000003'
 const work = '50000000-0000-4000-a000-000000000001'
 const application = '32000000-0000-4000-a000-000000000001'
 const viewer = { id: me, role: 'student', schoolId: 's', grade: 9, locale: 'ru', isStudentMember: true }
@@ -81,11 +82,13 @@ describe('createTeamCall', () => {
     // Whose team it is comes from the trigger, never from here.
     for (const column of ['owner_id', 'school_id']) expect(db.writes()[0]!.values).not.toHaveProperty(column)
     expect(counted()).toEqual([['team_call_opened', { context: 'work', roles_count: 2 }]])
+    expect(refresh).toHaveBeenCalledOnce() // the list behind it was read without the team
   })
 
   it('answers with the id when the builder goes on by itself', async () => {
     database(fresh)
     expect(await a.createTeamCall({ ...call, stay: true })).toEqual({ ok: true, data: { id: team } })
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('leaves nothing behind when the roles or the link fail', async () => {
@@ -204,6 +207,38 @@ describe('updateTeamRoles', () => {
       { op: 'update', values: { slots: 3, is_open: true }, filters: { id: role, team_id: team } },
     ])
     expect(refresh).toHaveBeenCalledTimes(2)
+  })
+
+  // The answer to the first press was lost: the sheet still has the new role without an id
+  it('finds the role that an earlier press has added, by its title', async () => {
+    const added = { id: role3, title: 'developer', description: null, slots: 1, sort_order: 2, filled_count: 0 }
+    const after = { ...stored, team_roles: [...stored.team_roles, added] }
+    const developer = { preset: 'developer', slots: 1, line: '' }
+    const editor = { id: role2, preset: 'editor', title: '', slots: 1, line: '' }
+    database(saved(after))
+    expect(await a.updateTeamRoles({ teamId: team, roles: [designer, editor, developer] })).toMatchObject({ ok: true })
+    expect(written()).toEqual([])
+
+    // Changed before the second press: the same row changes, no second one appears
+    await a.updateTeamRoles({ teamId: team, roles: [designer, editor, { ...developer, slots: 2 }] })
+    expect(db.writes()).toMatchObject([{ op: 'update', values: { slots: 2 }, filters: { id: role3 } }])
+
+    // Two of one kind, added on purpose, stay two
+    db.queries.length = 0
+    await a.updateTeamRoles({ teamId: team, roles: [designer, editor, developer, developer] })
+    expect(db.writes()).toMatchObject([{ op: 'insert', values: [{ title: 'developer', slots: 1, sort_order: 3 }] }])
+  })
+
+  it('counts the roles that another lead has added meanwhile', async () => {
+    const theirs = Array.from({ length: 3 }, (_, i) => ({ ...stored.team_roles[1]!, id: `x${i}`, title: `Роль ${i}` }))
+    database(saved({ ...stored, team_roles: [...stored.team_roles, ...theirs] }))
+    const editor = { id: role2, preset: 'editor', title: '', slots: 1, line: '' }
+    const fourth = { preset: 'developer', slots: 1, line: '' }
+    expect(await a.updateTeamRoles({ teamId: team, roles: [designer, editor, fourth] })).toMatchObject({ ok: true })
+    db.queries.length = 0
+    const refused = await a.updateTeamRoles({ teamId: team, roles: [designer, editor, fourth, fourth] })
+    expect(errorOf(refused)).toMatchObject({ key: 'teams.sheet.rolesMax', field: 'roles', values: { n: '6' } })
+    expect(written()).toEqual([])
   })
 
   it('keeps the places that are taken', async () => {

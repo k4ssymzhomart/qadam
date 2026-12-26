@@ -21,10 +21,13 @@ export type TeamCallItem = {
   id: string
   href: string
   name: string
+  /** The places that are free; none while the team takes nobody */
   roles: { title: string; places: number }[]
   members: number
   max: number
   state: 'open' | 'applied' | 'member' | 'closed'
+  /** false: my own team takes nobody now. A team of others is `closed` then. */
+  looking?: false
 }
 
 export type TeamMember = {
@@ -45,6 +48,8 @@ export type TeamApplication = {
   avatar: ArtName | null
   grade: string | null
   roleTitle: string | null
+  /** Why it can only be declined now, as a key of `errors` */
+  blocked: 'application_not_found' | 'team_full' | 'role_full' | null
   message: string | null
   sentAt: string
 }
@@ -68,7 +73,7 @@ export type TeamPage = {
   application: { id: string; status: ApplicationStatus } | null
   /** How many of my applications wait anywhere: at 5 the button explains itself */
   pendingCount: number
-  /** Works of the team, members only */
+  /** Works of the team; to others only those the whole school may see, signed with the author's name */
   works: { id: string; title: string }[]
   /** Leads only */
   applications: TeamApplication[]

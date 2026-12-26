@@ -62,6 +62,29 @@ describe('hasContacts', () => {
     expect(hasContacts(text)).toBe(true)
   })
 
+  it.each([
+    '8 7 0 1 1 2 3 4 5 6 7',
+    '8 701, 123 45 67',
+    '8/701/123/45/67',
+    '8*701*123*45*67',
+    '8_701_123_45_67',
+    '8,701,123,45,67',
+    '870 123 45678',
+    '870 112 34567',
+    '87 011 234 567',
+    '8 701 12 345 67',
+    'пиши: +7 707 12 345 67',
+  ])('finds a number that is grouped in its own way: «%s»', (text) => {
+    expect(hasContacts(text)).toBe(true)
+  })
+
+  it.each(['t.me aru', 't .me/aru', 't. me/aru', 't,me/aru', 't me/aru', 'Т.МЕ/aru', 'пиши в t.me, ник aru'])(
+    'finds the messenger in «%s»',
+    (text) => {
+      expect(hasContacts(text)).toBe(true)
+    },
+  )
+
   it.each(['Учусь в 9 классе, пишу на C++ и Python', 'Был на олимпиаде 2025'])(
     'accepts «%s» (the list of the prompt)',
     (text) => {
@@ -95,6 +118,12 @@ describe('hasContacts', () => {
     '1-е место, 2-е место, 3-е место',
     'Дата 12.12.2026, время 10:30, кабинет 305',
     'Есть e-mail рассылка, веду @ чат', // a lonely sign says nothing
+    'Мои оценки: 8 7 9 10 8 9 7 10 9',
+    'Средние баллы: 8.7, 9.1, 7.8, 8.8, 9.5, 9.0',
+    'Оценки 8/7/9/8/9/10, пишу отчёты',
+    'Кабинет 705, 10:00, 120 человек',
+    'Қай топ: Т, ме?',
+    'Был в t, me и других словах не силён',
     'Мен 9-сыныпта оқимын, 2025 жылы жүлде алдым',
     '',
   ])('leaves «%s» alone', (text) => {
@@ -118,6 +147,12 @@ describe('applicationMessageSchema', () => {
     expect(key('я'.repeat(300))).toBeNull()
     expect(key(`${'я'.repeat(300)}   `)).toBeNull()
     expect(key('я'.repeat(301))).toBe('teams.messageTooLong')
+  })
+
+  it('looks at the length first: a text of any size is answered at once', () => {
+    const start = performance.now()
+    expect(key('я'.repeat(200_000))).toBe('teams.messageTooLong')
+    expect(performance.now() - start).toBeLessThan(500)
   })
 
   it('asks for a message without contacts', () => {

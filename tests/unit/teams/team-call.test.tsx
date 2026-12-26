@@ -76,8 +76,12 @@ describe('TeamCallCard (docs/02 §5.7.3)', () => {
     expect(textOf(show({ state }))).toMatch(new RegExp(`${words}$`))
   })
 
-  it('a full team does not look for anybody', () => {
-    const card = show({ state: 'closed', roles: [] })
+  it.each([
+    ['a full team', { state: 'closed' }],
+    ['my own team that takes nobody', { state: 'member', looking: false }],
+  ] as const)('%s does not look for anybody', (_, over) => {
+    const card = show({ ...over, roles: [] })
+    expect(textOf(card)).toMatch(/^Команда\s*Eco Coders/)
     expect(textOf(card)).not.toContain('Команда ищет')
     expect(all('team-call-roles')).toEqual([])
   })
@@ -301,6 +305,25 @@ describe('RoleRows', () => {
     expect((by('teamcall-role-designer') as HTMLButtonElement).disabled).toBe(true)
     expect((all('teamcall-role-slots')[0] as HTMLInputElement).min).toBe('2')
     expect(screen.getByText('Уже занято мест: 2')).not.toBeNull()
+  })
+})
+
+describe('where the keyboard goes when something is wrong with the whole list', () => {
+  const wrong = { roles: { key: 'teams.slotsBelowFilled' } }
+  const marked = () =>
+    all('teamcall-role-designer')
+      .concat(all('teamcall-role-developer'))
+      .filter((chip) => chip.dataset.invalid)
+  const designer: RoleInput = { id: 'r-1', preset: 'designer', title: 'designer', slots: 1, line: '' }
+
+  it('to the first chip', () => {
+    renderWithIntl(<RoleRows roles={[]} onChange={() => {}} errors={wrong} />)
+    expect(marked()).toEqual([by('teamcall-role-designer')])
+  })
+  it('never to a chip that is fixed', () => {
+    renderWithIntl(<RoleRows roles={[designer]} onChange={() => {}} errors={wrong} locked={{ 'r-1': 2 }} />)
+    expect((by('teamcall-role-designer') as HTMLButtonElement).disabled).toBe(true)
+    expect(marked()).toEqual([by('teamcall-role-developer')])
   })
 })
 
