@@ -95,11 +95,21 @@ describe('foundation components (P1 §9.1)', () => {
     renderWithIntl(<LanguageSwitcher variant="inline" />)
     const kk = screen.getByTestId('lang-option-kk')
     expect(kk.getAttribute('lang')).toBe('kk')
-    expect(kk.getAttribute('aria-label')).toBe('Қазақша')
+    // Who says what stands on the button has to reach it (WCAG 2.5.3): the short name comes first, as a word of its own
+    expect(kk.getAttribute('aria-label')).toBe('Қаз, Қазақша')
     expect(screen.getByTestId('lang-option-ru').getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(kk)
     expect(setLocale).toHaveBeenCalledWith('kk')
     expect(screen.getByRole('group', { name: 'Язык интерфейса: Русский' })).toBeTruthy()
+  })
+
+  it('LanguageSwitcher is named with the words that stand on it', () => {
+    const { unmount } = renderWithIntl(<LanguageSwitcher variant="inline" fullNames />)
+    expect(screen.getByRole('button', { name: 'Қазақша' })).toBeTruthy()
+    unmount()
+    renderWithIntl(<LanguageSwitcher variant="compact" />)
+    expect(screen.getByTestId('lang-switcher').getAttribute('aria-label')).toBe('Язык интерфейса: Рус')
+    expect(screen.getByTestId('lang-switcher').textContent).toBe('Рус')
   })
 
   it('SkipLink targets #main', () => {

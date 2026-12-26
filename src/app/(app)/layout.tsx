@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
+import { ToastProvider } from '@/components/ui/toast'
 import { brand } from '@/config/brand'
 import { ActivityPing } from '@/features/analytics/components/activity-ping'
 import { DeletionPendingScreen } from '@/features/privacy/components/deletion-pending-screen'
@@ -20,9 +21,10 @@ export default async function SignedInLayout({ children }: LayoutProps<'/'>) {
   const viewer = await requireViewer()
   if (viewer.deletionRequestedAt) return <DeletionPendingScreen requestedAt={viewer.deletionRequestedAt} />
   return (
-    <>
+    // One for all the shells below: what is said before a redirect still stands on a page with a shell of its own
+    <ToastProvider>
       {viewer.onboarded && <ActivityPing />}
       {children}
-    </>
+    </ToastProvider>
   )
 }

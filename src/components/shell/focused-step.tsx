@@ -14,6 +14,8 @@ type FocusedStepProps = {
   /** Names the header of the flow for assistive technology. */
   flow: string
   back?: string | boolean | (() => void)
+  /** The ✕ in place of the back button, for a flow that keeps what was answered (docs/02 §7.10) */
+  close?: string | (() => void)
   progress?: { total: number; current: number }
   title: ReactNode
   body?: ReactNode
@@ -24,6 +26,10 @@ type FocusedStepProps = {
   method?: 'post' | 'get'
   primary?: ReactNode
   secondary?: ReactNode
+  /** A small line above the buttons */
+  note?: ReactNode
+  /** More room for the words on a desktop */
+  wide?: boolean
   'data-testid'?: string
 }
 
@@ -33,6 +39,7 @@ export function FocusedStep({
   art,
   flow,
   back,
+  close,
   progress,
   title,
   body,
@@ -41,6 +48,8 @@ export function FocusedStep({
   method = 'post',
   primary,
   secondary,
+  note,
+  wide,
   ...rest
 }: FocusedStepProps) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -55,12 +64,13 @@ export function FocusedStep({
     heading.current?.focus({ preventScroll: true })
   }, [step, disarm])
 
-  const header = { variant: 'focused', title: flow, back, progress } as const
+  const header = { variant: 'focused', title: flow, back, close, progress } as const
   const Body = onSubmit ? 'form' : 'div'
   return (
     <SplitLayout
       art={art}
       panel="fixed"
+      wide={wide}
       hero={
         <div className="md:px-page md:pt-6">
           <HeroBlock
@@ -101,6 +111,7 @@ export function FocusedStep({
           <ActionBar
             primary={primary}
             secondary={secondary}
+            note={note}
             className="-mx-page mt-auto -mb-[calc(3.5rem+1px)] md:mx-0 md:mb-0"
           />
         )}

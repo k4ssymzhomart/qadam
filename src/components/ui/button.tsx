@@ -26,10 +26,11 @@ type AsButton = Own & Omit<ComponentPropsWithoutRef<'button'>, keyof Own> & { hr
 type AsLink = Own & Omit<ComponentPropsWithoutRef<typeof Link>, keyof Own> & { href: string }
 export type ButtonProps = AsButton | AsLink
 
+// `py`: a label of several lines (very large text) keeps clear of the round edge; one line stands in the minimum height
 const SIZE: Record<ButtonSize, string> = {
-  lg: 'min-h-14 px-6 rounded-pill text-body-strong',
-  md: 'min-h-12 px-5 rounded-full text-label font-semibold',
-  sm: cn('min-h-9 px-4 rounded-full text-small-strong', HIT_AREA),
+  lg: 'min-h-14 px-6 py-2 rounded-pill text-body-strong',
+  md: 'min-h-12 px-5 py-2 rounded-full text-label font-semibold',
+  sm: cn('min-h-9 px-4 py-1.5 rounded-full text-small-strong', HIT_AREA),
 }
 const VARIANT: Record<ButtonVariant, string> = {
   ink: 'bg-ink text-white hover:bg-ink-hover active:bg-ink-hover',

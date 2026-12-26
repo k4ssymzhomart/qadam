@@ -33,7 +33,7 @@ async function publicViewer() {
 export async function PublicShell({ topBar = 'always', cta = 'auto', children }: PublicShellProps) {
   const [tPortal, tCommon] = await Promise.all([getTranslations('portal'), getTranslations('common')])
   const viewer = cta === 'none' ? null : await publicViewer()
-  const footerLink = 'inline-flex min-h-11 items-center hover:text-ink hover:underline'
+  const footerLink = 'inline-flex min-h-11 min-w-11 items-center hover:text-ink hover:underline'
   return (
     <ToastProvider>
       <SkipLink />

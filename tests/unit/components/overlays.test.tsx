@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmSheet } from '@/components/ui/confirm-sheet'
 import { Dialog } from '@/components/ui/dialog'
@@ -126,6 +126,45 @@ describe('Sheet and Dialog', () => {
     expect(onAfterClose).toHaveBeenCalledTimes(2)
   })
 
+  it('gives the focus back to the button that was clicked, also where the browser gave it none (Safari)', () => {
+    mockMedia({ reducedMotion: true })
+    /** Where the browser returns the focus to: whatever has it when the dialog opens */
+    const before: (Element | null)[] = []
+    vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function (this: HTMLDialogElement) {
+      before.push(document.activeElement)
+      this.setAttribute('open', '')
+    })
+    function Page() {
+      const [open, setOpen] = useState(false)
+      return (
+        <main tabIndex={-1}>
+          <button onClick={() => setOpen(true)}>
+            <span>Изменить</span>
+          </button>
+          <input aria-label="Поиск" />
+          <Sheet open={open} onClose={() => setOpen(false)} title="Название" />
+        </main>
+      )
+    }
+    renderWithIntl(<Page />)
+    const button = screen.getByRole('button', { name: 'Изменить' })
+    const reopen = (focused: HTMLElement) => {
+      act(() => void screen.getByRole('dialog').dispatchEvent(cancelEvent()))
+      act(() => focused.focus())
+      act(() => button.click())
+    }
+    // A click in jsdom moves no focus, like one in Safari: there it stays on the page or on the <main> around the button
+    fireEvent.click(screen.getByText('Изменить'))
+    reopen(screen.getByRole('main'))
+    // Somebody who came to the button with the keyboard has the focus on it already
+    reopen(button)
+    expect(before).toEqual([button, button, button])
+
+    // The focus stands elsewhere on purpose: it goes back there
+    reopen(screen.getByRole('textbox'))
+    expect(before[3]).toBe(screen.getByRole('textbox'))
+  })
+
   it('focuses the first field, else the ink primary', () => {
     const footer = (
       <button type="button" data-variant="ink">
@@ -141,6 +180,24 @@ describe('Sheet and Dialog', () => {
     unmount()
     renderWithIntl(<Sheet open onClose={() => {}} title="Выйти?" footer={footer} />)
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Сохранить' }))
+  })
+
+  it('hidden texts belong to the part that scrolls, or the focus would scroll the header out of the sheet', () => {
+    renderWithIntl(
+      <>
+        <Sheet open onClose={() => {}} title="Файлы" size="tall" data-testid="tall">
+          <p className="sr-only">Загружено</p>
+        </Sheet>
+        <Sheet open onClose={() => {}} title="Вопрос" data-testid="auto">
+          <p className="sr-only">Загружено</p>
+        </Sheet>
+      </>,
+    )
+    for (const id of ['tall', 'auto']) {
+      const scrolling = screen.getByTestId(id).querySelectorAll('.overflow-y-auto')
+      expect(scrolling.length).toBeGreaterThan(0)
+      scrolling.forEach((part) => expect(part.classList.contains('relative')).toBe(true))
+    }
   })
 
   it('tall sheets get a close button named by ui.close', () => {
@@ -347,6 +404,24 @@ describe('Toast', () => {
     expect(messages(alert)).toEqual(['Не получилось'])
     expect(within(alert).getByRole('button', { name: ru.ui.close })).toBeTruthy()
     expect(screen.getByTestId('toaster').contains(document.activeElement)).toBe(false)
+  })
+
+  it('stays on the screen when the next page brings a shell of its own', () => {
+    vi.useFakeTimers()
+    const page = (shell: string) => (
+      <ToastProvider>
+        <div key={shell}>
+          <ToastButtons />
+          <Toaster />
+        </div>
+      </ToastProvider>
+    )
+    const { rerender } = renderWithIntl(page('form'))
+    tap('success')
+    rerender(intl(page('detail')))
+    expect(messages(screen.getByRole('status'))).toEqual(['Сохранено'])
+    act(() => vi.advanceTimersByTime(4000))
+    expect(screen.queryAllByTestId('toast')).toHaveLength(0)
   })
 
   it('stacks at most two, newest on top', () => {

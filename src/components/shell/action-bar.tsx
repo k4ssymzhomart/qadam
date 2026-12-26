@@ -7,7 +7,8 @@ type ActionBarProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> & {
   primary: ReactNode
   secondary?: ReactNode
   layout?: 'stack' | 'split'
-  note?: string
+  /** A small line above the buttons */
+  note?: ReactNode
 }
 
 /** Sticky bottom action block (docs/02 §5.3.2); inline from 768 px. Gains a top hairline when content runs under it. */

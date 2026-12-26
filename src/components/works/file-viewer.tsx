@@ -19,6 +19,7 @@ import { SheetMessages } from '@/components/ui/toast'
 import type { WorkFileItem } from '@/features/works/types'
 import { cn } from '@/lib/cn'
 import type { ActionResult } from '@/lib/errors'
+import { focusPressed } from '@/lib/restore-focus'
 import { useAct } from '@/lib/use-act'
 import { saveFile } from './save-file'
 import { MAX_ZOOM, useZoom } from './use-zoom'
@@ -71,6 +72,7 @@ export function FileViewer({ files, startId, onClose, getUrl, imageAlt }: Viewer
   useEffect(() => {
     const el = dialog.current
     if (!el || el.open) return
+    focusPressed()
     el.showModal()
     focusClose(el)
   }, [])

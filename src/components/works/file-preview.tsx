@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useEffectEvent, useState, type ComponentType, type MouseEvent } from 'react'
+import { useEffect, useEffectEvent, useState, type ComponentType } from 'react'
 import { FileRow } from '@/components/ui/file-row'
 import { useToast } from '@/components/ui/toast'
 import type { WorkFileItem } from '@/features/works/types'
@@ -47,9 +47,7 @@ export function useOpenFile({ files, getUrl, imageAlt }: Files) {
   const [asked, setAsked] = useState<string | null>(null)
   const [pending, act] = useAct()
 
-  const open = (file: WorkFileItem) => (event: MouseEvent<HTMLElement>) => {
-    // Safari does not do it, and then the preview has nothing to give the focus back to
-    event.currentTarget.focus({ preventScroll: true })
+  const open = (file: WorkFileItem) => () => {
     setAsked(file.id)
     if (!opensHere(file)) return act(() => getUrl(file.id, true), { onOk: ({ url }) => saveFile(url) })
     return act(async () => ({ ok: true, data: await loadViewer() }), { onOk: () => setStartId(file.id) })

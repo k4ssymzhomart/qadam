@@ -18,7 +18,7 @@ const SIZE: Record<AvatarSize, { box: string; art: ArtSize; font: number }> = {
 }
 
 /** First letters of up to two words: «Аружан С.» → «АС», «Г. Сериковна» → «ГС». */
-function initials(name: string): string {
+export function initials(name: string): string {
   return name
     .trim()
     .split(/\s+/)

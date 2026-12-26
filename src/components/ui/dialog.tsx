@@ -13,6 +13,7 @@ import {
 } from 'react'
 import type { ArtName } from '@/config/art'
 import { cn } from '@/lib/cn'
+import { focusPressed } from '@/lib/restore-focus'
 import { Art } from './art'
 import { IconButton } from './icon-button'
 import { SheetMessages } from './toast'
@@ -141,6 +142,7 @@ export function Dialog({
     if (open) {
       delete dialog.dataset.closing
       if (!dialog.open) {
+        focusPressed()
         dialog.showModal()
         if (text.current) text.current.scrollTop = 0 // another text may have been read here
         focusInitial(dialog)
@@ -213,9 +215,11 @@ export function Dialog({
     >
       {size === 'tall' ? (
         // Large text on a small phone: when the header, the footer and a readable body do not fit, all of it scrolls.
+        // `relative`, on every part that scrolls: a visually hidden text in it would otherwise make the dialog itself
+        // taller than the screen, and the focus could then scroll the header and the footer away.
         <div
           className={cn(
-            'flex max-h-[90dvh] flex-col overflow-y-auto overscroll-contain',
+            'relative flex max-h-[90dvh] flex-col overflow-y-auto overscroll-contain',
             presentation === 'sheet' && 'h-full md:h-auto',
           )}
         >
@@ -229,7 +233,7 @@ export function Dialog({
             ref={reading ? text : undefined}
             {...(reading && { tabIndex: 0, role: 'region', 'aria-labelledby': titleId, 'data-autofocus': true })}
             className={cn(
-              'min-h-0 flex-1 overflow-y-auto px-6 md:px-8',
+              'relative min-h-0 flex-1 overflow-y-auto px-6 md:px-8',
               presentation === 'sheet' && 'max-md:min-h-40',
               reading && 'focus-visible:-outline-offset-2',
               footer ? 'pb-4' : END[presentation],
@@ -255,7 +259,7 @@ export function Dialog({
       ) : (
         <div
           className={cn(
-            'flex max-h-[90dvh] flex-col gap-3.5 overflow-y-auto overscroll-contain px-6 pt-7 md:px-8 md:pt-8',
+            'relative flex max-h-[90dvh] flex-col gap-3.5 overflow-y-auto overscroll-contain px-6 pt-7 md:px-8 md:pt-8',
             END[presentation],
           )}
         >

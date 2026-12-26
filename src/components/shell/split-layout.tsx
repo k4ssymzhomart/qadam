@@ -18,6 +18,8 @@ type SplitLayoutProps = {
   /** extra content inside the panel's quiet zone (e.g. P5's counter line) */
   panelFooter?: ReactNode
   children: ReactNode
+  /** the words need more room beside the panel (files and links, docs/02 §7.10) */
+  wide?: boolean
   /** the picture is not known yet: the circle of `HeroBlock` */
   loading?: boolean
   className?: string
@@ -33,6 +35,7 @@ export function SplitLayout({
   hero,
   panelFooter,
   children,
+  wide = false,
   loading = false,
   className,
 }: SplitLayoutProps) {
@@ -61,7 +64,12 @@ export function SplitLayout({
         {panelFooter && <div className="absolute inset-x-0 bottom-0 px-12 pb-12">{panelFooter}</div>}
       </div>
       <div className="flex flex-1 justify-center">
-        <div className="w-full max-w-column px-page py-8 md:px-0 lg:flex lg:min-h-[calc(100dvh-5rem)] lg:flex-col lg:justify-center lg:py-24">
+        <div
+          className={cn(
+            'w-full max-w-column px-page py-8 md:px-0 lg:flex lg:min-h-[calc(100dvh-5rem)] lg:flex-col lg:justify-center lg:py-24',
+            wide && 'lg:max-w-reading',
+          )}
+        >
           {children}
         </div>
       </div>
