@@ -1,13 +1,14 @@
 -- Δ4 · P4 · works and teams rules (docs/03 §6.7 Δ4; R7; N5, N9, F3.2) + gap fills G1–G3 (prompts/P4 §5.1).
 -- Base bodies: works_before_write and team_members_guard (0500), apply_to_team (0900),
 -- showcase_works, showcase_work, get_work, global_search (1100).
--- Gap fills G4–G7 (PROGRESS.md › P4 › Decisions) close what the screens only hide; each one narrows access.
+-- Gap fills G4–G17 (PROGRESS.md › P4 › Decisions): G4–G7 close what the screens only hide, G8–G17 what an independent review
+-- found. Each one narrows access, except G9, which gives an author the own work back.
 
 -- Δ4.1 · public author label (R7) -------------------------------------------------------------------
 alter table public.works
   add column public_author_label text check (char_length(public_author_label) <= 80);
 comment on column public.works.public_author_label is
-  'Public surfaces (R7): author_label, except the pseudonym when author_display = name and the author is a student below grade 9 or without a grade. Trigger-maintained; never client-writable.';
+  'Public surfaces (R7): author_label, except null when author_display = name and the author is a student below grade 9 or without a grade (G8). Trigger-maintained; never client-writable.';
 
 create or replace function private.public_name_allowed(p_author_id uuid)
 returns boolean language sql stable security definer set search_path = ''
@@ -19,11 +20,10 @@ $$;
 create or replace function private.compute_public_author_label(p_author_id uuid, p_display public.author_display)
 returns text language sql stable security definer set search_path = ''
 as $$
-  select case
-    when p_display = 'name' and not private.public_name_allowed(p_author_id)
-      then private.compute_author_label(p_author_id, 'pseudonym')
-    else private.compute_author_label(p_author_id, p_display)
-  end
+  -- G8 (N5, N9): no label, «Автор скрыт», where R7 has the pseudonym. Schoolmates read the same work with the name, so the
+  -- pseudonym next to it would tell them who wrote everything else that is signed with it (docs/01 §3.4 no. 4, §8.2).
+  select case when p_display <> 'name' or private.public_name_allowed(p_author_id)
+              then private.compute_author_label(p_author_id, p_display) end
 $$;
 
 create or replace function private.works_before_write()
@@ -37,12 +37,17 @@ begin
     if new.school_id is null then raise exception 'not_a_verified_student' using errcode = '42501'; end if;
   end if;
   -- G3 (N5): only the author changes the signature or the team (set_work_visibility applies the same rule).
-  if current_user = 'authenticated' and tg_op = 'UPDATE' and old.author_id is distinct from (select auth.uid()) then
-    if new.author_display is distinct from old.author_display then
+  if current_user = 'authenticated' and tg_op = 'UPDATE' then
+    if old.author_id is distinct from (select auth.uid()) and new.author_display is distinct from old.author_display then
       raise exception 'only_author_changes_signature' using errcode = '42501';
     end if;
-    if new.team_id is distinct from old.team_id then
+    if new.team_id is distinct from old.team_id
+       and (old.author_id is distinct from (select auth.uid())
+            or new.team_id is not null and new.team_id not in (select private.my_team_ids())) then   -- G9: only a change is checked
       raise exception 'forbidden' using errcode = '42501';
+    end if;
+    if (new.team_id, new.hackathon_id) is distinct from (old.team_id, old.hackathon_id) and private.is_needed_by_team(old.id) then
+      raise exception 'forbidden' using errcode = '42501';       -- G13: neither deleted nor taken out of the team
     end if;
   end if;
   if tg_op = 'INSERT' and new.author_display is null then
@@ -50,7 +55,8 @@ begin
                                     where pp.user_id = new.author_id), 'pseudonym');
   end if;
   if tg_op = 'INSERT' or new.author_display is distinct from old.author_display
-     or new.author_id is distinct from old.author_id then
+     or new.author_id is distinct from old.author_id
+     or new.status is distinct from old.status then              -- G15: the grade may have changed while the row was being made
     new.author_label := private.compute_author_label(new.author_id, new.author_display);
     new.public_author_label := private.compute_public_author_label(new.author_id, new.author_display);
   end if;
@@ -64,6 +70,8 @@ as $$
 declare v_user uuid;
 begin
   v_user := (to_jsonb(new) ->> tg_argv[0])::uuid;   -- 'id' for profiles, 'user_id' for profile_private
+  -- G15: a signature that is being changed right now was computed with the old grade; wait for it, then compute again
+  perform 1 from public.works w where w.author_id = v_user order by w.id for no key update;
   update public.works w
      set public_author_label = private.compute_public_author_label(w.author_id, w.author_display)
    where w.author_id = v_user
@@ -93,6 +101,17 @@ as $$
                  where ht.team_id = p_team_id and h.status not in ('announced', 'registration_open'))
 $$;
 
+-- G11 (N8, N9) · the members whom the school still confirms as its students. A removed account keeps its row, because verifying it
+-- again brings the team back (G7), but it does not count, hears nothing and leads nothing.
+create or replace function private.confirmed_team_members(p_team_id uuid)
+returns table (user_id uuid, is_lead boolean, joined_at timestamptz)
+language sql stable security definer set search_path = ''
+as $$
+  select tm.user_id, tm.is_lead, tm.joined_at
+  from public.team_members tm join public.teams t on t.id = tm.team_id join public.profiles p on p.id = tm.user_id
+  where tm.team_id = p_team_id and p.role = 'student' and p.school_id = t.school_id and p.school_verified_at is not null
+$$;
+
 -- Δ4.2 + G2 · team size and roles ---------------------------------------------------------------------
 create or replace function private.team_members_guard()
 returns trigger language plpgsql security definer set search_path = ''
@@ -116,13 +135,16 @@ begin
     end if;
     return old;
   end if;
+  -- G15: one join at a time per hackathon, so nobody ends up in two of its teams. The hackathon before the team, as in
+  -- register_hackathon_team; asked again below for a team that was registered in between.
+  perform 1 from public.hackathons h where h.id = (select t.hackathon_id from public.teams t where t.id = new.team_id) for no key update;
   perform 1 from public.teams t where t.id = new.team_id for update;   -- serialise concurrent joins: the count below is exact
   if (select auth.uid()) is not null and private.team_frozen(new.team_id) then                    -- G4
     raise exception 'team_frozen' using errcode = 'P0001';
   end if;
   select ht.hackathon_id, h.max_team_size into v_hackathon, v_max
   from public.hackathon_teams ht join public.hackathons h on h.id = ht.hackathon_id
-  where ht.team_id = new.team_id;
+  where ht.team_id = new.team_id for no key update of h;
   select count(*) into v_size from public.team_members tm where tm.team_id = new.team_id;
   if v_hackathon is not null then
     if exists (select 1 from public.team_members tm join public.hackathon_teams ht on ht.team_id = tm.team_id
@@ -164,6 +186,13 @@ begin
   if (select count(*) from public.team_applications a where a.applicant_id = v_uid and a.status = 'pending') >= 5 then
     raise exception 'too_many_applications' using errcode = 'P0001';   -- Δ4.3 (docs/01 §7.7)
   end if;
+  if (exists (select 1 from public.team_roles r where r.team_id = p_team_id)
+      and not exists (select 1 from public.team_roles r where r.team_id = p_team_id and r.is_open and r.filled_count < r.slots))
+     or (select count(*) from public.team_members tm where tm.team_id = p_team_id) >= coalesce((
+       select h.max_team_size from public.hackathon_teams ht join public.hackathons h on h.id = ht.hackathon_id
+       where ht.team_id = p_team_id), 8) then
+    raise exception 'team_not_recruiting' using errcode = 'P0001';     -- G17: nobody could be accepted, with or without a role
+  end if;
   perform private.check_rate_limit('apply_to_team', 20, 3600);
   insert into public.team_applications (team_id, team_role_id, applicant_id, message)
   values (p_team_id, p_team_role_id, v_uid, left(btrim(p_message), 1000))
@@ -171,7 +200,7 @@ begin
   perform private.notify(m.user_id, 'team.application_new',
     jsonb_build_object('team_id', p_team_id, 'team', v_t.name, 'application_id', v_id, 'role', v_role.title),   -- G1
     '/teams/' || p_team_id)
-  from public.team_members m where m.team_id = p_team_id and (m.is_lead or m.user_id = v_t.owner_id);
+  from private.confirmed_team_members(p_team_id) m where m.is_lead or m.user_id = v_t.owner_id;   -- G11
   return v_id;
 end $$;
 
@@ -359,10 +388,11 @@ begin
   end if;
 end $$;
 
--- G4 · a running hackathon also keeps its teams
+-- G4 · a running hackathon also keeps its teams; G12 · a removed lead no longer decides about them
 drop policy teams_delete on public.teams;
 create policy teams_delete on public.teams for delete to authenticated using (
-  (owner_id = (select auth.uid()) and not private.team_frozen(id)) or (select private.is_admin()));
+  (owner_id = (select auth.uid()) and id in (select private.my_led_team_ids()) and not private.team_frozen(id))
+  or (select private.is_admin()));
 
 -- G5 (P4-S15) · «После этого их нельзя изменить»: final hackathon materials cannot be withdrawn, edited and hidden from the
 -- organiser again. A teacher can still send them back (review_work).
@@ -439,14 +469,20 @@ begin
   end if;
   return false;
 end $$;
+-- G9 · the final materials of a registered team belong to the team: their author is only whoever opened the sheet first
+create or replace function private.is_team_material(p_team_id uuid, p_hackathon_id uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.hackathon_teams ht where ht.team_id = p_team_id and ht.hackathon_id = p_hackathon_id)
+$$;
 create or replace function private.can_edit_work(p_work_id uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $$
   select exists (
     select 1 from public.works w
     where w.id = p_work_id and w.status in ('draft', 'needs_revision')
-      and (w.author_id = (select auth.uid())
-        or w.team_id in (select private.my_team_ids())))                                                          -- G7
+      and (w.team_id in (select private.my_team_ids())                                                            -- G7
+        or (w.author_id = (select auth.uid()) and not private.is_team_material(w.team_id, w.hackathon_id))))      -- G9
 $$;
 create or replace function public.set_work_visibility(p_work_id uuid, p_visibility public.visibility default null,
   p_author_display public.author_display default null)
@@ -503,10 +539,299 @@ begin
   return v_status;
 end $$;
 
+-- G9 (docs/01 §3.3 CAP-C1, §7.6) · own works stay usable after leaving a team: the old check asked every save of the author for a
+-- membership in the team of the work. Moving a work into a team is checked in works_before_write, where the old row is known.
+drop policy works_update on public.works;
+create policy works_update on public.works for update to authenticated
+  using ((team_id in (select private.my_team_ids())
+          or (author_id = (select auth.uid()) and not private.is_team_material(team_id, hackathon_id)))
+         and status in ('draft', 'needs_revision'))
+  with check ((author_id = (select auth.uid()) or team_id in (select private.my_team_ids()))
+         and status in ('draft', 'needs_revision'));
+
+-- G10 (US-WORK-05, docs/01 §4, §7.6) · whom the student chooses this time gets the work, or the school pool when nobody is chosen;
+-- a teacher who has left no longer keeps it. Only a student whom the school confirms asks its teachers for a review.
+create or replace function public.submit_work(p_work_id uuid, p_reviewer_id uuid default null)
+returns public.work_status language plpgsql security definer set search_path = ''
+as $$
+declare v_uid uuid := (select auth.uid()); v_w public.works; v_reviewer uuid;
+begin
+  if v_uid is null then raise exception 'not_authenticated' using errcode = '42501'; end if;
+  select * into v_w from public.works where id = p_work_id for update;
+  if not found or not private.can_edit_work(p_work_id) then raise exception 'forbidden' using errcode = '42501'; end if;
+  if not private.is_student() then raise exception 'not_a_verified_student' using errcode = '42501'; end if;               -- G10
+  -- product-ux SCR-S07: description >= 100 chars and at least one file or link
+  if coalesce(char_length(btrim(coalesce(v_w.summary, '') || ' ' || coalesce(v_w.body, ''))), 0) < 100 then
+    raise exception 'description_too_short' using errcode = 'P0001';
+  end if;
+  if jsonb_array_length(v_w.links) = 0 and not exists (select 1 from public.work_files f where f.work_id = p_work_id) then
+    raise exception 'file_or_link_required' using errcode = 'P0001';
+  end if;
+  perform private.check_rate_limit('submit_work', 20, 3600);
+  if p_reviewer_id is not null then
+    select p.id into v_reviewer from public.profiles p
+    where p.id = p_reviewer_id and p.school_id = v_w.school_id and p.role in ('teacher', 'school_admin') and p.teacher_status = 'verified';
+    if v_reviewer is null then raise exception 'reviewer_invalid' using errcode = 'P0001'; end if;
+  end if;
+  update public.works set status = 'submitted', submitted_at = now(),
+    revision_count = revision_count + case when v_w.status = 'needs_revision' then 1 else 0 end,
+    reviewer_id = v_reviewer                                                                                               -- G10
+  where id = p_work_id;
+  -- Notify the chosen reviewer; otherwise the school admins (завучи) who triage the queue.
+  perform private.notify(p.id, 'work.submitted', jsonb_build_object('work_id', v_w.id, 'title', v_w.title, 'type', v_w.type),
+    '/teacher/reviews/' || v_w.id)
+  from public.profiles p
+  where p.id = v_reviewer
+     or (v_reviewer is null and p.school_id = v_w.school_id and p.role = 'school_admin' and p.teacher_status = 'verified');
+  return 'submitted';
+end $$;
+
+-- G11 · register_hackathon_team counts and tells the confirmed members only
+create or replace function public.register_hackathon_team(p_hackathon_id uuid, p_team_id uuid)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare v_uid uuid := (select auth.uid()); v_h public.hackathons; v_t public.teams; v_size int; v_id uuid;
+begin
+  if p_team_id is null or p_team_id not in (select private.my_led_team_ids()) then raise exception 'forbidden' using errcode = '42501'; end if;
+  select * into v_h from public.hackathons where id = p_hackathon_id for update;   -- serialises max_teams
+  if not found then raise exception 'hackathon_not_found' using errcode = 'P0002'; end if;
+  select * into v_t from public.teams where id = p_team_id for update;
+  select ht.id into v_id from public.hackathon_teams ht where ht.hackathon_id = p_hackathon_id and ht.team_id = p_team_id;
+  if v_id is not null then return v_id; end if;                          -- idempotent
+  if v_h.status <> 'registration_open'
+     or (v_h.registration_opens_at is not null and now() < v_h.registration_opens_at)
+     or (v_h.registration_closes_at is not null and now() >= v_h.registration_closes_at) then
+    raise exception 'registration_closed' using errcode = 'P0001';
+  end if;
+  if v_h.visibility <> 'public' and v_h.school_id <> v_t.school_id then raise exception 'hackathon_not_open_to_team' using errcode = 'P0001'; end if;
+  if v_t.hackathon_id is not null then raise exception 'team_already_registered' using errcode = 'P0001'; end if;
+  select count(*) into v_size from private.confirmed_team_members(p_team_id);                                              -- G11
+  if v_size < v_h.min_team_size or v_size > v_h.max_team_size then
+    raise exception 'team_size_out_of_range' using errcode = 'P0001', hint = format('%s-%s', v_h.min_team_size, v_h.max_team_size);
+  end if;
+  if v_h.max_teams is not null and (select count(*) from public.hackathon_teams ht where ht.hackathon_id = p_hackathon_id) >= v_h.max_teams then
+    raise exception 'hackathon_full' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.team_members tm join public.hackathon_teams ht on ht.team_id = tm.team_id
+             where ht.hackathon_id = p_hackathon_id
+               and tm.user_id in (select m.user_id from public.team_members m where m.team_id = p_team_id)) then
+    raise exception 'member_in_another_team' using errcode = 'P0001';
+  end if;
+  insert into public.hackathon_teams (hackathon_id, team_id, registered_by) values (p_hackathon_id, p_team_id, v_uid)
+  returning id into v_id;
+  update public.teams set hackathon_id = p_hackathon_id where id = p_team_id;
+  perform private.notify(m.user_id, 'hackathon.registered',
+    jsonb_build_object('hackathon_id', v_h.id, 'title', v_h.title, 'team', v_t.name), '/hackathons/' || v_h.id)
+  from private.confirmed_team_members(p_team_id) m;                                                                        -- G11
+  return v_id;
+end $$;
+
+-- G12 (G7, docs/01 §7.7) · a team never depends on a lead whom the school has removed. The lead goes to a member the school still
+-- confirms (another lead first, then whoever joined first), as when an account is deleted. Confirmed again, the former lead is a
+-- member. Without such a member the team keeps its owner and stops looking for people.
+create or replace function private.hand_over_teams()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare r record; v_next uuid;
+begin
+  for r in select t.id from public.teams t where t.owner_id = new.id order by t.id for update loop
+    select m.user_id into v_next from private.confirmed_team_members(r.id) m
+    where m.user_id <> new.id order by m.is_lead desc, m.joined_at, m.user_id limit 1;
+    if v_next is null then
+      update public.teams set is_recruiting = false where id = r.id and is_recruiting;
+    else
+      update public.teams set owner_id = v_next where id = r.id;
+      update public.team_members tm set is_lead = tm.user_id = v_next or (tm.is_lead and tm.user_id <> new.id) where tm.team_id = r.id;
+    end if;
+  end loop;
+  return null;
+end $$;
+create trigger profiles_hand_over_teams after update on public.profiles
+  for each row when (old.school_verified_at is not null and (new.school_verified_at is null
+    or new.school_id is distinct from old.school_id or new.role is distinct from old.role))
+  execute function private.hand_over_teams();
+
+create or replace function public.transfer_team_ownership(p_team_id uuid, p_new_owner uuid)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare v_t public.teams;
+begin
+  select * into v_t from public.teams where id = p_team_id for update;
+  if not found or v_t.owner_id is distinct from (select auth.uid())
+     or v_t.id not in (select private.my_led_team_ids()) then                                                              -- G12
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  -- G12: a member whom the school confirms. The locks wait for somebody who is just leaving or being removed.
+  perform 1 from public.team_members tm join public.profiles p on p.id = tm.user_id
+  where tm.team_id = p_team_id and tm.user_id = p_new_owner
+    and p.role = 'student' and p.school_id = v_t.school_id and p.school_verified_at is not null
+  for update of tm for share of p;
+  if not found then raise exception 'new_owner_must_be_member' using errcode = 'P0001'; end if;
+  update public.teams set owner_id = p_new_owner where id = p_team_id;
+  update public.team_members set is_lead = (user_id = p_new_owner) or (is_lead and user_id <> v_t.owner_id) where team_id = p_team_id;
+end $$;
+
+-- G13 (P4-S15, CAP-C14, docs/01 §7.8) · handed in means sent, locked and final: a draft could still be written after the deadline
+-- under a time from before it, and a second call replaced the first work. The same work again is a repeated tap.
+create or replace function public.submit_hackathon_materials(p_hackathon_id uuid, p_team_id uuid, p_work_id uuid)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare v_h public.hackathons; v_place public.hackathon_teams; v_status public.work_status;
+begin
+  if p_team_id is null or p_team_id not in (select private.my_led_team_ids()) then raise exception 'forbidden' using errcode = '42501'; end if;
+  select * into v_h from public.hackathons where id = p_hackathon_id;
+  select * into v_place from public.hackathon_teams where hackathon_id = p_hackathon_id and team_id = p_team_id for update;
+  if v_place.submitted_at is not null and v_place.submission_work_id = p_work_id then return; end if;                      -- G13
+  if v_h.id is null or v_h.status not in ('registration_open', 'in_progress') or v_place.submitted_at is not null
+     or (v_h.submission_deadline is not null and now() > v_h.submission_deadline) then
+    raise exception 'submission_closed' using errcode = 'P0001';
+  end if;
+  select w.status into v_status from public.works w where w.id = p_work_id and w.team_id = p_team_id for update;
+  if not found then raise exception 'work_must_belong_to_team' using errcode = 'P0001'; end if;
+  if v_place.id is null then raise exception 'team_not_registered' using errcode = 'P0001'; end if;
+  if v_status not in ('submitted', 'reviewed') then raise exception 'invalid_transition' using errcode = 'P0001'; end if;  -- G13
+  update public.hackathon_teams set submission_work_id = p_work_id, submitted_at = now() where id = v_place.id;
+  update public.works set hackathon_id = p_hackathon_id where id = p_work_id;
+end $$;
+
+-- G13 · nor does one member delete what the team has handed in, or the draft everybody is filling while materials are taken
+-- (the earliest one: that is the one the sheet opens). works_before_write asks the same before a work changes its team.
+create or replace function private.is_needed_by_team(p_work_id uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.hackathon_teams ht where ht.submission_work_id = p_work_id)
+      or exists (select 1 from public.works w
+                 join public.hackathon_teams ht on ht.team_id = w.team_id and ht.hackathon_id = w.hackathon_id
+                 join public.hackathons h on h.id = ht.hackathon_id
+                 where w.id = p_work_id and h.status = 'in_progress' and now() <= coalesce(h.submission_deadline, h.ends_at)
+                   and not exists (select 1 from public.works e where e.team_id = w.team_id and e.hackathon_id = w.hackathon_id
+                                   and (e.created_at, e.id) < (w.created_at, w.id)))
+$$;
+-- A trigger and not a policy: a policy would still answer from before a hand-in that the DELETE has just waited for.
+create or replace function private.works_before_delete()
+returns trigger language plpgsql set search_path = ''   -- INVOKER on purpose: a cascade runs as the owner of the table
+as $$
+begin
+  if current_user = 'authenticated' and private.is_needed_by_team(old.id) and not private.is_admin() then return null; end if;
+  return old;
+end $$;
+create trigger works_before_delete before delete on public.works
+  for each row execute function private.works_before_delete();
+
+-- G14 (N5, N6, N9; docs/01 §3.4 no. 6) · files in Storage. (a) Who cannot edit a work reads the files it names, not everything in
+-- its folder: a cut-off upload or a failed removal leaves an object behind. (b) No signed upload links: Storage asks the policy when
+-- the link is made and not when it is used, so a link from the draft replaced files for two hours, also after the mark.
+create or replace function private.can_read_work_object(p_name text)
+returns boolean language plpgsql stable security definer set search_path = ''
+as $$
+declare v_work uuid := private.try_uuid((storage.foldername(p_name))[1]);
+begin
+  return private.can_view_work(v_work)
+     and (private.can_edit_work(v_work)
+       or exists (select 1 from public.work_files f where f.work_id = v_work and f.storage_path = p_name)
+       or exists (select 1 from public.works w where w.id = v_work and w.cover_path = p_name));
+end $$;
+drop policy work_files_read on storage.objects;
+create policy work_files_read on storage.objects for select to anon, authenticated using (
+  bucket_id = 'work-files' and private.can_read_work_object(name));
+drop policy work_files_insert on storage.objects;
+create policy work_files_insert on storage.objects for insert to authenticated with check (
+  bucket_id = 'work-files' and private.can_edit_work(private.try_uuid((storage.foldername(name))[1]))
+  and not storage.allow_only_operation('object.sign_upload_url'));
+drop policy work_files_update on storage.objects;
+create policy work_files_update on storage.objects for update to authenticated
+  using (bucket_id = 'work-files' and private.can_edit_work(private.try_uuid((storage.foldername(name))[1]))
+         and not storage.allow_only_operation('object.sign_upload_url'))
+  with check (bucket_id = 'work-files' and private.can_edit_work(private.try_uuid((storage.foldername(name))[1]))
+         and not storage.allow_only_operation('object.sign_upload_url'));
+
+-- G15 (N4) · files are counted one after the other, and never against a work that is being sent at the same moment
+create or replace function private.lock_work(p_work_id uuid)
+returns public.work_status language sql volatile security definer set search_path = ''
+as $$ select w.status from public.works w where w.id = p_work_id for no key update $$;
+create or replace function private.work_files_before_insert()
+returns trigger language plpgsql set search_path = ''   -- INVOKER on purpose
+as $$
+declare u record; v_status public.work_status;
+begin
+  if current_user = 'authenticated' then new.uploaded_by := (select auth.uid()); end if;
+  v_status := private.lock_work(new.work_id);                                                                              -- G15
+  if current_user = 'authenticated' and v_status not in ('draft', 'needs_revision') then
+    raise exception 'forbidden' using errcode = '42501';         -- sent while this file was on its way
+  end if;
+  select * into u from private.work_file_usage(new.work_id, new.uploaded_by);
+  if u.files_on_work >= 20 then raise exception 'too_many_files' using errcode = 'P0001'; end if;
+  if new.uploaded_by is not null and u.bytes_by_uploader + new.size_bytes > 104857600 then
+    raise exception 'storage_quota_exceeded' using errcode = 'P0001', hint = '100 MB per student';
+  end if;
+  return new;
+end $$;
+create or replace function private.work_files_before_delete()
+returns trigger language plpgsql set search_path = ''   -- INVOKER on purpose: a cascade runs as the owner of the table
+as $$
+begin
+  if current_user = 'authenticated' and private.lock_work(old.work_id) not in ('draft', 'needs_revision')
+     and not private.is_admin() then
+    return null;                                                 -- the file stays, as for anybody who may not edit the work
+  end if;
+  return old;
+end $$;
+create trigger work_files_before_delete before delete on public.work_files
+  for each row execute function private.work_files_before_delete();
+
+-- G16 (N5, docs/01 §7.5, §7.7) · an account goes: its team works pass to the lead with the lead's pseudonym, never with a name the
+-- lead has not chosen, and the team passes to a member whom the school still confirms.
+create or replace function public.prepare_account_deletion(p_user_id uuid)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare r record; v_new_owner uuid; v_paths jsonb; v_cert_paths jsonb;
+begin
+  -- 0. Collect certificate PDF paths BEFORE step 1 nulls them, so the PDFs (which carry the name) get deleted.
+  select coalesce(jsonb_agg(c.pdf_path), '[]'::jsonb) into v_cert_paths
+  from public.certificates c where c.recipient_id = p_user_id and c.pdf_path is not null;
+  -- 1. Certificates stay verifiable as "revoked at the owner's request" but lose the name (product-ux A9).
+  update public.certificates set status = 'revoked', revoked_at = now(), revoke_reason = 'owner_request', pdf_path = null
+  where recipient_id = p_user_id and status = 'issued';
+  update public.certificates set recipient_name = '—', snapshot = snapshot - 'recipient_short' where recipient_id = p_user_id;
+  -- 2. Teams owned by the user: hand over to the longest-standing member, else delete the team.
+  for r in select t.id from public.teams t where t.owner_id = p_user_id loop
+    select tm.user_id into v_new_owner from public.team_members tm
+    where tm.team_id = r.id and tm.user_id <> p_user_id
+    order by exists (select 1 from private.confirmed_team_members(r.id) m where m.user_id = tm.user_id) desc,              -- G16
+             tm.is_lead desc, tm.joined_at limit 1;
+    if v_new_owner is null then
+      delete from public.teams where id = r.id;
+    else
+      update public.teams set owner_id = v_new_owner where id = r.id;
+      update public.team_members set is_lead = true where team_id = r.id and user_id = v_new_owner;
+    end if;
+  end loop;
+  -- 3. Team works stay with the team (author becomes the team owner); solo works go with the account.
+  update public.works w set author_id = t.owner_id,
+    author_display = case when w.author_display = 'name' then 'pseudonym' else w.author_display end                        -- G16
+  from public.teams t where t.id = w.team_id and w.author_id = p_user_id and t.owner_id <> p_user_id;
+  -- 4. Storage objects to delete (never delete storage rows with SQL).
+  select jsonb_build_object(
+    'work-files', coalesce((select jsonb_agg(f.storage_path) from public.work_files f join public.works w on w.id = f.work_id
+                            where w.author_id = p_user_id), '[]'::jsonb),
+    'certificates', v_cert_paths,
+    'avatars', coalesce((select jsonb_agg(p.avatar_path) from public.profiles p where p.id = p_user_id and p.avatar_path is not null), '[]'::jsonb))
+  into v_paths;
+  perform private.audit('privacy.deletion_prepare', 'profiles', p_user_id::text, null, '{}'::jsonb, null);
+  return v_paths;
+end $$;
+
 -- Grants (create or replace keeps ACLs; these restate them; new private functions follow the 1300 pattern) --------
 revoke execute on function private.refresh_work_public_labels() from public, anon, authenticated;
 grant execute on function private.refresh_work_public_labels() to service_role;   -- docs/03 §7.5
 grant execute on function private.team_frozen(uuid) to authenticated, service_role;                          -- used inside teams_delete
+revoke execute on function private.hand_over_teams() from public, anon, authenticated;
+grant execute on function private.hand_over_teams() to service_role;
+revoke execute on function private.confirmed_team_members(uuid) from public, anon, authenticated;            -- used by definer functions only
+grant execute on function private.confirmed_team_members(uuid) to service_role;
+grant execute on function private.is_team_material(uuid, uuid), private.is_needed_by_team(uuid),             -- used inside works_update and
+  private.lock_work(uuid) to authenticated, service_role;                                                    -- the triggers of works and work_files
+grant execute on function private.can_read_work_object(text) to anon, authenticated, service_role;           -- used inside work_files_read
 grant execute on function private.public_name_allowed(uuid),
   private.compute_public_author_label(uuid, public.author_display) to anon, authenticated, service_role;   -- called by the INVOKER trigger, also on secret-key writes
 grant execute on function public.showcase_works(text, public.work_type, text, text, uuid, int, int),

@@ -1,6 +1,7 @@
 -- Δ4 · P4 · works and teams rules (docs/03 §6.7 Δ4, R7) + gap fills G1–G3 (prompts/P4 §5.1). Rolled back at the end.
+-- G8 (PROGRESS.md › P4 › Decisions): where the prompt's R7 has the pseudonym of a young author who signs by name, there is no label.
 begin;
-select plan(22);
+select plan(24);
 
 -- Setup as postgres (ids from supabase/seed.sql)
 update public.works set visibility = 'public' where id = '50000000-0000-4000-a000-000000000002';   -- dana's work, signed by name
@@ -24,10 +25,12 @@ select has_column('public', 'works', 'public_author_label', 'works.public_author
 -- Guest
 select tests.clear_authentication();
 select results_eq($$ select author_label from public.showcase_works() where id = '50000000-0000-4000-a000-000000000002' $$,
-                  array['GreenHouse'], 'grade 7 + signed by name: the showcase shows the pseudonym (R7)');
+                  array[null::text], 'grade 7 + signed by name: the showcase shows neither the name nor the pseudonym (R7, G8)');
+select results_eq($$ select author_label from public.showcase_works() where id = '50000000-0000-4000-a000-000000000001' $$,
+                  array['Star-9'], 'a work signed with the pseudonym keeps it');
 select results_eq($$ select subtitle from public.global_search('Умная') where section = 'works'
                        and id = '50000000-0000-4000-a000-000000000002' $$,
-                  array['GreenHouse'], 'guest search uses the public label');
+                  array[''], 'guest search uses the public label');
 select is((select count(*)::int from jsonb_array_elements(public.showcase_work('50000000-0000-4000-a000-000000000001') -> 'files') f
            where f ->> 'file_name' is not null), 0, 'guest: no file names on a pseudonymous work');
 select results_eq($$ select (public.showcase_work('50000000-0000-4000-a000-000000000001') -> 'files' -> 0 ->> 'position')::int $$,
@@ -36,7 +39,7 @@ select results_eq($$ select (public.showcase_work('50000000-0000-4000-a000-00000
 -- A committee member without dana's opt-in reads the work only as a public one
 select tests.authenticate_as('committee');
 select results_eq($$ select public.get_work('50000000-0000-4000-a000-000000000002') ->> 'author_label' $$,
-                  array['GreenHouse'], 'outside the school: get_work returns the public label');
+                  array[null::text], 'outside the school: get_work returns the public label');
 select results_eq($$ select (public.get_work('50000000-0000-4000-a000-000000000002') ->> 'author_id') is null $$,
                   array[true], 'outside the school: no author id');
 
@@ -55,9 +58,12 @@ select results_eq($$ select public.get_work('50000000-0000-4000-a000-00000000000
 -- Recompute on pseudonym and grade changes
 select tests.authenticate_as_service_role();
 update public.profile_private set pseudonym = 'GreenHouse-2' where user_id = '10000000-0000-4000-a000-000000000007';
+update public.profile_private set pseudonym = 'Star-10' where user_id = '10000000-0000-4000-a000-000000000005';
 select tests.clear_authentication();
+select results_eq($$ select author_label from public.showcase_works() where id = '50000000-0000-4000-a000-000000000001' $$,
+                  array['Star-10'], 'a pseudonym change refreshes the public label');
 select results_eq($$ select author_label from public.showcase_works() where id = '50000000-0000-4000-a000-000000000002' $$,
-                  array['GreenHouse-2'], 'a pseudonym change refreshes the public label');
+                  array[null::text], 'and never adds one to a hidden name');
 select tests.authenticate_as_service_role();
 update public.profiles set grade = 10 where id = '10000000-0000-4000-a000-000000000007';
 select tests.clear_authentication();
