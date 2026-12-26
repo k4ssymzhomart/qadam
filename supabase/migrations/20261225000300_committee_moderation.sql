@@ -1,7 +1,8 @@
 -- Δ5 · P5 · committee masking, moderation, people search gate, defence date
 -- docs/03 §6.7 Δ5 [ROLE4, F1.3, F5.1, N9]; R6 (marks hidden from committees), R28 (school_admin-only moderation)
 -- Base bodies: get_work, showcase_works, showcase_work, global_search and can_view_work of 20261225000200 (Δ4 with G7), the rest of
--- 0600, 0900 and 1100. Gap fills G1 and G3 (PROGRESS.md › P5 › Decisions) stand in review_work.
+-- 0600, 0900 and 1100. Gap fills (PROGRESS.md › P5 › Decisions): G1 and G3 in review_work, G5 in
+-- committee_search, G6 in moderate_work.
 
 -- 1. Moderation state on works (docs/01 §7.9) ------------------------------------------------------
 alter table public.works
@@ -142,7 +143,7 @@ begin
     hidden_reason = case when p_hidden then 'moderation' end,
     public_hold = case when p_hidden then public_hold else false end
   where id = p_work_id;
-  if p_hidden then
+  if p_hidden and v_w.hidden_reason is distinct from 'moderation' then                       -- G6: one notice, also when two hide it at once
     perform private.notify(v_w.author_id, 'work.hidden', jsonb_build_object('work_id', v_w.id, 'title', v_w.title,
       'reason', left(p_reason, 300)), '/projects/' || v_w.id);
   end if;
@@ -241,6 +242,68 @@ begin
 end $$;
 revoke execute on function public.review_work(uuid, public.work_status, smallint, text, boolean, date, timestamptz) from public, anon;
 grant execute on function public.review_work(uuid, public.work_status, smallint, text, boolean, date, timestamptz) to authenticated;
+
+-- G5: the id ends the order. Students who are equal in the rest had no fixed one, so a page could repeat or leave out somebody.
+-- Base body: 1100, nothing else changed.
+create or replace function public.committee_search(
+  p_query text default null, p_skills text[] default null, p_topics text[] default null, p_school_id uuid default null,
+  p_grade_min smallint default null, p_grade_max smallint default null, p_min_hours numeric default null,
+  p_certificate_kinds public.certificate_kind[] default null, p_work_type public.work_type default null,
+  p_limit int default 20, p_offset int default 0)
+returns table (student_id uuid, display_name text, grade smallint, school_id uuid, school jsonb, avatar_preset text,
+               skills text[], interests text[], research_count int, project_count int, certificates_count int,
+               hours_total numeric, rank real)
+language plpgsql stable security definer set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_q text := left(btrim(coalesce(p_query, '')), 100);
+  v_tsq tsquery;
+  v_like text;
+  v_skills text[] := case when p_skills is null then null else private.normalize_tags(p_skills) end;
+  v_topics text[] := case when p_topics is null then null else private.normalize_tags(p_topics) end;
+begin
+  if not (private.is_committee() or private.is_admin()) then raise exception 'forbidden' using errcode = '42501'; end if;
+  if char_length(v_q) >= 2 then v_tsq := private.prefix_tsquery(v_q); v_like := '%' || private.escape_like(v_q) || '%'; end if;
+  return query
+  with base as (
+    select p.* from public.profiles p
+    where p.role = 'student' and p.committee_visible and p.school_verified_at is not null
+      and (p_school_id is null or p.school_id = p_school_id)
+      and (p_grade_min is null or p.grade >= p_grade_min)
+      and (p_grade_max is null or p.grade <= p_grade_max)
+      and (v_skills is null or p.skills && v_skills)
+  ), vw as (          -- verified works of each candidate (own or team)
+    select b.id as student_id, w.*
+    from base b join public.works w
+      on (w.author_id = b.id or w.team_id in (select tm.team_id from public.team_members tm where tm.user_id = b.id))
+    where w.status = 'reviewed' and not w.is_hidden and w.visibility in ('school', 'public')
+  ), agg as (
+    select b.id,
+      (select count(*)::int from vw where vw.student_id = b.id and vw.type = 'research') as research_count,
+      (select count(*)::int from vw where vw.student_id = b.id and vw.type = 'project') as project_count,
+      (select count(*)::int from public.certificates c where c.recipient_id = b.id and c.status = 'issued') as certificates_count,
+      (select coalesce(sum(h.hours), 0) from public.hours_ledger h where h.user_id = b.id) as hours_total,
+      (coalesce(ts_rank(b.search_tsv, v_tsq), 0)
+        + coalesce((select max(ts_rank(vw.search_tsv, v_tsq)) from vw where vw.student_id = b.id and vw.search_tsv @@ v_tsq), 0))::real as rank
+    from base b
+  )
+  select b.id, b.display_name, b.grade, b.school_id,
+         jsonb_build_object('id', s.id, 'ru', s.name_ru, 'kk', s.name_kk, 'en', s.name_en), b.avatar_preset,
+         b.skills, b.interests, a.research_count, a.project_count, a.certificates_count, a.hours_total, a.rank
+  from base b join agg a on a.id = b.id left join public.schools s on s.id = b.school_id
+  where (a.research_count + a.project_count + a.certificates_count > 0 or a.hours_total > 0)   -- at least one verified item
+    and (v_tsq is null or b.search_tsv @@ v_tsq or b.display_name ilike v_like
+         or exists (select 1 from vw where vw.student_id = b.id and (vw.search_tsv @@ v_tsq or vw.title ilike v_like)))
+    and (v_topics is null or b.interests && v_topics
+         or exists (select 1 from vw where vw.student_id = b.id and (vw.tags && v_topics or lower(vw.subject) = any (v_topics))))
+    and (p_min_hours is null or a.hours_total >= p_min_hours)
+    and (p_certificate_kinds is null or exists (select 1 from public.certificates c where c.recipient_id = b.id
+                                                and c.status = 'issued' and c.kind = any (p_certificate_kinds)))
+    and (p_work_type is null or (p_work_type = 'research' and a.research_count > 0) or (p_work_type = 'project' and a.project_count > 0))
+  order by a.rank desc, a.certificates_count desc, a.hours_total desc, b.display_name, b.id                -- G5
+  limit least(greatest(coalesce(p_limit, 20), 1), 50) offset greatest(coalesce(p_offset, 0), 0);
+end $$;
 
 -- 8. committee_student_detail: no marks; reviewer per work; hours per initiative (Δ5 item 1) -----------
 create or replace function public.committee_student_detail(p_student_id uuid)

@@ -1,7 +1,7 @@
--- P5 gap fills G1 and G3 and the merge of Δ4's G7 (PROGRESS.md › P5 › Decisions): what a removed account keeps, who still reads a
+-- P5 gap fills G1, G3, G5 and G6 and the merge of Δ4's G7 (PROGRESS.md › P5 › Decisions): what a removed account keeps, who still reads a
 -- reported work, and that a decision is about the text the teacher has read. Team «Smart Astana»: timur leads, aru and s1 are members; work …0006 is theirs.
 begin;
-select plan(34);
+select plan(39);
 select tests.authenticate_as_service_role();
 -- a team work that waits for review, by timur
 insert into public.works (id, type, author_id, school_id, team_id, title, body, subject, visibility, author_display)
@@ -101,5 +101,28 @@ select throws_ok($$ select * from public.review_work('50000000-0000-4000-a000-00
 select set_config('t.read', (select to_json(submitted_at) #>> '{}' from public.works where id = '50000000-0000-4000-a000-0000000000a2'), true);
 select lives_ok($$ select * from public.review_work('50000000-0000-4000-a000-0000000000a2', 'reviewed', 5::smallint, null, false, null,
                    current_setting('t.read')::timestamptz) $$, 'the text that was read is accepted');
+-- F. Twelve students who are equal in everything the list is ordered by: page by page each of them comes once (G5)
+select tests.authenticate_as_service_role();
+select tests.create_supabase_user('twin' || n, 'twin' || n || '@binom.test') from generate_series(1, 12) n;
+update public.profiles set role = 'student', school_id = '00000000-0000-4000-a000-000000000001', grade = 10, display_name = 'Аружан С.',
+  school_verified_at = now(), school_verified_via = 'staff', committee_visible = true
+where id in (select tests.get_supabase_uid('twin' || n) from generate_series(1, 12) n);
+insert into public.works (type, author_id, school_id, title, body, subject, links, visibility, author_display, status, submitted_at, reviewed_at)
+select 'research', tests.get_supabase_uid('twin' || n), '00000000-0000-4000-a000-000000000001', 'Близнец', repeat('Описание работы. ', 12),
+       'physics', '[{"url": "https://example.com/plan"}]', 'school', 'name', 'reviewed', now(), now() from generate_series(1, 12) n;
+select tests.authenticate_as('committee');
+select results_eq($$ select count(*)::int, count(distinct r.student_id)::int from generate_series(0, 11) o,
+                     lateral public.committee_search(p_query => 'Близнец', p_limit => 1, p_offset => o) r $$,
+                  $$ values (12, 12) $$, 'nobody is skipped and nobody comes twice');
+
+-- G. Two deputy heads hide the same work: the author hears it once (G6)
+select tests.authenticate_as('zavuch');
+select lives_ok($$ select public.moderate_work('50000000-0000-4000-a000-000000000002', true, 'Чужие фото.') $$, 'the first hides it');
+select lives_ok($$ select public.moderate_work('50000000-0000-4000-a000-000000000002', true, 'Реклама.') $$, '… the second one a moment later');
+select tests.authenticate_as_service_role();
+select results_eq($$ select payload ->> 'reason' from public.notifications where kind = 'work.hidden'
+                     and payload ->> 'work_id' = '50000000-0000-4000-a000-000000000002' $$, array['Чужие фото.'], 'one notice, with the first reason');
+select results_eq($$ select count(*)::int from public.audit_log where action = 'work.hide'
+                     and target_id = '50000000-0000-4000-a000-000000000002' $$, array[2], '… and both are in the log');
 select * from finish();
 rollback;
