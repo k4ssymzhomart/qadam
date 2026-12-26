@@ -426,7 +426,7 @@ for (const [lang, width] of [
       .update({ display_name: 'Бауыржан Нұрмағамбетұлы' })
       .eq('id', teacher.id)
     if (named.error) throw named.error
-    const today = await createAction({ teacher, startsIn: -1, title: 'День открытых дверей' })
+    const today = await createAction({ teacher, startsIn: 0, title: 'День открытых дверей' })
     const queued = await createAction({
       teacher,
       proposedBy: await createStudent(),
