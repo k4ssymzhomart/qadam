@@ -7,7 +7,7 @@ import { readWorkLinks } from '@/features/works/links'
 import { signPaths, type StoredFile } from '@/features/works/sign'
 import type { Locale } from '@/i18n/locales'
 import type { Viewer } from '@/lib/auth/viewer'
-import { formatNumber, formatShortDate, formatTime, toAlmatyLocal } from '@/lib/dates'
+import { formatDateRange, formatFileSize, formatShortDateTime, toAlmatyLocal } from '@/lib/dates'
 import { formatGrade } from '@/lib/grade'
 import { createClient } from '@/lib/supabase/server'
 import { deadlineLeft, hackathonStages, hackathonViewState, nextOrganiserStatus, teamFits } from './state'
@@ -33,22 +33,6 @@ const check = (scope: string, error: { code: string } | null) => {
   if (error) throw new Error(`${scope}: ${error.code}`)
 }
 const named = (row: Names, locale: Locale) => row[`name_${locale}`] ?? row.name_ru
-/** «20–21 дек.», «30 нояб. – 2 дек.» */
-const dateRange = (from: string, to: string, locale: Locale) =>
-  new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'Asia/Almaty',
-  }).formatRange(new Date(from), new Date(to))
-/** «18 дек., 18:00» */
-const moment = (at: string, locale: Locale) => `${formatShortDate(at, locale)}, ${formatTime(at, locale)}`
-/** «2,4 МБ» */
-const sizeLabel = (bytes: number, locale: Locale) => {
-  const mb = bytes / 1024 / 1024
-  const unit = mb < 0.1 ? 'kilobyte' : 'megabyte'
-  const value = mb < 0.1 ? Math.max(1, bytes / 1024) : mb
-  return formatNumber(value, locale, { style: 'unit', unit, maximumFractionDigits: mb < 0.1 ? 0 : 1 })
-}
 
 const PARTNER = 'id, name_ru, name_kk, name_en, seal_path' as const
 /** Each partner once, in the given order. The bucket is public: its policy would refuse a signature to all but the admin. */
@@ -85,7 +69,7 @@ const registrationUntil = (
 ) => {
   const open = row.status === 'announced' || row.status === 'registration_open'
   const closes = row.registration_closes_at
-  return open && closes && Date.parse(closes) > now.getTime() ? moment(closes, locale) : null
+  return open && closes && Date.parse(closes) > now.getTime() ? formatShortDateTime(closes, locale) : null
 }
 
 // Lists ------------------------------------------------------------------------------------------------------
@@ -111,7 +95,7 @@ export async function getHackathonCards(
     title: row.title,
     summary: row.summary,
     status: row.status,
-    dates: dateRange(row.starts_at, row.ends_at, locale),
+    dates: formatDateRange(row.starts_at, row.ends_at, locale),
     teamSize: { min: row.min_team_size, max: row.max_team_size },
     registrationUntil: registrationUntil(row, locale, now),
     partners: partnersOf(supabase, [row.partners], locale),
@@ -135,7 +119,7 @@ export async function getTeacherHackathons(viewer: Viewer, locale: Locale): Prom
     href: `/hackathons/${row.id}`,
     title: row.title,
     status: row.status,
-    dates: dateRange(row.starts_at, row.ends_at, locale),
+    dates: formatDateRange(row.starts_at, row.ends_at, locale),
     teams: row.hackathon_teams.length,
   }))
 }
@@ -201,7 +185,7 @@ async function organiserTeams(
                   position: file.position,
                   name: file.file_name ?? neutralFileName(file.position, file.mime_type),
                   kind: fileKind(file.mime_type),
-                  sizeLabel: sizeLabel(file.size_bytes, locale),
+                  sizeLabel: formatFileSize(file.size_bytes, locale),
                   thumbUrl: isImage(file) ? (thumbs.get(file.storage_path) ?? null) : null,
                 })),
                 links: readWorkLinks(work.links),
@@ -222,8 +206,8 @@ async function organiserTeams(
               name: person?.display_name ?? null,
               grade: person?.grade ? formatGrade(person.grade, locale) : null,
             })),
-            registeredAt: moment(row.registered_at, locale),
-            submittedAt: row.submitted_at && moment(row.submitted_at, locale),
+            registeredAt: formatShortDateTime(row.registered_at, locale),
+            submittedAt: row.submitted_at && formatShortDateTime(row.submitted_at, locale),
             belowMin: team.team_members.length < hackathon.min_team_size,
             submission: submissions.get(row.team_id) ?? null,
           },
@@ -318,7 +302,7 @@ export async function getHackathonPage(
     summary: row.summary,
     description: row.description,
     status: row.status,
-    dates: dateRange(row.starts_at, row.ends_at, locale),
+    dates: formatDateRange(row.starts_at, row.ends_at, locale),
     teamSize: { min: row.min_team_size, max: row.max_team_size },
     maxTeams: row.max_teams,
     teams,
@@ -331,10 +315,10 @@ export async function getHackathonPage(
       submissionDeadline: row.submission_deadline,
       status: row.status,
       now,
-    }).map(({ key, at, state: stage }) => ({ key, date: at && moment(at, locale), state: stage })),
+    }).map(({ key, at, state: stage }) => ({ key, date: at && formatShortDateTime(at, locale), state: stage })),
     state,
     registrationUntil: registrationUntil(row, locale, now),
-    submitUntil: moment(closesAt, locale),
+    submitUntil: formatShortDateTime(closesAt, locale),
     timeLeft: row.status === 'in_progress' ? deadlineLeft(closesAt, now) : null,
     myTeam: registered
       ? {
@@ -346,7 +330,7 @@ export async function getHackathonPage(
             name: person?.display_name ?? null,
             avatar: person?.avatar_preset && isArtName(person.avatar_preset) ? person.avatar_preset : null,
           })),
-          submittedAt: submittedAt && moment(submittedAt, locale),
+          submittedAt: submittedAt && formatShortDateTime(submittedAt, locale),
         }
       : null,
     ledTeams: led.map((team) => ({

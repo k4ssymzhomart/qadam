@@ -9,7 +9,7 @@ import { isComplete } from '@/features/teams/queries'
 import { getCurators } from '@/features/volunteer/queries'
 import type { Locale } from '@/i18n/locales'
 import type { Viewer } from '@/lib/auth/viewer'
-import { capitalizeFirst, formatNumber, formatShortDate } from '@/lib/dates'
+import { capitalizeFirst, formatFileSize, formatShortDate, formatShortDateWithYear } from '@/lib/dates'
 import { formatGrade } from '@/lib/grade'
 import { createClient } from '@/lib/supabase/server'
 import { WORKS_PAGE, type ProjectsState } from './feed-state'
@@ -46,27 +46,12 @@ export const check = (scope: string, error: { code: string } | null) => {
 }
 const named = (row: Names, locale: Locale) => row[`name_${locale}`] ?? row.name_ru
 const artOf = (preset: string | null) => (preset && isArtName(preset) ? preset : null)
-/** «2,4 МБ» */
-const sizeLabel = (bytes: number, locale: Locale) => {
-  const mb = bytes / 1024 / 1024
-  return mb < 0.1
-    ? formatNumber(Math.max(1, bytes / 1024), locale, { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0 })
-    : formatNumber(mb, locale, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 })
-}
-/** «12 дек. 2026 г.» */
-const dayWithYear = (at: string, locale: Locale) =>
-  new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'Asia/Almaty',
-  }).format(new Date(at))
 
 /** A subject of our list in the reader's language, an older free text as it was written */
 async function subjectLabels(locale: Locale) {
   const t = await getTranslations({ locale, namespace: 'common.subjects' })
   return (subject: string | null) => {
-    const key = workSubject(subject ?? '')
+    const key = workSubject(subject)
     return key ? t(key) : capitalizeFirst(subject?.trim() ?? '') || null
   }
 }
@@ -154,7 +139,6 @@ type SchoolRow = CardRow & {
   /** Only for a work signed with the name */
   team_id?: string | null
 }
-const reviewed = (row: SchoolRow) => (row.reviewed_at ? Date.parse(row.reviewed_at) : 0)
 
 /** Reviewed works of my school, the latest first. An account that the school has not confirmed sees what guests see. */
 async function readSchool(
@@ -164,24 +148,16 @@ async function readSchool(
   wanted: number,
 ): Promise<SchoolRow[]> {
   const p_type = chip === 'project' || chip === 'research' ? chip : undefined
-  const find = (p_query?: string) =>
-    readRows<SchoolRow>(
-      'works.school',
-      wanted,
-      (range) =>
-        viewer.isStudentMember || viewer.isStaff
-          ? supabase.rpc('school_works', { p_query, p_type, ...range })
-          : supabase.rpc('showcase_works', { p_query, p_type, p_school_id: viewer.schoolId ?? undefined, ...range }),
-      subject ? (row) => workSubject(row.subject ?? '') === subject : undefined,
-    )
-  if (!subject) return find()
-
-  // The search looks into every text of a work, so each row is checked again. Works from before there were keys (those of
-  // the seed) hold the Russian word.
-  const word = await getTranslations({ locale: 'ru', namespace: 'common.subjects' })
-  const found = await Promise.all([find(subject), find(word(subject))])
-  return [...new Map(found.flat().map((row) => [row.id, row])).values()].toSorted(
-    (a, b) => reviewed(b) - reviewed(a) || (a.id < b.id ? -1 : 1),
+  const p_query = subject ?? undefined
+  return readRows<SchoolRow>(
+    'works.school',
+    wanted,
+    (range) =>
+      viewer.isStudentMember || viewer.isStaff
+        ? supabase.rpc('school_works', { p_query, p_type, ...range })
+        : supabase.rpc('showcase_works', { p_query, p_type, p_school_id: viewer.schoolId ?? undefined, ...range }),
+    // The search looks into every text of a work, so each row is checked again.
+    subject ? (row) => row.subject === subject : undefined,
   )
 }
 
@@ -243,9 +219,7 @@ export async function getWorksFeed(
 ): Promise<{ items: WorkCardItem[]; more: boolean }> {
   const count = state.page * WORKS_PAGE
   if (state.chip === 'mine') {
-    const mine = (await readMine(viewer)).filter(
-      (row) => !state.subject || workSubject(row.subject ?? '') === state.subject,
-    )
+    const mine = (await readMine(viewer)).filter((row) => !state.subject || row.subject === state.subject)
     return { items: await toMineCards(viewer, mine.slice(0, count), locale), more: mine.length > count }
   }
 
@@ -330,13 +304,13 @@ export async function readContent(supabase: Client, work: StoredWork, locale: Lo
       position: file.position,
       name: file.file_name ?? t('files.neutral', { n: file.position, type: fileTypeLabel(file.mime_type) }),
       kind: fileKind(file.mime_type),
-      sizeLabel: sizeLabel(file.size_bytes, locale),
+      sizeLabel: formatFileSize(file.size_bytes, locale),
       thumbUrl: (isImage(file) && signed.get(file.storage_path)) || null,
     })),
     coverUrl: (work.cover_path && signed.get(work.cover_path)) || null,
     author: work.author_label,
     defended: work.defended,
-    reviewedOn: work.reviewed_at && dayWithYear(work.reviewed_at, locale),
+    reviewedOn: work.reviewed_at && formatShortDateWithYear(work.reviewed_at, locale),
   }
 }
 
@@ -602,7 +576,7 @@ export async function getWorkForm(
       type: work.type,
       title: work.title,
       description: content.description,
-      subject: workSubject(work.subject ?? '') ?? work.subject ?? '',
+      subject: work.subject ?? '',
       tags: work.tags,
       links: content.links,
       visibility: work.visibility,

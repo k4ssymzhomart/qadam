@@ -22,9 +22,11 @@ import type { PublicWork, WorkCardItem, WorkType } from '@/features/works/types'
 import type { Locale } from '@/i18n/locales'
 import {
   formatCardDateTime,
+  formatDateRange,
   formatNumber,
   formatOverline,
   formatShortDate,
+  formatShortDateTime,
   formatTime,
   toAlmatyLocal,
 } from '@/lib/dates'
@@ -269,12 +271,6 @@ async function toHackathonCards(
     [...new Set(rows.map(slugOf).filter((slug) => slug !== undefined))],
     locale,
   )
-  // «20–21 дек.», «30 нояб. – 2 дек.»
-  const days = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'Asia/Almaty',
-  })
   return rows.map((row) => {
     const partner = partners.get(slugOf(row) ?? '')
     const closes = row.registration_closes_at
@@ -285,12 +281,10 @@ async function toHackathonCards(
       title: row.title,
       summary: row.summary,
       status: row.status,
-      dates: days.formatRange(new Date(row.starts_at), new Date(row.ends_at)),
+      dates: formatDateRange(row.starts_at, row.ends_at, locale),
       teamSize: null,
       registrationUntil:
-        open && closes && Date.parse(closes) > now.getTime()
-          ? `${formatShortDate(closes, locale)}, ${formatTime(closes, locale)}`
-          : null,
+        open && closes && Date.parse(closes) > now.getTime() ? formatShortDateTime(closes, locale) : null,
       partners: partner ? [partner] : [],
       teams: row.teams_count,
     }

@@ -66,15 +66,9 @@ describe('workDraftSchema', () => {
 
   it('takes a subject of the list only', () => {
     for (const subject of WORK_SUBJECTS) expect(saved({ subject }).subject).toBe(subject)
-    for (const subject of ['homeroom', 'upbringing', 'астрология', 'toString'])
+    for (const subject of ['homeroom', 'upbringing', 'химия', 'Chemistry', 'toString'])
       expect(refused({ subject })).toEqual({ subject: 'projects.builder.errSubject' })
-  })
-
-  it('turns the words of the first works into a subject of the list', () => {
-    expect(saved({ subject: 'химия' }).subject).toBe('chemistry')
-    expect(saved({ subject: ' Литература ' }).subject).toBe('russian')
-    expect(['информатика', 'физика', 'биология'].map(workSubject)).toEqual(['informatics', 'physics', 'biology'])
-    expect(workSubject('')).toBeNull()
+    expect([null, '', 'химия', 'chemistry'].map(workSubject)).toEqual([null, null, null, 'chemistry'])
   })
 
   it('takes at most 5 tags of at most 30 characters', () => {
@@ -211,7 +205,6 @@ describe('checkStep', () => {
   it('asks for a subject of the list', () => {
     const subject = (value: string) => keys(checkStep('subject', { ...ready, tags: [], subject: value }))
     expect(subject('chemistry')).toEqual({})
-    expect(subject('литература')).toEqual({}) // what the first works hold
     expect(subject('')).toEqual({ subject: 'projects.builder.errSubject' })
     expect(subject('homeroom')).toEqual({ subject: 'projects.builder.errSubject' })
   })

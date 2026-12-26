@@ -25,17 +25,9 @@ const authorDisplay = z.enum(['name', 'pseudonym', 'anonymous']) satisfies z.Zod
 
 // The fields -------------------------------------------------------------------------------------------------------
 
-/** What the works of the seed say. Their authors change a text and send it again without looking at the subject. */
-const SUBJECT_WORDS = new Map<string, WorkSubject>([
-  ...WORK_SUBJECTS.map((key) => [key, key] as const),
-  ['химия', 'chemistry'],
-  ['информатика', 'informatics'],
-  ['физика', 'physics'],
-  ['литература', 'russian'],
-  ['биология', 'biology'],
-])
-/** The key for `works.subject`; null when it is empty or not a subject of the list */
-export const workSubject = (text: string): WorkSubject | null => SUBJECT_WORDS.get(tidyLine(text).toLowerCase()) ?? null
+/** `works.subject` as a key of the list; null when it is empty or something else (the column takes any text) */
+export const workSubject = (text: string | null): WorkSubject | null =>
+  WORK_SUBJECTS.find((key) => key === text) ?? null
 
 /** As the database keeps them: lower case, each once */
 export const tidyTags = (tags: readonly string[]): string[] => [
@@ -147,7 +139,7 @@ export const workDraftSchema = z
         type: !v.type && 'projects.builder.errType',
         title: wrongTitle(v.title),
         description: wrongDescription(v.description ?? '', 0),
-        subject: tidyLine(v.subject ?? '') !== '' && !workSubject(v.subject!) && 'projects.builder.errSubject',
+        subject: Boolean(v.subject?.trim()) && !workSubject(v.subject!) && 'projects.builder.errSubject',
         tags: wrongTags(v.tags ?? []),
         links: wrongLinks(v.links ?? []),
       }),
@@ -158,7 +150,7 @@ export const workDraftSchema = z
     type: v.type!,
     title: tidyLine(v.title),
     description: v.description === undefined ? undefined : tidyText(v.description ?? '') || null,
-    subject: v.subject === undefined ? undefined : workSubject(v.subject ?? ''),
+    subject: v.subject === undefined ? undefined : workSubject(v.subject),
     tags: v.tags && tidyTags(v.tags),
     links: v.links && tidyLinks(v.links),
   }))

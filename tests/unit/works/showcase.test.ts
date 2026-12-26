@@ -50,7 +50,7 @@ const work = (n: number, change: object = {}) => ({
   id: `w-${n}`,
   type: 'project',
   title: `Работа ${n}`,
-  subject: 'химия',
+  subject: 'chemistry',
   cover_path: null,
   author_label: 'Star-9',
   reviewed_at: '2026-12-12T07:00:00Z',

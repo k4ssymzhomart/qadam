@@ -10,17 +10,17 @@ const intlLocale = (locale: Locale) => (locale === 'en' ? 'en-GB' : locale)
 const toDate = (value: DateInput) => (value instanceof Date ? value : new Date(value))
 const cache = new Map<string, Intl.DateTimeFormat>()
 
-function dateFormat(name: string, options: Intl.DateTimeFormatOptions) {
-  return (value: DateInput, locale: Locale): string => {
-    const id = `${name}:${locale}`
-    let f = cache.get(id)
-    if (!f) {
-      f = new Intl.DateTimeFormat(intlLocale(locale), { ...options, timeZone: TIME_ZONE })
-      cache.set(id, f)
-    }
-    return f.format(toDate(value))
+function formatter(name: string, options: Intl.DateTimeFormatOptions, locale: Locale): Intl.DateTimeFormat {
+  const id = `${name}:${locale}`
+  let f = cache.get(id)
+  if (!f) {
+    f = new Intl.DateTimeFormat(intlLocale(locale), { ...options, timeZone: TIME_ZONE })
+    cache.set(id, f)
   }
+  return f
 }
+const dateFormat = (name: string, options: Intl.DateTimeFormatOptions) => (value: DateInput, locale: Locale) =>
+  formatter(name, options, locale).format(toDate(value))
 
 /** Upper-cases the first character only: for a date that starts a line (docs/02 §8.4 rule 3). */
 export const capitalizeFirst = (s: string) => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s)
@@ -41,10 +41,23 @@ export const formatOverline = (value: DateInput, locale: Locale) => capitalizeFi
 export const formatDate = dateFormat('date', { day: 'numeric', month: 'long' })
 /** «14 декабря 2026 г.» · «2026 ж. 14 желтоқсан» · "14 December 2026" */
 export const formatDateWithYear = dateFormat('dateYear', { day: 'numeric', month: 'long', year: 'numeric' })
+const SHORT = { day: 'numeric', month: 'short' } as const
 /** «14 дек.» · «14 жел.» · "14 Dec" */
-export const formatShortDate = dateFormat('short', { day: 'numeric', month: 'short' })
+export const formatShortDate = dateFormat('short', SHORT)
+/** «14 дек. 2026 г.» · «2026 ж. 14 жел.» · "14 Dec 2026" */
+export const formatShortDateWithYear = dateFormat('shortYear', { ...SHORT, year: 'numeric' })
+/** «14–15 дек.» · «30 нояб. – 2 дек.», one date when both are on the same day */
+export const formatDateRange = (from: DateInput, to: DateInput, locale: Locale): string =>
+  formatter('short', SHORT, locale).formatRange(toDate(from), toDate(to))
 /** «10:00» */
 export const formatTime = dateFormat('time', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+/** «14 дек., 10:00» · «14 жел., 10:00» · "14 Dec, 10:00" (deadlines) */
+export const formatShortDateTime = dateFormat('shortTime', {
+  ...SHORT,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
 /** «пн» · «дс» · "Mon" (week-strip pegs) */
 export const formatWeekdayShort = dateFormat('weekday', { weekday: 'short' })
 
@@ -71,6 +84,14 @@ export function formatRelative(value: DateInput, locale: Locale, now: DateInput 
 /** «1 240» · «2,4» (ru, kk) · "1,240" · "2.4" (en) */
 export function formatNumber(value: number, locale: Locale, options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(intlLocale(locale), options).format(value)
+}
+
+/** «2,4 МБ» · «320 кБ» (files, on the server: Chrome has no Kazakh in `Intl`) */
+export function formatFileSize(bytes: number, locale: Locale): string {
+  const mb = bytes / 1024 / 1024
+  return mb < 0.1
+    ? formatNumber(Math.max(1, bytes / 1024), locale, { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0 })
+    : formatNumber(mb, locale, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 })
 }
 
 /**

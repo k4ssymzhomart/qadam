@@ -236,20 +236,13 @@ describe('the covers of a list', () => {
 describe('a subject', () => {
   const chemistry = state({ subject: 'chemistry' })
 
-  it('is searched by its key and by the word of older works; a mention in the text is no match', async () => {
+  it('is searched by its key; a mention in the text is no match', async () => {
     const found = (n: number, id: string, subject: string | null) => row(n, { id, subject })
-    listed((query) =>
-      query === 'chemistry'
-        ? [found(1, 'c', 'chemistry'), found(2, 'x', 'art'), found(5, 'a', 'chemistry')]
-        : [found(0, 'd', 'химия'), found(3, 'b', 'Химия '), found(4, 'y', null)],
-    )
+    listed(() => [found(1, 'c', 'chemistry'), found(2, 'x', 'art'), found(4, 'y', null), found(5, 'a', 'chemistry')])
     const { items, more } = await getWorksFeed(student, chemistry, 'kk')
-    expect(db.rpc.mock.calls.map(([, args]) => (args as Range).p_query)).toEqual(['chemistry', 'Химия'])
-    // The last reviewed first, whichever search has found it
+    expect(db.rpc.mock.calls.map(([, args]) => (args as Range).p_query)).toEqual(['chemistry'])
     expect(items.map((item) => [item.id, item.subject])).toEqual([
-      ['d', 'Химия'],
       ['c', 'Химия'],
-      ['b', 'Химия'],
       ['a', 'Химия'],
     ])
     expect(more).toBe(false)
@@ -260,13 +253,12 @@ describe('a subject', () => {
       ...many(100, { subject: 'art' }),
       ...Array.from({ length: 30 }, (_, i) => row(100 + i, { subject: 'chemistry' })),
     ]
-    listed((query) => (query === 'chemistry' ? rows : []))
+    listed(() => rows)
     const { items, more } = await getWorksFeed(student, chemistry, 'ru')
     expect(items.map((item) => item.id)).toEqual(rows.slice(100, 124).map((one) => one.id))
     expect(more).toBe(true)
-    // In the largest steps that the functions allow; the second search ends with its first answer.
-    expect(ranges().toSorted(([a = 0], [b = 0]) => a - b)).toEqual([
-      [0, 60],
+    // In the largest steps that the functions allow
+    expect(ranges()).toEqual([
       [0, 60],
       [60, 60],
       [120, 60],
@@ -408,9 +400,7 @@ describe('Мои', () => {
   })
 
   it('take one question for all of them, page by page and by subject', async () => {
-    const rows = Array.from({ length: 30 }, (_, i) =>
-      mine(`n-${i}`, { subject: i < 25 ? 'chemistry' : i < 27 ? 'химия' : 'art' }),
-    )
+    const rows = Array.from({ length: 30 }, (_, i) => mine(`n-${i}`, { subject: i < 27 ? 'chemistry' : 'art' }))
     const chemistry = await feed(rows, { subject: 'chemistry' })
     expect([chemistry.items.length, chemistry.more]).toEqual([24, true])
     expect(asked('works')).toHaveLength(1)
@@ -881,7 +871,7 @@ describe('getWorkForm', () => {
 
   it('opens my work as it is saved', async () => {
     const files = masked().files.map((file) => ({ ...file, file_name: `Отчёт ${file.position}.pdf` }))
-    const found = await form(masked({ is_mine: true, status: 'needs_revision', subject: 'химия', files }), {
+    const found = await form(masked({ is_mine: true, status: 'needs_revision', subject: 'chemistry', files }), {
       revision_count: 2,
     })
     expect(found).toMatchObject({
