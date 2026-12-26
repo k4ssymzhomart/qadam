@@ -16,6 +16,8 @@ export type PortfolioDocument = {
     hours: string
     works: string
     certificates: string
+    /** «Проверить: {url}» */
+    verify: (url: string) => string
     /** «Стр. {n} из {total}» */
     page: (n: number, total: number) => string
     empty: string

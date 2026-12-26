@@ -1,4 +1,4 @@
-// The words and the art of every notification (docs/01 §11.11, docs/02 §4.6). The kinds of P1 to P4 and `coupon.issued`
+// The words and the art of every notification (docs/01 §11.11, docs/02 §4.6). The kinds of P1 to P5 and `coupon.issued`
 // are registered here; later phases add theirs, until then such rows show the general title.
 import type { useTranslations } from 'next-intl'
 import type { ArtName } from '@/config/art'
@@ -16,6 +16,8 @@ export type NotificationFormat = {
   hours: (value: number) => string
   /** `roleLabel` with the translator of `teams`; an empty title gives «любая роль» */
   role: (title: string) => string
+  /** `common.report.reason.<code>`; null for a code that has no words */
+  reason: (code: string) => string | null
 }
 export type RenderedNotification = { art: ArtName; title: string; body: string | null }
 
@@ -274,6 +276,31 @@ const KINDS = {
     body: 'hackathon_registration_open.body',
     values: titleOnly,
   },
+  // The payload holds the mark too. It is read in the work (R6), not from a list that others may see.
+  'work.reviewed': {
+    art: 'clipboard',
+    title: 'work_reviewed.title',
+    body: 'work_reviewed.body',
+    values: titleOnly,
+  },
+  'work.needs_revision': {
+    art: 'highlighter',
+    title: 'work_needs_revision.title',
+    body: 'work_needs_revision.body',
+    values: titleOnly,
+  },
+  'work.hidden': { art: 'shield', title: 'work_hidden.title', body: 'work_hidden.body', values: titleAndReason },
+  'report.new': {
+    art: 'shield',
+    title: 'report_new.title',
+    body: 'report_new.body',
+    values: ({ p, f }) => {
+      const code = p.text('reason')
+      const reason = code && f.reason(code)
+      return reason ? { reason } : null
+    },
+  },
+  'report.resolved': { art: 'shield', title: 'report_resolved.title', body: 'report_resolved.body', values: none },
 } as const satisfies Record<string, Entry>
 
 export type NotificationKind = keyof typeof KINDS

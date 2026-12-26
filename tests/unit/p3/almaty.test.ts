@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { ALMATY_OFFSET_MIN, almatyDayStart, almatyMonthRange, almatyWeekRange, schoolYearStart } from '@/lib/almaty'
+import {
+  ALMATY_OFFSET_MIN,
+  almatyDayRange,
+  almatyDayStart,
+  almatyMonthRange,
+  almatyToday,
+  almatyWeekRange,
+  isDay,
+  schoolYearStart,
+} from '@/lib/almaty'
 
 const at = (local: string) => new Date(`${local}+05:00`)
 const iso = (d: Date) => d.toISOString()
@@ -54,5 +63,42 @@ describe('Almaty calendar maths (P3 §5.8)', () => {
     expect(schoolYearStart(at('2026-09-01T00:00:00'))).toEqual(at('2026-09-01T00:00:00'))
     expect(schoolYearStart(at('2026-09-01T00:01:00'))).toEqual(at('2026-09-01T00:00:00'))
     expect(schoolYearStart(at('2027-01-15T12:00:00'))).toEqual(at('2026-09-01T00:00:00'))
+  })
+
+  it('names the day: at 19:00 UTC the next one has begun in Almaty (P5 §5.8)', () => {
+    expect(almatyToday(new Date('2026-12-18T18:59:59.999Z'))).toBe('2026-12-18')
+    expect(almatyToday(new Date('2026-12-18T19:00:00Z'))).toBe('2026-12-19')
+    expect(almatyToday(at('2026-08-31T23:59:59'))).toBe('2026-08-31')
+    expect(almatyToday(at('2026-09-01T00:00:00'))).toBe('2026-09-01')
+    expect(almatyToday(new Date('2026-12-31T19:00:00Z'))).toBe('2027-01-01')
+    expect(almatyToday(new Date('2028-02-28T19:00:00Z'))).toBe('2028-02-29')
+    expect(almatyToday()).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('takes a day from midnight to midnight, in a form that a filter of an address can hold', () => {
+    expect(almatyDayRange('2026-12-19')).toEqual({ from: '2026-12-18T19:00:00.000Z', to: '2026-12-19T19:00:00.000Z' })
+    expect(almatyDayRange('2026-08-31').to).toBe(almatyDayRange('2026-09-01').from)
+    expect(almatyDayRange('2026-12-31').to).toBe('2026-12-31T19:00:00.000Z')
+    for (const moment of ['2026-12-18T18:59:59.999Z', '2026-12-18T19:00:00Z', '2027-01-01T00:00:00+05:00']) {
+      const { from, to } = almatyDayRange(almatyToday(new Date(moment)))
+      expect(from).toBe(iso(almatyDayStart(new Date(moment))))
+      expect(Date.parse(from) <= Date.parse(moment) && Date.parse(moment) < Date.parse(to)).toBe(true)
+    }
+  })
+
+  it('knows which days exist', () => {
+    for (const day of ['2026-12-19', '2028-02-29', '2026-08-31']) expect(isDay(day)).toBe(true)
+    for (const day of [
+      '',
+      '2026-02-30',
+      '2027-02-29',
+      '2026-13-01',
+      '2026-1-1',
+      '19.12.2026',
+      '2026-12-19T10:00',
+      ' 2026-12-19',
+    ])
+      expect(isDay(day)).toBe(false)
+    expect(() => almatyDayRange('2026-02-30')).toThrow(RangeError)
   })
 })
