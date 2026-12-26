@@ -505,12 +505,12 @@ Branch `p4-projects-teams`, cut from `main` (`8eea99e`) on 2026-12-25.
 - [ ] **Release** (AGENTS.md; one hosted database, so staging and production are one step): the owner's go → Δ4 loaded into `qadam-prod` and compared with the local database → the pull request's preview checked at 390 × 844 → the owner's go for the merge.
 
 ### Handed over by earlier phases
-- [ ] Home pill rules 5 and 6 (`pickHomePill`), with `home.cta.revise` back in the messages (P2, P3).
-- [ ] `/explore` and its two detail pages replace the plain list of P2; `EventCard` with a guest action, the organiser line of Δ3 (P3 §11).
-- [ ] Notification texts for the team, hackathon and work kinds in `kinds.ts` (P3 §11).
-- [ ] «Пожаловаться» in the «···» slot of `/volunteer/[id]` (P3 §11).
-- [ ] The tab «Проекты» and the segment «Хакатоны» of the staff no longer answer 404 (P3, known gaps).
-- [ ] Column grants: a table with column-level `select` is never read with `select('*')` (P3, G6 and G7; now `hackathon_teams` too, G6 below).
+- [x] Home pill rules 5 and 6 (`pickHomePill`), with `home.cta.revise` back in the messages (P2, P3).
+- [x] `/explore` and its two detail pages replace the plain list of P2; `EventCard` with a guest action, the organiser line of Δ3 (P3 §11).
+- [x] Notification texts for the team, hackathon and work kinds in `kinds.ts` (P3 §11).
+- [x] «Пожаловаться» in the «···» slot of `/volunteer/[id]` (P3 §11).
+- [x] The tab «Проекты» and the segment «Хакатоны» of the staff no longer answer 404 (P3, known gaps).
+- [x] Column grants: a table with column-level `select` is never read with `select('*')` (P3, G6 and G7; now `hackathon_teams` too, G6 below).
 
 ### Decisions
 - **Δ4 is `20261225000200_works_teams_rules.sql`,** dated after the newest applied file, not `20261217000200` (the ruling of P3). It holds the SQL of §5.1 as given, `global_search` from 1100 with the one changed expression, and the gap fills below.
@@ -531,3 +531,49 @@ Branch `p4-projects-teams`, cut from `main` (`8eea99e`) on 2026-12-25.
   - **G15 · one order of locks** for joining, sending, attaching and deleting, so two people at once cannot leave a half-done state (`file` rows of a sent work are fixed).
   - **G16 · deleting an account** gives the team and its works to a confirmed member first; a team work signed with the name of the leaving author becomes «под псевдонимом».
   - **G17 · nobody applies to a team without a free place.**
+- **Taken by the prompt (§0, §10), recorded, not re-opened:** titles have 5–160 characters (docs/01); a student without a known grade counts as grade 5–8 for public names (fail closed); the cover is an object of its own; final materials become a submitted work; a photo the browser cannot decode is refused; photos are re-encoded with `strict: false` and `retainExif: false`, because docs/03 §9.3 step 2 alone can hand back the original with its GPS; sign-up links of the showcase carry `src=showcase` for P2's attribution (docs/01 §4.2, §6.11 and docs/02 §7.7, §7.32 omit it); «Мои» stays cards on desktop until P5 extends `DataTable` (against docs/02 §7.9); gap fills G1–G3.
+- **Texts.** A draft is «Нобай» everywhere in Kazakh (docs/01 has «Қаралама»; the prompt's own table, docs/02 §8.6 and P3 say «Нобай»). The 30 error texts follow the prompt's table word for word, so 26 older ones changed. Five texts that hold a question and its consequence are two keys (`…`, `…Body`), because `ConfirmSheet` takes a title and a body. Russian texts stay neutral about gender. `errors.invalid_transition` speaks to students and teachers alike. The size of a team is «Командадағы адам саны» in Kazakh (the prompt's «Команда саны» reads as the number of teams, and that field stands beside it).
+- **Subjects are keys** (`works.subject` holds `chemistry`, not «химия»); the seed was changed to keys.
+- **Form errors have one convention:** the rules live in `check…` functions over the raw values, the zod schemas call them, so browser and server say the same and all fields are reported at once (`formError`, `fieldErrors`).
+- **Home:** «Доработать работу» leads to `/projects/<id>`, where the teacher's comment stands, not into the editor.
+- **Photos.** EXIF, XMP, Photoshop and comment segments are cut out of every new JPEG, because Safari's encoder writes some of its own. Where a browser hands back the original (Brave, private windows) the photo is drawn on our own canvas; where the canvas lies (Tor) it is refused. The original never leaves the browser. HEIC is not in the file picker's list: Safari then converts by itself.
+- **Uploads.** `XMLHttpRequest` for the progress, the library once as a second way. A lost answer is looked up in the database before anything is sent again or deleted. One photo is made smaller at a time.
+- **Office files are only saved,** never shown: a viewer on the web would get the link of a minor's file (docs/02 §5.7.18). A PDF opens in a frame, and always also in a new tab.
+- **One answer, `errors.fileUnavailable`,** for a hidden work, somebody's draft, a missing work, a file of another work and a lost object. Logs hold `{ scope, code }`; messages of Storage contain paths and are never logged.
+- **`deleteDraft` works in this order:** list the folder, cover (which also tells whether the work may still be changed), rows of `work_files`, objects, row of the work. §5.5 says «delete the row, then the objects», but without the work Storage lets nobody take its objects (measured).
+- **Signature.** From the name to something hidden, on a work with files, `setWorkPrivacy` asks for the surname box as well. Links lose a user name and a password; their label and kind always come from the address, also on every read.
+- **Two people in one draft** (a team, or one person on two devices). Every save names the version of the work it was written on (`updated_at`); when the row is newer nothing is written, the answer carries the row, and the page puts both together: fields that only one has changed, both lists of tags and links, and of two different choices about who sees or signs the work the narrower one. A text that both have changed is never overwritten: the field shows the other one with «Оставить мой» / «Взять этот», and sending waits for the answer. Sending names the version too, so nothing goes to a teacher or a hackathon that the sender has not seen.
+- **A draft with materials** cannot be deleted while the hackathon still takes them: it belongs to the whole team by then.
+- **Final materials** cannot be withdrawn and say so in their own words (`projects.lockedFinal`); the subject is not asked for; the draft is titled with the hackathon only (against the prompt: the team's name would reach the public showcase through the title), visible to the school, never anonymous. `submitFinalMaterials` is `submit_work`, then `submit_hackathon_materials`; if the second refuses, the first is taken back.
+- **Reports:** the same open report within 10 minutes counts as a lost answer; later it says «уже отправлена». The event has neither the actor key nor the grade.
+- **Teams.** The list of calls leaves out teams whose hackathon has left `registration_open`. A complete team refuses applications. A member the school has removed appears as a neutral placeholder.
+- **Hackathons.** What may be edited depends on the status (`lockedFields`): everything when announced; during the registration not below what teams already have; while it runs only words, partner, visibility, the end and the deadline; afterwards only words, partner and visibility. An edit writes only what was changed. Teams of other schools cannot register for a public hackathon, and materials are taken only while it runs (the database would allow both). The admin cannot save a hackathon.
+- **Showcase.** Past public actions come latest first. A registration that is over by the clock is shown as «Анонс», although nobody has moved the status yet. The two `[id]` pages have no skeleton, because a streamed page could not answer 404. The public label of the organising teacher is the only name of a person there. The sheet of a hackathon has no address.
+- **Who may read what on the screens.** `/projects/[id]` and `/teams/[id]` are student routes: staff and committees get «Здесь нужен другой доступ.» (the teacher's page of a work comes with P5). The card behind an author's name shows avatar, grade and skills to schoolmates and leads nowhere; a pseudonym opens nothing.
+- **Work page.** A draft of one's own opens its page, not the editor; what is still missing stands in a sheet. The draft of a hackathon has «Загрузить материалы» instead of «Отправить». The first work ever gets the celebration, later ones a toast.
+- **Teams.** After a refusal there is no second «Подать заявку». A role must be chosen when roles are open. «Команда собрана» stands whenever nobody can apply. Only the owner hands over.
+- **Hackathon pages.** «Изменить» is for staff of the school; the admin moves the status only. A file that failed to upload stops the sending of materials, because nothing can be added afterwards.
+- **An ended session does not take away what is being written.** Every action leads a signed-out person to `/login`, and that page clears the device (P2). A save that nobody pressed would do that in the middle of a word, so an open form of a work first lets the browser look for the session: without one nothing is sent, and the page stays and says what has happened.
+- **Sheets:** a tall sheet scrolls as a whole when the text is very large. `FallbackImage` shows a stand-in when a picture does not load (covers, partner seals).
+- **Corrected in earlier phases on the way:** the sign-up page kept no way back to the page that asked, and «back» after a sign-in ran in circles because the browser had kept the redirect (P2); deleting a draft action left it in the list behind «back» (P3); a sheet did not give the focus back in Safari; the report sheet vanished when a tablet was turned; long titles touched the edge of the violet card on desktop, and several lines the edge of a button; all shells share one place for toasts; the names of the language buttons and of the avatar button now contain what is written on them.
+- **The builder.** The step stands behind the `#` of the address, with one entry in the history for each, so «back» goes one step back and files keep uploading. The type and a valid title are enough for a draft: what is typed is safe before the description is long enough. Steps 1–6 put the focus on the first wrong field, step 7 and the editor on the list of mistakes. A file that failed stops sending and saving, not «Далее». A returned work can go to another teacher or to the whole school.
+- **`?hackathon=<id>` on `/projects/new`** starts a work for a hackathon; no page links there, because the materials of a team begin on the page of the hackathon.
+
+### Known gaps
+- Stage 2 (prompt §3): jury and ratings (P2.1), a rules PDF, grade limits on hackathons and team calls, a field «Описание для незрячих» per image, staff lowering a work's visibility, expiry of applications, resumable (TUS) uploads, organiser edits to the members of a registered team.
+- The guest sheet of a hackathon shows neither the team size nor results (P7 extends `showcase_hackathons`).
+- The organiser cannot edit registered teams. Teams of other schools on a public hackathon are invisible to the organiser, their drafts cannot be downloaded.
+- A cancelled public action shows «Акция недоступна.».
+- Document properties inside DOCX, PPTX, XLSX and PDF (author, company) are not removed; the surname box asks for the visible name only.
+- A change that a teammate saves in the milliseconds between the version check and `submit_work` is sent unseen. When two members open the materials for the very first time at once, the second draft can only be deleted after the deadline.
+- An author may delete their own work in any status through the API; the screens offer it for drafts only.
+- The database lets an author combine an anonymous signature with a team by a direct call; the actions refuse it, and outsiders never see the team of an anonymous work.
+- Roles typed for a new team are lost on a reload. A file that a teammate adds appears after a reload. «Назад» out of the first step while a file uploads does not ask.
+- Two people who reorder the same files at the same moment can mix both orders; the next change puts it right.
+- Two organisers pressing the same status step in the same instant can notify the school twice. A very small gap remains in `ensureMaterialsWork` when two members open the materials for the first time at once.
+- An upload that is cut off by closing the tab can leave an object without a row; the nightly clean-up of P7 has to take those, and covers.
+- The 100 MB limit trusts the size the browser reports.
+- A report on an id that does not exist is accepted with `school_id` null; P5's queue must expect that.
+- A link to a file that was made in the last ten minutes keeps working after the work is hidden; `last_active_on` of classmates stays readable through the API until the hardening of P7.
+- The contact filter of application messages does not find a phone number whose groups are parted by colons, and refuses a few lists of plain numbers. Somebody who calls the database function directly passes the filter.
+- Not verified: iPhone, Android and desktop Safari themselves; a PDF in the frame with the hosted Storage; VoiceOver and TalkBack; the Kazakh strings (`messages/kk.review.md`).
