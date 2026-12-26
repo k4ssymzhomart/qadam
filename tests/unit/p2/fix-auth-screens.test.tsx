@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { saveSegment } from '@/features/auth/device'
+import { saveSegment, takeNext } from '@/features/auth/device'
 import type { ActionResult } from '@/lib/errors'
 import ru from '../../../messages/ru.json'
 import { renderWithIntl } from '../render'
@@ -195,6 +195,12 @@ describe('/signup?role=student', () => {
     await press('auth-create-account')
     await focused('auth-password')
     expect(at('signup-password').textContent).toContain('слишком длинный')
+  })
+  it('keeps the page that asked for the sign-up, for the end of onboarding', () => {
+    renderWithIntl(<SignupScreen role="student" showcase next="/volunteer/1" />)
+    expect(takeNext()).toBe('/volunteer/1')
+    renderWithIntl(<SignupScreen role="student" showcase />)
+    expect(takeNext()).toBe('/home')
   })
   it('comes back from the code to the address', async () => {
     renderWithIntl(<SignupScreen role="student" showcase={false} />)

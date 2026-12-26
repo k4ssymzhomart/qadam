@@ -19,7 +19,7 @@ import { selfServiceRoles, type SelfServiceRole } from '@/lib/auth/routes'
 import type { AppError } from '@/lib/errors'
 import { useRun } from '@/lib/use-run'
 import { sendEmailCode, signUpWithPassword, startGoogle } from '../actions'
-import { readInvite, rememberMethod, rememberSource, saveInvite } from '../device'
+import { readInvite, rememberMethod, rememberNext, rememberSource, saveInvite } from '../device'
 import { InviteCode } from '../schemas'
 import { CodeStep } from './code-step'
 import { EmailField } from './email-field'
@@ -81,7 +81,9 @@ export function SignupRole() {
 
 type View = 'invite' | 'options' | 'email' | 'password' | 'checkEmail'
 
-export function SignupScreen({ role, showcase }: { role: SelfServiceRole; showcase: boolean }) {
+type SignupScreenProps = { role: SelfServiceRole; showcase: boolean; next?: string }
+
+export function SignupScreen({ role, showcase, next }: SignupScreenProps) {
   const t = useTranslations('auth')
   const tOnb = useTranslations('onboarding')
   const message = useMessage()
@@ -105,7 +107,8 @@ export function SignupScreen({ role, showcase }: { role: SelfServiceRole; showca
   useEffect(() => {
     if (role === 'committee') rememberSource('invite')
     else if (showcase) rememberSource('showcase')
-  }, [role, showcase])
+    if (next) rememberNext(next)
+  }, [role, showcase, next])
 
   const open = (to: View) => {
     setError(null)
