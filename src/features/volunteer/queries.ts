@@ -383,6 +383,8 @@ export type InitiativeDetail = {
   format: InitiativeFormat
   status: InitiativeStatus
   state: JoinState
+  /** I have proposed or created it: nobody reports their own action (P4-S20) */
+  mine: boolean
   /** «Суббота, 19 декабря» */
   dateLabel: string
   /** «10:00–13:00» */
@@ -478,6 +480,7 @@ export async function getInitiativeDetail(
     format: row.format,
     status: row.status,
     state,
+    mine: row.created_by === viewer.id,
     dateLabel: formatOverline(row.starts_at, locale),
     timeLabel: timeRange(row, locale),
     startsAt: row.starts_at,

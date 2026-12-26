@@ -463,8 +463,9 @@ export async function deleteDraft(input: unknown): Promise<ActionResult> {
     .select('id')
   if (error) return failed('delete', error)
   if (data.length === 0) return refuse('errors.forbidden')
-  // Its own page is gone.
-  redirect(viewer.role === 'student' ? '/volunteer?seg=mine' : '/teacher/initiatives')
+  // The way back leads neither to its page nor to a list that still has it
+  refresh()
+  redirect(viewer.role === 'student' ? '/volunteer?seg=mine' : '/teacher/initiatives', 'replace')
 }
 
 // Coordinators ----------------------------------------------------------------------------------------------

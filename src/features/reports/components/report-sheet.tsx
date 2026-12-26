@@ -1,6 +1,7 @@
 'use client'
 import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { FormSheet } from '@/components/ui/form-sheet'
 import { Glyph } from '@/components/ui/glyph'
 import { Notice } from '@/components/ui/notice'
@@ -20,11 +21,14 @@ type ReportSheetProps = {
   target: ReportTarget
 }
 
-/** «Пожаловаться» (P4-S20): a reason and, if the student wants, a few words. The adults of the school read it. */
+/**
+ * «Пожаловаться» (P4-S20): a reason and, if the student wants, a few words. The adults of the school read it. Only for a
+ * page that has started: it stands in <body>, because a turned tablet may hide the picture whose menu has opened it.
+ */
 export function ReportSheet({ onAfterClose, ...props }: ReportSheetProps) {
   const [round, setRound] = useState(0) // every opening starts with an empty form
   const act = useAct()
-  return (
+  return createPortal(
     <ReportForm
       key={round}
       {...props}
@@ -33,7 +37,8 @@ export function ReportSheet({ onAfterClose, ...props }: ReportSheetProps) {
         setRound((n) => n + 1)
         onAfterClose?.()
       }}
-    />
+    />,
+    document.body,
   )
 }
 

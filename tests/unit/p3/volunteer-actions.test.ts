@@ -62,8 +62,8 @@ const call = (name: string, args?: unknown) => {
 vi.mock('next/server', () => ({ after: (fn: () => unknown) => fn() }))
 vi.mock('next/cache', () => ({ refresh }))
 vi.mock('next/navigation', () => ({
-  redirect: (to: string) => {
-    throw new Error(`REDIRECT ${to}`)
+  redirect: (to: string, type = 'push') => {
+    throw new Error(`REDIRECT ${type} ${to}`)
   },
 }))
 vi.mock('@/features/analytics/track', () => ({ track }))
@@ -604,9 +604,11 @@ describe('the end of an action and of a grant', () => {
 
   it('deletes a draft and leaves its page', async () => {
     database(null, [{ id }])
-    await expect(a.deleteDraft({ initiativeId: id })).rejects.toThrow('REDIRECT /volunteer?seg=mine')
+    // Nobody comes back to it, nor to a list that still has it
+    await expect(a.deleteDraft({ initiativeId: id })).rejects.toThrow('REDIRECT replace /volunteer?seg=mine')
+    expect(refresh).toHaveBeenCalledOnce()
     viewer = teacher
-    await expect(a.deleteDraft({ initiativeId: id })).rejects.toThrow('REDIRECT /teacher/initiatives')
+    await expect(a.deleteDraft({ initiativeId: id })).rejects.toThrow('REDIRECT replace /teacher/initiatives')
     expect(writes()[0]!.filters).toEqual({ id, status: 'draft' })
     database(null, [])
     expect(await a.deleteDraft({ initiativeId: id })).toMatchObject({ error: { key: 'errors.forbidden' } })

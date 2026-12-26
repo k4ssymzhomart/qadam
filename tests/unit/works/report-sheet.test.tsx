@@ -26,8 +26,10 @@ function Page() {
   const [open, setOpen] = useState(false)
   return (
     <ToastProvider>
-      <button type="button" data-testid="report-open" onClick={() => setOpen(true)} />
-      <ReportSheet open={open} onClose={() => setOpen(false)} target={target} />
+      <div data-testid="picture">
+        <button type="button" data-testid="report-open" onClick={() => setOpen(true)} />
+        <ReportSheet open={open} onClose={() => setOpen(false)} target={target} />
+      </div>
       <Toaster />
     </ToastProvider>
   )
@@ -40,6 +42,11 @@ beforeEach(async () => {
 })
 
 describe('ReportSheet (P4-S20)', () => {
+  it('stands beside the page: a turned tablet hides the picture whose menu has opened it', () => {
+    expect(isOpen()).toBe(true)
+    expect(by('picture').contains(by('report-sheet'))).toBe(false)
+  })
+
   it('offers the six reasons, none of them picked, and always the line about danger', async () => {
     const reasons = within(screen.getByRole('radiogroup', { name: t.reasonLabel })).getAllByRole('radio')
     expect(reasons.map((one) => one.dataset.testid)).toEqual(

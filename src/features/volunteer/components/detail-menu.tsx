@@ -3,22 +3,28 @@ import { useTranslations } from 'next-intl'
 import { IconButton } from '@/components/ui/icon-button'
 import { Menu, type MenuItem } from '@/components/ui/menu'
 import { useToast } from '@/components/ui/toast'
+import { ReportSheet } from '@/features/reports/components/report-sheet'
+import { useSheet } from '@/lib/use-sheet'
 import { buildIcs, type IcsEvent } from '../ics'
 
 type DetailMenuProps = {
   event: Pick<IcsEvent, 'id' | 'title' | 'startsAt' | 'endsAt' | 'location'>
   /** The action is ahead: it can go into a calendar */
   calendar: boolean
+  /** Not for an action of my own (P4-S20) */
+  reportable: boolean
   onViolet?: boolean
   align?: 'start' | 'end'
 }
 
-/** «···» of an action (docs/02 §7.7). «Пожаловаться» joins the items with P4. */
-export function DetailMenu({ event, calendar, onViolet = false, align = 'end' }: DetailMenuProps) {
+/** «···» of an action (docs/02 §7.7). */
+export function DetailMenu({ event, calendar, reportable, onViolet = false, align = 'end' }: DetailMenuProps) {
   const t = useTranslations('volunteer.detail')
   const tUi = useTranslations('ui')
   const tErrors = useTranslations('errors')
+  const tReport = useTranslations('common.report')
   const toast = useToast()
+  const report = useSheet<true>()
   const link = () => `${window.location.origin}/volunteer/${event.id}`
 
   const addToCalendar = () => {
@@ -57,22 +63,27 @@ export function DetailMenu({ event, calendar, onViolet = false, align = 'end' }:
       onSelect: addToCalendar,
       testId: 'initiative-calendar',
     })
+  if (reportable)
+    items.push({ key: 'report', label: tReport('button'), onSelect: () => report.show(true), testId: 'report-open' })
   return (
-    <Menu
-      label={t('title')}
-      items={items}
-      align={align}
-      trigger={(props) => (
-        <IconButton
-          {...props}
-          glyph="more"
-          label={tUi('more')}
-          variant={onViolet ? 'onViolet' : 'plain'}
-          // The bar turns white under the last of the picture, and its buttons ink
-          className={onViolet ? '[&>span]:text-inherit' : undefined}
-          data-testid="initiative-menu"
-        />
-      )}
-    />
+    <>
+      <Menu
+        label={t('title')}
+        items={items}
+        align={align}
+        trigger={(props) => (
+          <IconButton
+            {...props}
+            glyph="more"
+            label={tUi('more')}
+            variant={onViolet ? 'onViolet' : 'plain'}
+            // The bar turns white under the last of the picture, and its buttons ink
+            className={onViolet ? '[&>span]:text-inherit' : undefined}
+            data-testid="initiative-menu"
+          />
+        )}
+      />
+      {report.value && <ReportSheet {...report.sheet} target={{ type: 'initiative', id: event.id }} />}
+    </>
   )
 }
