@@ -1,4 +1,5 @@
 import { DisplaySection } from './_sections/display'
+import { FilesSection } from './_sections/files'
 import { FoundationSection } from './_sections/foundation'
 import { InputsSection } from './_sections/inputs'
 import { OverlaysSection } from './_sections/overlays'
@@ -21,6 +22,7 @@ export default function GalleryPage() {
       <DisplaySection />
       <VolunteerSection />
       <WorksSection />
+      <FilesSection />
     </main>
   )
 }
