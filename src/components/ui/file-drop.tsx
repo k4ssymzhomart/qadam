@@ -92,9 +92,9 @@ export function FileDrop({
           <Button
             id={id}
             variant="white"
+            tone="onLilac"
             size="md"
             onClick={() => input.current?.click()}
-            className="hover:bg-lilac-2 active:bg-lilac-2" // its own lilac would be the card's
             data-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
           >

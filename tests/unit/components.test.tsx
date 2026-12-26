@@ -46,6 +46,16 @@ describe('foundation components (P1 §9.1)', () => {
     expect(link.getAttribute('data-variant')).toBe('soft')
   })
 
+  it('Button: a white one does not vanish into a lilac card under the pointer', () => {
+    renderWithIntl(
+      <Button variant="white" tone="onLilac">
+        Выбрать файлы
+      </Button>,
+    )
+    const classes = screen.getByRole('button').className.split(' ')
+    expect(classes.filter((c) => c.includes('lilac'))).toEqual(['hover:bg-lilac-2', 'active:bg-lilac-2'])
+  })
+
   it('IconButton is named by its label and reflects pressed', () => {
     renderWithIntl(<IconButton glyph="star" label="В шортлист" pressed />)
     const button = screen.getByRole('button', { name: 'В шортлист' })

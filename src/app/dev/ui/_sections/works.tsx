@@ -20,6 +20,7 @@ import { PrivacySheet } from '@/features/works/components/privacy-sheet'
 import { SubmitSheet } from '@/features/works/components/submit-sheet'
 import type { FieldErrors } from '@/features/works/field-errors'
 import type { AuthorDisplay, WorkCardItem, WorkVisibility } from '@/features/works/types'
+import { useSheet } from '@/lib/use-sheet'
 import { GallerySection, OnViolet, Row } from './gallery-section'
 
 // /dev/ui · works, teams, hackathons and reports (docs/02 §5.6.12–§5.6.17, §5.7.2–§5.7.4, P4 §6). Sample copy is
@@ -314,14 +315,7 @@ function RoleRowsDemo() {
 }
 
 type Shown =
-  | 'teamcall'
-  | 'teamcall-hackathon'
-  | 'submit'
-  | 'submit-again'
-  | 'submit-pending'
-  | 'privacy'
-  | 'privacy-teammate'
-  | 'report'
+  'teamcall' | 'teamcall-hackathon' | 'submit' | 'submit-again' | 'submit-pending' | 'privacy' | 'privacy-teammate'
 const SHEETS: { key: Shown; label: string }[] = [
   { key: 'teamcall', label: 'Набор в команду' },
   { key: 'teamcall-hackathon', label: 'Набор: с хакатона, выбор работы' },
@@ -330,11 +324,11 @@ const SHEETS: { key: Shown; label: string }[] = [
   { key: 'submit-pending', label: 'Отправляется' },
   { key: 'privacy', label: 'Кто увидит работу: автор' },
   { key: 'privacy-teammate', label: 'Кто увидит работу: участник команды' },
-  { key: 'report', label: 'Пожаловаться' },
 ]
 
 function SheetsDemo() {
   const [shown, setShown] = useState<Shown | null>(null)
+  const report = useSheet<true>()
   const close = () => setShown(null)
   const privacy = { workId: ID, onClose: close, visibility: 'school', authorDisplay: 'name', hasFiles: true } as const
   return (
@@ -344,6 +338,9 @@ function SheetsDemo() {
           {label}
         </Button>
       ))}
+      <Button variant="soft" size="md" onClick={() => report.show(true)} data-testid="gallery-sheet-report">
+        Пожаловаться
+      </Button>
       <TeamCallSheet open={shown === 'teamcall'} onClose={close} context="work" workId={ID} />
       <TeamCallSheet
         open={shown === 'teamcall-hackathon'}
@@ -389,7 +386,8 @@ function SheetsDemo() {
         reviewed={false}
       />
       <PrivacySheet {...privacy} open={shown === 'privacy-teammate'} signature={null} hasTeam reviewed />
-      <ReportSheet open={shown === 'report'} onClose={close} target={{ type: 'work', id: ID }} />
+      {/* Not before it is asked for, as on the pages: it stands in <body>, and the server has none */}
+      {report.value && <ReportSheet {...report.sheet} target={{ type: 'work', id: ID }} />}
     </div>
   )
 }

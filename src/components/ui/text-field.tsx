@@ -140,6 +140,9 @@ export function TextField({
             prefix ? 'pl-1.5' : 'pl-4',
             suffix || readOnly || isPassword ? 'pr-1.5' : 'pr-4',
             isDateTime && 'appearance-none [&::-webkit-date-and-time-value]:text-left',
+            // Safari writes today's date into an empty field, and makes it paler or darker than the text by the colour
+            // behind it, however transparent: `transparent` is an invisible black, this an invisible white
+            isDateTime && 'bg-[rgb(255_255_255/0)]',
           )}
         />
         {suffix && (

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Art } from '@/components/ui/art'
-import { CARD_LINK, Card } from '@/components/ui/card'
+import { CARD_LINK, CARD_TITLE, Card } from '@/components/ui/card'
 import { StatusPill } from '@/components/ui/status-pill'
 import { Tag } from '@/components/ui/tag'
 import { roleLabel } from '@/features/teams/roles'
@@ -45,7 +45,7 @@ export function TeamCallCard({ team, titleAs: Title = 'h3', as }: TeamCallCardPr
           </p>
           <Title className="text-heading wrap-break-word">
             <Link href={href} className={CARD_LINK}>
-              <span className="line-clamp-2 @max-[17rem]:line-clamp-3 @max-[14rem]:line-clamp-none">{name}</span>
+              <span className={CARD_TITLE}>{name}</span>
             </Link>
           </Title>
         </div>

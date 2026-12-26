@@ -86,6 +86,7 @@ function Manager({ readOnly = false }: { readOnly?: boolean }) {
   const [links, setLinks] = useState(LINKS.slice(0, readOnly ? 3 : 1))
   return (
     <FileManager
+      viewerId=""
       workId={null}
       ensureWork={async () => null}
       files={readOnly ? FILES.slice(0, 2).map((file) => ({ ...file, sizeBytes: 2_400_000 })) : []}

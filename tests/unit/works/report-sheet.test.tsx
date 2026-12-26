@@ -60,6 +60,10 @@ describe('ReportSheet (P4-S20)', () => {
     expect(textOf(by('report-danger'))).toBe(t.danger)
   })
 
+  it('starts at the line about danger: at the first reason, large text would scroll it out of sight', () => {
+    expect(document.activeElement).toBe(by('report-danger'))
+  })
+
   it('sends a reason without words, says thank you and closes', async () => {
     await press('report-reason-spam')
     await press('report-submit')

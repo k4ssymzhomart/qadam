@@ -42,7 +42,7 @@ export default async function ExplorePage({ searchParams }: PageProps<'/explore'
   const quiet = !all && chip !== 'works'
   const next = !all && (more || state.page > 1) && <ShowMore shown={shown} more={more} />
 
-  const sections = [
+  const [first, ...rest] = [
     works.items.length > 0 && (
       <ExploreSection
         key="works"
@@ -94,16 +94,16 @@ export default async function ExplorePage({ searchParams }: PageProps<'/explore'
         {next}
       </ExploreSection>
     ),
-  ].filter(Boolean)
+  ].filter((section) => section !== false)
 
   return (
     <div data-testid="explore">
       <ExploreHero />
       <ExploreControls state={state} found={all && !exploreQuery(state) ? null : { shown, more }}>
-        {sections.length === 0 && <ExploreEmpty state={state} />}
-        {sections[0]}
-        {sections.length > 0 && !visitor && <SignupBand />}
-        {sections.slice(1)}
+        {!first && <ExploreEmpty state={state} />}
+        {/* One list with keys: a section that moves up keeps its open sheet. The band gets a new key with another first
+            section, or React would move a section around it, and a dialog that is moved in the page closes. */}
+        {first && [first, !visitor && <SignupBand key={`band-${first.key}`} />, ...rest]}
       </ExploreControls>
     </div>
   )

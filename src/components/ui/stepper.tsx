@@ -120,12 +120,14 @@ export function Stepper({
     <div
       className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-2', disabled && 'opacity-50', className)}
     >
-      <label htmlFor={id} className="min-w-0 flex-1 text-body text-ink">
+      {/* 6rem: where its words would be squeezed, the pill goes under them */}
+      <label htmlFor={id} className="min-w-0 flex-[1_1_6rem] text-body text-ink">
         {label}
       </label>
       <div
         className={cn(
-          'flex min-h-14 shrink-0 items-center gap-1 rounded-pill bg-mist px-1.5',
+          // With very large text the pill is wider than a phone: then the field between the buttons gives way
+          'flex min-h-14 max-w-full items-center gap-1 rounded-pill bg-mist px-1.5',
           'transition-shadow duration-(--dur-fast) ease-standard',
           'has-[input:focus]:inset-ring-2 has-[input:focus]:inset-ring-violet contrast-more:border contrast-more:border-gray',
         )}
@@ -138,7 +140,7 @@ export function Stepper({
           disabled={disabled || atMin}
           onClick={(e) => bump(-1, e)}
         />
-        <span className="flex items-baseline justify-center gap-1">
+        <span className="flex min-w-0 items-baseline justify-center gap-1">
           <input
             {...rest}
             ref={input}
@@ -154,7 +156,7 @@ export function Stepper({
             onBlur={handleBlur}
             aria-describedby={[unit ? unitId : null, describedByProp].filter(Boolean).join(' ') || undefined}
             className={cn(
-              'h-11 w-14 bg-transparent text-center text-heading text-ink tabular-nums focus:outline-hidden',
+              'h-11 w-14 min-w-0 bg-transparent text-center text-heading text-ink tabular-nums focus:outline-hidden',
               '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
             )}
           />

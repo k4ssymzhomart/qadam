@@ -23,7 +23,7 @@ export function JoinCodeCard({ schoolId, className }: { schoolId?: string; class
         {code && <CopyCode code={code} data-testid="school-code-value" />}
         <p className="text-label text-muted">{t(code ? 'codeShownOnce' : 'codeBody')}</p>
       </div>
-      <Button variant="white" size="md" onClick={() => show(true)} data-testid="school-new-code">
+      <Button variant="white" tone="onLilac" size="md" onClick={() => show(true)} data-testid="school-new-code">
         {t('newCode')}
       </Button>
       {asking && (

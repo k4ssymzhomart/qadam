@@ -100,8 +100,13 @@ export function FocusedStep({
         className="flex flex-col gap-6 max-md:min-h-[calc(100dvh-var(--spacing-hero-compact)-var(--safe-top)-4rem)]"
         {...rest}
       >
-        <div className="flex flex-col gap-3">
-          <h1 ref={heading} tabIndex={-1} className="text-title wrap-break-word focus:outline-hidden">
+        <div className="@container flex flex-col gap-3">
+          {/* 16rem: text at 200 %. Where there is room, hyphens would break words that need none. */}
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="text-title wrap-break-word focus:outline-hidden @max-[16rem]:hyphens-auto"
+          >
             {title}
           </h1>
           {body && <div className="text-body text-muted">{body}</div>}

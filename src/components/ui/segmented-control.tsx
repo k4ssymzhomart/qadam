@@ -35,6 +35,8 @@ const COLUMNS = {
   3: 'grid-cols-3 @max-[15rem]:grid-cols-1',
   4: 'grid-cols-4 @max-[18rem]:grid-cols-1',
 } as const
+/** On a phone of 320 px three words would stand edge to edge */
+const TIGHT = { 2: '', 3: '@max-[18.5rem]:px-1 @max-[18.5rem]:text-small-strong', 4: '' } as const
 const STACKED = {
   2: { pill: '@max-[12rem]:hidden', active: '@max-[12rem]:bg-ink' },
   3: { pill: '@max-[15rem]:hidden', active: '@max-[15rem]:bg-ink' },
@@ -86,6 +88,7 @@ export function SegmentedControl({
       'relative flex items-center justify-center rounded-full text-center break-words select-none',
       'transition-colors duration-(--dur-fast) ease-standard',
       SEGMENT[size],
+      TIGHT[columns],
       active ? cn('text-white', STACKED[columns].active) : 'text-ink',
     )
 

@@ -17,8 +17,8 @@ type Own = {
   loading?: boolean
   icon?: GlyphName
   iconRight?: GlyphName
-  /** ghost only: white text on violet */
-  tone?: 'onViolet'
+  /** `onViolet`, ghost only: white text · `onLilac`, white only: its usual hover is the colour of such a card */
+  tone?: 'onViolet' | 'onLilac'
   children: ReactNode
   className?: string
 }
@@ -51,6 +51,7 @@ export function Button(props: ButtonProps) {
     SIZE[size],
     VARIANT[variant],
     variant === 'ghost' && tone === 'onViolet' && 'text-white hover:text-white hover:underline active:text-white',
+    variant === 'white' && tone === 'onLilac' && 'hover:bg-lilac-2 active:bg-lilac-2',
     block && 'w-full',
     loading && 'pointer-events-none',
     className,

@@ -83,12 +83,12 @@ export default async function HomePage() {
   const inHero = pill.kind === 'confirmSchool'
   return (
     <PicturePage art={pill.art} supports={['ball', 'rocket']} title={tNav('home')} data-testid="student-home">
-      <div className="flex flex-col gap-2">
+      <div className="@container flex flex-col gap-2">
         <p className="text-small text-muted">{formatOverline(now, locale)}</p>
         <p className="text-body-strong wrap-anywhere" data-testid="home-greeting">
           {t('greeting', { name: own.data?.first_name || viewer.displayName })}
         </p>
-        <h1 className="text-title wrap-break-word" data-testid="home-title">
+        <h1 className="text-title wrap-break-word @max-[16rem]:hyphens-auto" data-testid="home-title">
           {t(TITLE[pill.kind], { title: 'title' in pill ? pill.title : '' })}
         </h1>
         {inHero && !viewer.membershipDeclined && <p className="text-body text-muted">{t('verifyBody')}</p>}

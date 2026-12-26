@@ -100,8 +100,9 @@ function ReportForm({
       onSubmit={submit}
       data-testid="report-sheet"
     >
-      {/* First, and whatever the reason is: nobody should have to look for it */}
-      <Notice tone="warning" data-testid="report-danger">
+      {/* First, and whatever the reason is: nobody should have to look for it. The focus starts here too: at the first
+          reason, text at 200 % would have scrolled this out of sight. */}
+      <Notice tone="warning" tabIndex={-1} data-autofocus className="focus:outline-hidden" data-testid="report-danger">
         {t('danger')}
       </Notice>
       {/* Not a `FieldGroup`: its message stands under the options, which here is out of sight on a phone */}

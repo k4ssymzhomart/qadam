@@ -30,7 +30,8 @@ export function HackathonCard({ hackathon, titleAs: Title = 'h3', as, onOpen }: 
   const t = useTranslations('hackathons')
   const { id, href, title, status, dates, teamSize, registrationUntil, partners } = hackathon
   assertArtOnViolet('trophy', TROPHY)
-  const words = <span className="line-clamp-3 @max-[14rem]:line-clamp-none">{title}</span>
+  // `text-wrap` as in `CARD_TITLE`
+  const words = <span className="line-clamp-3 text-wrap @max-[14rem]:line-clamp-none">{title}</span>
   const card = (
     <Card
       as="article"

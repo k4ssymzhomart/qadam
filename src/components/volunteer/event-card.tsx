@@ -2,11 +2,12 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { Art } from '@/components/ui/art'
-import { CARD_LINK, Card } from '@/components/ui/card'
+import { CARD_LINK, CARD_ON_MIST, CARD_TITLE, Card } from '@/components/ui/card'
 import { ListRow } from '@/components/ui/list-row'
 import { Tag } from '@/components/ui/tag'
 import { categories } from '@/config/categories'
 import type { EventCardInitiative, EventCardViewer } from '@/features/volunteer/types'
+import { cn } from '@/lib/cn'
 import { JoinAction, ViewerPill } from './join-action'
 import { OrganiserLine } from './organiser-line'
 import { PlacesText } from './places-text'
@@ -73,10 +74,9 @@ function FeedCard({
       data-testid="initiative-card"
       data-id={id}
       // isolate: its buttons lie above the link, not above the sticky bars of the page
-      className="@container isolate gap-3 lg:not-in-data-[surface=white]:bg-white lg:not-in-data-[surface=white]:hover:bg-white lg:not-in-data-[surface=white]:hover:ring-1 lg:not-in-data-[surface=white]:hover:ring-line lg:not-in-data-[surface=white]:hover:ring-inset"
+      className={cn('@container isolate gap-3', CARD_ON_MIST)}
     >
-      {/* 17rem: a phone of 320 px; two lines would cut plain titles there. 14rem: text at 200 %, the words no longer fit
-          beside the picture and nothing is cut. */}
+      {/* 14rem: text at 200 %, the words no longer fit beside the picture */}
       <div className="flex items-start gap-3.5 @max-[14rem]:flex-col @max-[14rem]:hyphens-auto">
         <span className="flex size-14 shrink-0 items-center justify-center rounded-field bg-lilac">
           <Art name={artOf(category)} size={40} />
@@ -85,7 +85,7 @@ function FeedCard({
           <p className="text-small text-muted">{dateLabel}</p>
           <Title className="text-heading wrap-break-word">
             <Link href={href} className={CARD_LINK}>
-              <span className="line-clamp-2 @max-[17rem]:line-clamp-3 @max-[14rem]:line-clamp-none">{title}</span>
+              <span className={CARD_TITLE}>{title}</span>
             </Link>
           </Title>
         </div>
@@ -99,8 +99,9 @@ function FeedCard({
         {hoursLabel !== null && <Tag tone="skill" label={t('hours', { n: hoursLabel })} />}
         <PlacesText capacity={capacity} taken={taken} finished={FINISHED.includes(viewer)} />
       </div>
-      {/* min-h: a row with a pill is as tall as one with a button, so the card does not jump after joining */}
-      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2.5 @max-[14rem]:hyphens-auto empty:hidden">
+      {/* min-h: a row with a pill is as tall as one with a button, so the card does not jump after joining.
+          mt-auto: the cards of one row are equally tall, and their last lines stand level (as in `WorkCard`) */}
+      <div className="mt-auto flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2.5 @max-[14rem]:hyphens-auto empty:hidden">
         {/* min-w-min: at least as wide as its longest word, or the pill goes under it */}
         <OrganiserLine organiser={organiser} className="min-w-min flex-[1_1_8rem] @max-[14rem]:min-w-0" />
         {!preview && (

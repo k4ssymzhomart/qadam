@@ -126,6 +126,27 @@ describe('Sheet and Dialog', () => {
     expect(onAfterClose).toHaveBeenCalledTimes(2)
   })
 
+  it('a sheet that closes together with the question opened from it calls onAfterClose once', () => {
+    mockMedia({ reducedMotion: true })
+    // A browser sends the `close` events a moment later: by then both dialogs are closed
+    const closed: HTMLDialogElement[] = []
+    vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (this: HTMLDialogElement) {
+      this.removeAttribute('open')
+      closed.push(this)
+    })
+    const after: string[] = []
+    const sheets = (open: boolean) => (
+      <Sheet open={open} onClose={() => {}} onAfterClose={() => after.push('sheet')} title="Финальные материалы">
+        <Sheet open={open} onClose={() => {}} onAfterClose={() => after.push('question')} title="Отправить?" />
+      </Sheet>
+    )
+    const { rerender } = renderWithIntl(sheets(true))
+    rerender(intl(sheets(false)))
+    expect(closed).toHaveLength(2)
+    closed.forEach((dialog) => fireEvent(dialog, new Event('close')))
+    expect(after).toEqual(['question', 'sheet'])
+  })
+
   it('gives the focus back to the button that was clicked, also where the browser gave it none (Safari)', () => {
     mockMedia({ reducedMotion: true })
     /** Where the browser returns the focus to: whatever has it when the dialog opens */
