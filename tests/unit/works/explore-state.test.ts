@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { EXPLORE_PAGE, exploreHref, exploreQuery, parseExplore, type ExploreState } from '@/features/explore/state'
+import {
+  EXPLORE_PAGE,
+  exploreHref,
+  exploreQuery,
+  parseExplore,
+  tidyQuery,
+  type ExploreState,
+} from '@/features/explore/state'
 
 const start: ExploreState = { chip: 'all', q: '', page: 1 }
 
@@ -33,6 +40,17 @@ describe('parseExplore', () => {
   })
 })
 
+describe('tidyQuery', () => {
+  it('gives the field and the address the same words', () => {
+    for (const typed of ['  вода   Есиль ', 'в', '   ', `${'я '.repeat(80)}`, '\u0000вода', '👩‍🔬 опыт'])
+      expect(parseExplore({ q: typed }).q).toBe(tidyQuery(typed))
+    expect(tidyQuery('  вода   Есиль ')).toBe('вода Есиль')
+    // Cut at the limit, never with a space at the end or in the middle of a sign
+    expect(tidyQuery('я '.repeat(80))).toMatch(/я$/)
+    expect(tidyQuery('🌊'.repeat(150))).toBe('🌊'.repeat(100))
+  })
+})
+
 describe('exploreQuery', () => {
   it('searches from two characters on; the field keeps the single one', () => {
     expect(parseExplore({ q: 'в' }).q).toBe('в')
@@ -53,7 +71,7 @@ describe('exploreHref', () => {
   })
 
   it('reads back what it wrote', () => {
-    for (const chip of ['all', 'projects', 'research', 'volunteering', 'hackathons'] as const)
+    for (const chip of ['all', 'works', 'projects', 'research', 'volunteering', 'hackathons'] as const)
       for (const q of ['', 'в', 'вода + лёд & 100%'])
         for (const page of ['1', '3']) {
           const state = parseExplore({ chip, q, page })

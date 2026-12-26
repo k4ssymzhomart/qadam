@@ -5,7 +5,7 @@ import type { Locale } from '@/i18n/locales'
 import en from '../../../messages/en.json'
 import kk from '../../../messages/kk.json'
 import ru from '../../../messages/ru.json'
-import { mockDb, refused, type Answer } from '../teams/mock-db'
+import { mockDb, refused } from '../teams/mock-db'
 
 // What the showcase reads for a guest (P4-S17…S19): only from the functions for everybody, how many of each kind, and in
 // which words. What is public at all is decided by the functions, which pgTAP covers.
@@ -15,8 +15,7 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async ({ locale, namespace }: { locale: Locale; namespace: 'projects' }) =>
     createTranslator({ locale, namespace, messages: { ru, kk, en }[locale] as typeof ru }),
 }))
-const { getPublicHackathon, getPublicInitiative, getPublicWork, getShowcase } =
-  await import('@/features/explore/queries')
+const { getPublicInitiative, getPublicWork, getShowcase } = await import('@/features/explore/queries')
 
 const now = new Date('2026-12-15T07:00:00Z')
 const school = { slug: 'binom', ru: 'Школа BINOM', kk: 'BINOM мектебі', en: null }
@@ -126,6 +125,7 @@ describe('getShowcase', () => {
   })
 
   it.each([
+    { chip: 'works', kind: 'works', rpc: 'showcase_works', type: undefined },
     { chip: 'projects', kind: 'works', rpc: 'showcase_works', type: 'project' },
     { chip: 'research', kind: 'works', rpc: 'showcase_works', type: 'research' },
     { chip: 'volunteering', kind: 'initiatives', rpc: 'showcase_initiatives', type: undefined },
@@ -284,6 +284,18 @@ describe('the cards of the showcase', () => {
     publish({ hackathons: [hackathon('h', change)] })
     expect((await show({})).hackathons.items[0]!.registrationUntil).toBeNull()
   })
+
+  it('do not call a registration open whose last moment has passed', async () => {
+    const statusOf = async (change: object) => {
+      publish({ hackathons: [hackathon('h', change)] })
+      return (await show({ chip: 'hackathons' })).hackathons.items[0]!.status
+    }
+    expect(await statusOf({ status: 'registration_open' })).toBe('registration_open')
+    expect(await statusOf({ status: 'registration_open', registration_closes_at: null })).toBe('registration_open')
+    const over = { registration_closes_at: '2020-01-01T00:00:00+00:00' }
+    expect(await statusOf({ status: 'registration_open', ...over })).toBe('announced')
+    expect(await statusOf({ status: 'in_progress', ...over })).toBe('in_progress')
+  })
 })
 
 describe('getPublicWork', () => {
@@ -356,6 +368,7 @@ describe('getPublicWork', () => {
 describe('getPublicInitiative', () => {
   const detail = (change: object = {}) => ({
     ...action(4),
+    summary: null,
     description: 'Возьми перчатки.',
     location: 'Парк',
     signup_deadline: null,
@@ -378,6 +391,7 @@ describe('getPublicInitiative', () => {
       format: 'offline',
       status: 'published',
       state: 'open',
+      mine: false,
       dateLabel: '19 желтоқсан, сенбі',
       timeLabel: '12:00–14:00',
       startsAt: '2026-12-19T07:00:00.000Z',
@@ -428,6 +442,12 @@ describe('getPublicInitiative', () => {
     expect(db.queries).toEqual([])
   })
 
+  it('has at least its one line when nobody wrote more', async () => {
+    const line = 'Читаем сказки по видеосвязи.'
+    expect(await read(detail({ description: null, summary: line }))).toMatchObject({ description: line })
+    expect(await read(detail({ summary: line }))).toMatchObject({ description: 'Возьми перчатки.' })
+  })
+
   it('does not exist when the function gives nothing, and throws when a question fails', async () => {
     expect(await read(null)).toBeNull()
     db.rpc.mockReturnValue(refused('timeout', '57014'))
@@ -435,19 +455,5 @@ describe('getPublicInitiative', () => {
     db.rpc.mockReturnValue({ data: detail() })
     db.answer.mockReturnValue(refused('timeout', '57014'))
     await expect(getPublicInitiative('a4', 'ru', now)).rejects.toThrow('57014')
-  })
-})
-
-describe('getPublicHackathon', () => {
-  it('is the card of the list, and only of what everybody may see', async () => {
-    publish({ hackathons: [hackathon('one'), hackathon('two')] })
-    const [, listed] = (await show({ chip: 'hackathons' })).hackathons.items
-    expect(await getPublicHackathon('two', 'ru', now)).toEqual(listed)
-    expect(await getPublicHackathon('of the school', 'ru', now)).toBeNull()
-  })
-
-  it('throws when the function fails', async () => {
-    db.rpc.mockReturnValue(refused('timeout', '57014') satisfies Answer)
-    await expect(getPublicHackathon('one', 'ru', now)).rejects.toThrow('57014')
   })
 })

@@ -4,6 +4,7 @@
 import 'server-only'
 import { cache } from 'react'
 import type { Category } from '@/config/categories'
+import { shownStatus } from '@/features/hackathons/state'
 import type { HackathonCardItem, HackathonStatus, PartnerItem } from '@/features/hackathons/types'
 import { deriveJoinState } from '@/features/volunteer/join-state'
 import { organiserLine } from '@/features/volunteer/organiser-line'
@@ -146,6 +147,7 @@ async function publicActions(
 }
 
 type ActionDetail = ActionRow & {
+  summary: string | null
   description: string | null
   location: string | null
   signup_deadline: string | null
@@ -169,7 +171,8 @@ export const getPublicInitiative = cache(
     return {
       id: row.id,
       title: row.title,
-      description: row.description,
+      // The form makes the summary from the description; an action that came another way may have only that one line
+      description: row.description ?? row.summary,
       category: row.category as Category,
       format: row.format,
       status: row.status,
@@ -191,6 +194,7 @@ export const getPublicInitiative = cache(
         viewer: { isMember: true, grade: null },
         now,
       }),
+      mine: false,
       dateLabel: formatOverline(row.starts_at, locale),
       timeLabel: `${formatTime(row.starts_at, locale)}–${formatTime(row.ends_at, locale)}`,
       startsAt: row.starts_at,
@@ -280,7 +284,8 @@ async function toHackathonCards(
       href: `/hackathons/${row.id}`,
       title: row.title,
       summary: row.summary,
-      status: row.status,
+      // The function says when the registration ends, but not when it begins (known gap until P7)
+      status: shownStatus({ status: row.status, registrationOpensAt: null, registrationClosesAt: closes, now }),
       dates: formatDateRange(row.starts_at, row.ends_at, locale),
       teamSize: null,
       registrationUntil:
@@ -305,15 +310,6 @@ async function publicHackathons(
   return { items: await toHackathonCards(supabase, rows.slice(0, count), locale, now), more: rows.length > count }
 }
 
-/** The announcement that the sheet of P4-S19 shows; null when it is not public or not among the 50 that are listed. */
-export const getPublicHackathon = cache(
-  async (id: string, locale: Locale, now: Date = new Date()): Promise<HackathonCardItem | null> => {
-    const supabase = await createClient()
-    const rows = (await readHackathons(supabase)).filter((row) => row.id === id)
-    return (await toHackathonCards(supabase, rows, locale, now))[0] ?? null
-  },
-)
-
 // The page ---------------------------------------------------------------------------------------------------
 
 export async function getShowcase(state: ExploreState, locale: Locale, now: Date = new Date()): Promise<Showcase> {
@@ -324,7 +320,7 @@ export async function getShowcase(state: ExploreState, locale: Locale, now: Date
   const count = (kind: keyof typeof OVERVIEW) => (all ? OVERVIEW[kind] : state.page * EXPLORE_PAGE)
   const type = chip === 'projects' ? 'project' : chip === 'research' ? 'research' : undefined
   const [works, initiatives, hackathons] = await Promise.all([
-    all || type ? publicWorks(supabase, query, type, count('works'), locale) : NOTHING,
+    all || type || chip === 'works' ? publicWorks(supabase, query, type, count('works'), locale) : NOTHING,
     all || chip === 'volunteering' ? publicActions(supabase, query, count('initiatives'), locale, now) : NOTHING,
     all || chip === 'hackathons' ? publicHackathons(supabase, query, count('hackathons'), locale, now) : NOTHING,
   ])

@@ -6,8 +6,8 @@ import type { EventCardInitiative } from '@/features/volunteer/types'
 import type { WorkCardItem } from '@/features/works/types'
 
 /**
- * `EventCard variant="preview"`, linked to /explore/initiatives/[id]. The list does not say how many hours an action books,
- * whether there is a waitlist and for which grades it is.
+ * An `EventCard` that leads to /explore/initiatives/[id]. The list does not say how many hours an action books, whether
+ * there is a waitlist and for which grades it is.
  */
 export type PublicInitiativeCard = EventCardInitiative & {
   /** Completed or past: «Акция прошла» */
