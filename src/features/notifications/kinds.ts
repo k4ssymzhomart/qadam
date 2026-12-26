@@ -1,4 +1,4 @@
-// The words and the art of every notification (docs/01 §11.11, docs/02 §4.6). The kinds of P1 to P3 and `coupon.issued`
+// The words and the art of every notification (docs/01 §11.11, docs/02 §4.6). The kinds of P1 to P4 and `coupon.issued`
 // are registered here; later phases add theirs, until then such rows show the general title.
 import type { useTranslations } from 'next-intl'
 import type { ArtName } from '@/config/art'
@@ -14,6 +14,8 @@ export type NotificationFormat = {
   date: (value: string) => string
   time: (value: string) => string
   hours: (value: number) => string
+  /** `roleLabel` with the translator of `teams`; an empty title gives «любая роль» */
+  role: (title: string) => string
 }
 export type RenderedNotification = { art: ArtName; title: string; body: string | null }
 
@@ -21,7 +23,7 @@ export type RenderedNotification = { art: ArtName; title: string; body: string |
 type Payload = {
   text: (key: string) => string | null
   /** Ends a sentence of ours, so its own full stop goes */
-  reason: () => string | null
+  ending: (key: string) => string | null
   instant: (key: string) => string | null
   number: (key: string) => number | null
   list: (key: string) => unknown[]
@@ -43,7 +45,7 @@ function readPayload(raw: unknown): Payload {
   }
   return {
     text,
-    reason: () => text('reason')?.replace(/[\s.]+$/, '') || null,
+    ending: (key) => text(key)?.replace(/[\s.]+$/, '') || null,
     instant: (key) => {
       const value = text(key)
       return value && /^\d{4}-\d{2}-\d{2}T/.test(value) && !Number.isNaN(Date.parse(value)) ? value : null
@@ -68,7 +70,7 @@ const titleAndStart = ({ p, f }: Context) => {
 }
 const titleAndReason = ({ p }: Context) => {
   const title = p.text('title')
-  const reason = p.reason()
+  const reason = p.ending('reason')
   return title && reason ? { title, reason } : null
 }
 const nameOnly = ({ p }: Context) => {
@@ -229,6 +231,48 @@ const KINDS = {
       const role = p.text('role')
       return role === 'school_admin' || role === 'teacher' ? { role } : null
     },
+  },
+  'work.submitted': {
+    art: 'document',
+    title: 'work_submitted.title',
+    body: 'work_submitted.body',
+    values: titleOnly,
+  },
+  'team.application_new': {
+    art: 'blocks',
+    title: 'team_application_new.title',
+    body: 'team_application_new.body',
+    values: ({ p, f }) => {
+      const team = p.text('team')
+      return team ? { team, role: f.role(p.ending('role') ?? '') } : null
+    },
+  },
+  'team.application_decided': {
+    art: 'blocks',
+    title: 'team_application_decided.title',
+    body: 'team_application_decided.body',
+    values: ({ p }) => {
+      const team = p.text('team')
+      const decision = p.text('status')
+      // The copy reads every other word as a refusal.
+      return team && (decision === 'accepted' || decision === 'declined') ? { team, decision } : null
+    },
+  },
+  'hackathon.registered': {
+    art: 'trophy',
+    title: 'hackathon_registered.title',
+    body: 'hackathon_registered.body',
+    values: ({ p }) => {
+      const title = p.text('title')
+      const team = p.text('team')
+      return title && team ? { title, team } : null
+    },
+  },
+  'hackathon.registration_open': {
+    art: 'trophy',
+    title: 'hackathon_registration_open.title',
+    body: 'hackathon_registration_open.body',
+    values: titleOnly,
   },
 } as const satisfies Record<string, Entry>
 
