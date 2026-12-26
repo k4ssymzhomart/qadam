@@ -644,9 +644,8 @@
       "signaturePseudonym": "Pseudonym ({pseudonym})",
       "signatureAnonymous": "Anonymously",
       "reviewerPool": "Any teacher at the school",
-      "youngPublic": "On the public showcase, students in grades 5–8 always appear under their pseudonym.",
+      "youngPublic": "The public showcase does not show the name of a student in grades 5–8. It says “Author hidden” instead.",
       "noSurnameRequired": "Confirm that your surname isn't in the files.",
-      "step": "Step {n} of {total}",
       "descriptionHint": "At least 100 characters: what it is about, what you did, what came out of it.",
       "tagsLabel": "Tags (up to 5)",
       "customTag": "Custom tag",
@@ -710,7 +709,14 @@
       "errSubject": "Choose a subject.",
       "errTags": "Up to 5 tags, 30 characters each.",
       "tagDuplicate": "This tag is already there.",
-      "errFileName": "A file name needs at least one letter or digit."
+      "errFileName": "A file name needs at least one letter or digit.",
+      "signedOut": "You're signed out, so the draft isn't being saved. Copy your text and sign in again.",
+      "otherText": "This text was also changed somewhere else: by a teammate, or by you on another device.",
+      "keepMine": "Keep mine",
+      "takeTheirs": "Take this one",
+      "chooseTitle": "Choose which title to keep.",
+      "chooseDescription": "Choose which description to keep.",
+      "draftChanged": "The draft has just been changed. Check it and send it again."
     },
     "submitSheet": {
       "title": "Send it for review?",
@@ -825,8 +831,13 @@
       "title": "Your work is in review.",
       "body": "Reviews usually take {n, plural, one {# day} other {# days}}. We'll tell you when a teacher looks.",
       "toMine": "To my works",
-      "another": "Publish another"
-    }
+      "another": "Publish another",
+      "firstTitle": "Your first work is in review!"
+    },
+    "browse": "See works",
+    "withdrawTitle": "Withdraw the work from review?",
+    "withdrawBody": "It goes back to your drafts. You can send it again at any time.",
+    "notReadyTitle": "Finish your work first"
   },
   "teams": {
     "looking": "Team is recruiting",
@@ -862,11 +873,7 @@
       "errLine": "No more than 120 characters.",
       "hackathonName": "Team · {title}",
       "hackathonAbout": "We're building a team for the hackathon “{title}”.",
-      "addRole": "Add a role",
-      "roleName": "Role name",
-      "roleTaken": "Someone already has this role.",
-      "rolesMax": "No more than {n} roles.",
-      "roleDuplicate": "This role is already on the list."
+      "rolesMax": "No more than {n} roles."
     },
     "lead": "Lead",
     "members": "Members",
@@ -883,7 +890,6 @@
     "noRoles": "No roles listed — say how you'd help.",
     "slots": "{n, plural, one {# spot} other {# spots}}",
     "slotsBelowFilled": "Spots can't be fewer than those already taken.",
-    "messageCounter": "{n}/300",
     "open": "Find teammates",
     "apply": "Apply to the team",
     "withdraw": "Withdraw application",
@@ -913,7 +919,6 @@
     "editRoles": "Edit roles",
     "emptyBody": "Start your own project and invite people.",
     "member": "Member",
-    "view": "Open the team",
     "works": "The team's works",
     "applicationsEmpty": "No new applications.",
     "applicationsEmptyBody": "We'll tell you when someone wants to join.",
@@ -930,7 +935,12 @@
     "handedOver": "{name} is the lead now",
     "handOverEmpty": "You're the only one in the team. Accept someone first.",
     "errRole": "Pick a role.",
-    "messageTooLong": "No more than 300 characters."
+    "messageTooLong": "No more than 300 characters.",
+    "all": "All teams",
+    "rolesInTeam": "Roles in the team",
+    "removeConfirmMember": "Remove this member from the team?",
+    "newApplicationNeeded": "Coming back takes a new application.",
+    "errMember": "Choose a member."
   },
   "hackathons": {
     "builder": {
@@ -981,7 +991,11 @@
       "errDate": "Set the date and time.",
       "errRegistrationOrder": "Registration must close after it opens.",
       "errRegistrationOpens": "Registration must open before the start.",
-      "errSize": "Enter a number from 1 to 10."
+      "errSize": "Enter a number from 1 to 10.",
+      "openNowLater": "Registration starts later. Open it then on the hackathon page.",
+      "deadlineHint": "Leave empty to take materials until the end.",
+      "lockedRunning": "The hackathon is running: registration, the start and team sizes can't change anymore.",
+      "lockedOver": "The teams have finished working: dates and team sizes can't change anymore."
     },
     "overline": "Hackathon · {dates}",
     "teamSize": "Teams of {min}–{max}",
@@ -994,7 +1008,7 @@
     "registerSheetTitle": "Register “{team}”?",
     "unregister": "Cancel registration",
     "unregisterConfirm": "Cancel the team's registration?",
-    "sizeHint": "Your team has {n}; you need {min}–{max}. Invite more people.",
+    "sizeHint": "Your team has {n}; you need {range}. Invite more people.",
     "registrationClosed": "Registration is closed.",
     "submittedAt": "Materials sent · {time}",
     "onlyLeadSubmits": "Only the team lead can submit.",
@@ -1025,7 +1039,8 @@
       "confirmJudgingBody": "Submissions close.",
       "forwardOnly": "The status only moves forward.",
       "edit": "Edit",
-      "statusChanged": "Status updated"
+      "statusChanged": "Status updated",
+      "solution": "About the solution"
     },
     "place": "Place {n}",
     "title": "Hackathons",
@@ -1057,7 +1072,7 @@
     "readOnly": "Only teams from the host school take part.",
     "myTeam": "Your team",
     "pickTeam": "Which team are you registering?",
-    "teamOutOfRange": "{n} now, {min}–{max} needed",
+    "teamOutOfRange": "{n} now, {range} needed",
     "registerSheetBody": "Members get a notification. You can cancel while registration is open.",
     "unregisterBody": "While registration is open, you can register the team again.",
     "keep": "Keep it",
@@ -1068,7 +1083,18 @@
     "leftDays": "{d} d {h} h",
     "leftHours": "{h} h {m} min",
     "leftMinutes": "{m} min",
-    "noResults": "Results aren't out yet."
+    "noResults": "Results aren't out yet.",
+    "sizeHintOver": "Your team has {n}; you need {range}. Change who is in it.",
+    "registrationFrom": "Registration opens {date}",
+    "unconfirmed": "You can take part once your school confirms you.",
+    "stopUpload": {
+      "title": "Stop the upload?",
+      "body": "Files are still uploading. If you close now, they won't be saved.",
+      "confirm": "Stop",
+      "wait": "Wait"
+    },
+    "textLeftOut": "This text is not part of the materials.",
+    "fileFailed": "Some files didn't upload. Try again or remove them from the list."
   },
   "teacher": {
     "pendingTitle": "Your school is checking your account.",
@@ -1723,25 +1749,11 @@
     "title": "School showcase",
     "empty": "Works will appear here soon.",
     "emptyBody": "Works appear after a teacher reviews them.",
-    "works": "Works",
-    "hackathons": "Hackathons",
-    "project": "Project",
-    "research": "Research",
-    "spotsLeft": "{n, plural, one {# place left} other {# places left}}",
-    "full": "Full",
-    "status": {
-      "announced": "Coming soon",
-      "registration_open": "Registration open",
-      "in_progress": "Live",
-      "judging": "Judging",
-      "finished": "Finished"
-    },
     "section": {
       "works": "Works",
       "initiatives": "Actions",
       "hackathons": "Hackathons"
     },
-    "seeAll": "See all",
     "searchMin": "Type at least 2 characters.",
     "initiativeUnavailableTitle": "This action isn't available.",
     "initiativeUnavailableBody": "It was cancelled or hidden.",
@@ -1758,7 +1770,9 @@
     "joinNote": "Only students of the school can join.",
     "haveAccount": "Already have an account? Sign in",
     "nothingBody": "Another word might help.",
-    "emptyPublicBody": "You'll see here what the school has made public."
+    "emptyPublicBody": "You'll see here what the school has made public.",
+    "foundMore": "Found: {n}, and more",
+    "openAction": "Open the action"
   },
   "pwa": {
     "promptTitle": "Add {brand} to your home screen",
@@ -1790,7 +1804,7 @@
     "birth_year_locked": "Your birth year is already set. To correct it, contact your school.",
     "only_author_changes_signature": "Only the author can change the signature.",
     "role_not_allowed": "You can't choose this role yourself. The admin grants deputy principal rights after a check.",
-    "application_not_found": "This application is no longer available. Refresh the page.",
+    "application_not_found": "This application is no longer available.",
     "campaign_not_found": "Action not found. Check the link or scan the QR code again.",
     "certificate_not_found": "No certificate has this code. Check the letters and digits.",
     "coupon_not_found": "Coupon not found. Refresh the page and try again.",
