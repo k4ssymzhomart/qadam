@@ -65,7 +65,8 @@ export function ActionBar({ primary, secondary, layout = 'stack', note, classNam
       >
         {note && <p className="text-small text-muted">{note}</p>}
         {layout === 'split' ? (
-          <div className="grid grid-cols-2 gap-3">
+          // `rem` grows with the reader's text size: from about 125 % on a phone the words no longer fit side by side
+          <div className="grid grid-cols-2 gap-3 @max-[20rem]:grid-cols-1">
             {secondary}
             {primary}
           </div>

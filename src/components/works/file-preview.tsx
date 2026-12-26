@@ -1,25 +1,44 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useEffectEvent, useState, type ComponentType } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { FileRow } from '@/components/ui/file-row'
 import { useToast } from '@/components/ui/toast'
 import type { WorkFileItem } from '@/features/works/types'
+import { cn } from '@/lib/cn'
 import { useAct } from '@/lib/use-act'
-import type { ViewerProps } from './file-viewer'
+import { useDesktop } from '@/lib/use-desktop'
+import type { InlineViewerProps, ViewerProps } from './file-viewer'
+import { opensHere } from './opens-here'
 import { saveFile } from './save-file'
+import { Waiting } from './viewer-waiting'
 
-let viewer: ComponentType<ViewerProps> | null = null
+export { opensHere }
+
+type Viewers = typeof import('./file-viewer')
+let viewers: Viewers | null = null
 /** The viewer comes with the first file somebody opens. */
-const loadViewer = async () => (viewer ??= (await import('./file-viewer')).FileViewer)
+const loadViewer = async () => (viewers ??= await import('./file-viewer'))
 
-export type FilePreviewProps = ViewerProps & { open: boolean }
+type FullProps = ViewerProps & { open: boolean }
+export type FilePreviewProps = (FullProps & { variant?: 'full' }) | (InlineViewerProps & { variant: 'inline' })
 
-/** A PDF or a picture of a work over the whole screen; `startId` is one of the `files` that `opensHere`. */
-export function FilePreview({ open, ...props }: FilePreviewProps) {
+/**
+ * The files of a work. `full`: a PDF or a picture over the whole screen; `startId` is one of the `files` that `opensHere`.
+ * `inline`: from 1200 px, in its place beside the work, with a tab for every file; its size comes with `className`.
+ */
+export function FilePreview({ variant, ...props }: FilePreviewProps) {
+  return variant === 'inline' ? (
+    <InlinePreview {...(props as InlineViewerProps)} />
+  ) : (
+    <FullPreview {...(props as FullProps)} />
+  )
+}
+
+function FullPreview({ open, ...props }: FullProps) {
   const t = useTranslations('errors')
   const toast = useToast()
-  const [Viewer, setViewer] = useState(() => viewer)
+  const [viewer, setViewer] = useState(viewers)
 
   const giveUp = useEffectEvent(() => {
     toast.show({ message: t('generic'), tone: 'error' })
@@ -27,17 +46,30 @@ export function FilePreview({ open, ...props }: FilePreviewProps) {
   })
   useEffect(() => {
     if (!open) return
-    loadViewer().then(
-      (loaded) => setViewer(() => loaded),
-      () => giveUp(),
-    )
+    loadViewer().then(setViewer, () => giveUp())
   }, [open])
 
-  return open && Viewer ? <Viewer {...props} /> : null
+  return open && viewer ? <viewer.FileViewer {...props} /> : null
 }
 
-/** What the preview can show. The office files are only saved: their viewers on the web would get a link to them (N9). */
-export const opensHere = ({ kind }: Pick<WorkFileItem, 'kind'>) => kind === 'pdf' || kind === 'image'
+function InlinePreview({ className, ...props }: InlineViewerProps) {
+  const desktop = useDesktop() // on a phone it would load the files although nobody sees it
+  const [viewer, setViewer] = useState(viewers)
+  const [failed, setFailed] = useState(false)
+  const load = useEffectEvent(() => loadViewer().then(setViewer, () => setFailed(true)))
+  useEffect(() => {
+    if (desktop && !failed) void load()
+  }, [desktop, failed])
+
+  if (props.files.length === 0) return null
+  const place = cn('max-lg:hidden', className)
+  if (desktop && viewer) return <viewer.InlineViewer {...props} className={place} />
+  return (
+    <div data-surface="ink" className={cn('flex rounded-card bg-ink text-white', place)}>
+      <Waiting failed={failed} onRetry={() => setFailed(false)} />
+    </div>
+  )
+}
 
 type Files = Pick<ViewerProps, 'files' | 'getUrl' | 'imageAlt'>
 

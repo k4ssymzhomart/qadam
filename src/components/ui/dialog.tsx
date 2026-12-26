@@ -85,6 +85,8 @@ const WIDTH = {
  * only break words that need none.
  */
 const TITLE = 'wrap-break-word @max-[18rem]:hyphens-auto'
+/** Text at 200 % on a phone: the longest words of the buttons fit no line (as in `ActionBar`) */
+const FOOTER = '@container flex flex-col gap-2 @max-[16rem]:*:hyphens-auto'
 /** Bottom padding of the last block: the sheet clears the home indicator. */
 const END = {
   dialog: 'pb-6 md:pb-8',
@@ -254,9 +256,7 @@ export function Dialog({
             {!footer && <SheetMessages open={open} className="mt-3.5" />}
           </div>
           {footer && (
-            <div
-              className={cn('flex shrink-0 flex-col gap-2 border-t border-line px-6 pt-4 md:px-8', END[presentation])}
-            >
+            <div className={cn(FOOTER, 'shrink-0 border-t border-line px-6 pt-4 md:px-8', END[presentation])}>
               <SheetMessages open={open} className="mb-1" />
               {footer}
             </div>
@@ -282,7 +282,7 @@ export function Dialog({
           )}
           {children}
           <SheetMessages open={open} />
-          {footer && <div className="mt-2.5 flex flex-col gap-2">{footer}</div>}
+          {footer && <div className={cn(FOOTER, 'mt-2.5')}>{footer}</div>}
         </div>
       )}
     </dialog>

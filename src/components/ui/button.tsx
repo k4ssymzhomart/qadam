@@ -59,9 +59,9 @@ export function Button(props: ButtonProps) {
   const body = (
     <>
       <span className={cn('inline-flex min-w-0 items-center justify-center gap-2', loading && 'opacity-0')}>
-        {icon && <Glyph name={icon} size={20} />}
+        {icon && <Glyph name={icon} size={20} className="shrink-0" />}
         <span className="min-w-0">{children}</span>
-        {iconRight && <Glyph name={iconRight} size={20} />}
+        {iconRight && <Glyph name={iconRight} size={20} className="shrink-0" />}
       </span>
       {loading && (
         <span className="absolute inset-0 flex items-center justify-center">

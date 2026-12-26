@@ -20,6 +20,8 @@ type Own = {
   trailingContent?: ReactNode
   /** The whole row is one link; ignored for toggle and button rows (one target per row) */
   href?: string
+  /** false where opening the page leaves a trace: a committee opens a student (P5 §6.2.7) */
+  prefetch?: false
   onClick?: MouseEventHandler<HTMLButtonElement>
   /** summary: muted label on the left, `text-body-strong` value on the right (review steps, verify facts) */
   variant?: 'default' | 'summary'
@@ -41,6 +43,7 @@ export function ListRow({
   trailing,
   trailingContent,
   href,
+  prefetch,
   onClick,
   variant = 'default',
   as: Root = 'div',
@@ -105,7 +108,7 @@ export function ListRow({
     row = <label className={cn(ROW, PRESSABLE, 'cursor-pointer')}>{body}</label>
   } else if (!control && href !== undefined) {
     row = (
-      <Link href={href} className={cn(ROW, PRESSABLE)}>
+      <Link href={href} prefetch={prefetch} className={cn(ROW, PRESSABLE)}>
         {body}
       </Link>
     )

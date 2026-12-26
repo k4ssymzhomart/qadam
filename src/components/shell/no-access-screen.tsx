@@ -8,11 +8,18 @@ import { AppShell } from './app-shell'
 
 export type NoAccessReason = 'wrongRole' | 'teacherPending' | 'schoolAdminOnly'
 
+type ViewerShellProps = {
+  viewer: Viewer
+  /** nav keys with the badge dot, e.g. `inbox` */
+  badges?: string[]
+  children: ReactNode
+}
+
 /** The signed-in shell with this person's own tabs and avatar. */
-export function ViewerShell({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
+export function ViewerShell({ viewer, badges, children }: ViewerShellProps) {
   const preset = isArtName(viewer.avatarPreset) ? viewer.avatarPreset : undefined
   return (
-    <AppShell role={viewer.role} profile={{ name: viewer.displayName, preset }}>
+    <AppShell role={viewer.role} profile={{ name: viewer.displayName, preset }} badges={badges}>
       {children}
     </AppShell>
   )

@@ -502,7 +502,7 @@ Branch `p4-projects-teams`, cut from `main` (`8eea99e`) on 2026-12-25.
 - [x] Screenshots at 390 and 1440 saved to `docs/screens/P4/`: `projects-works`, `builder-files` (upload in progress), `work-owner-needs-revision`, `team-lead-applications`, `hackathon-student`, `hackathon-organiser`, `teacher-hackathon-builder`, `explore`, `explore-work`.
 - [x] `PROGRESS.md` updated: what was built, decisions, known gaps, how to demo (§2), and the §11 hand-off copied.
 - [x] Commits are small and conventional.
-- [ ] **Release** (AGENTS.md; one hosted database, so staging and production are one step): the owner's go → Δ4 loaded into `qadam-prod` and compared with the local database → the pull request's preview checked at 390 × 844 → the owner's go for the merge.
+- [x] **Release** (AGENTS.md; one hosted database, so staging and production are one step): the owner's go → Δ4 loaded into `qadam-prod` and compared with the local database → the pull request's preview checked at 390 × 844 → the owner's go for the merge. — 2026-12-27: the owner answered both questions with yes («deploy each phase»). Δ4 loaded into `qadam-prod` (21 files; 3,025 lines of functions, grants, policies, triggers and constraints compared, 0 differ), checks green after `61e7f11`, pull request 4 merged as `2ee29e9`, production READY; portal, showcase, sign-in and sign-up looked at on the public address at 390 × 844; no runtime errors, and the only failed request is the prefetch of `/verify`, which phase 5 builds. Signed-in pages were not opened there: the school does not exist on the hosted database yet (owner: `seed-hosted`).
 
 ### Handed over by earlier phases
 - [x] Home pill rules 5 and 6 (`pickHomePill`), with `home.cta.revise` back in the messages (P2, P3).
@@ -633,10 +633,10 @@ Branch `p4-projects-teams`, cut from `main` (`8eea99e`) on 2026-12-25.
 
 ## P5 · Teacher cabinet, admissions committee, search, stats and export
 
-Branch `p5-teacher-committee-search`, cut from `p4-projects-teams` on 2026-12-27 (pull request 4 is not merged yet).
+Branch `p5-teacher-committee-search`, cut from `p4-projects-teams` on 2026-12-27; pull request 4 was merged the same day, and `main` was merged into this branch.
 
 ### Definition of done (P5 §10)
-- [x] Δ5 `20261218000100_committee_moderation.sql` applied locally; section 9 built from the live Δ4 bodies; `095-committee-moderation.sql` and every earlier pgTAP file green; advisors clean; types regenerated. (As `20261225000300_committee_moderation.sql`; `096-moderation-gaps.sql` adds 34 assertions for G1, G3 and the rules of Δ4 that must survive: 24 files, 528 assertions.)
+- [x] Δ5 `20261218000100_committee_moderation.sql` applied locally; section 9 built from the live Δ4 bodies; `095-committee-moderation.sql` and every earlier pgTAP file green; advisors clean; types regenerated. (As `20261225000300_committee_moderation.sql`; `096-moderation-gaps.sql` adds 39 assertions for G1, G3, G5, G6 and the rules of Δ4 that must survive: 24 files, 533 assertions.)
 - [ ] **F3.4** review interface: queue, statuses «На проверке» / «Проверено» / «Нужна доработка», mark and comment, reopen (P5-S2, S3, S6).
 - [ ] **FLOW3** teacher flow: inbox → files → mark and comment → (P3) confirm the list from the inbox → certificates (P5-S1, S3, S5).
 - [ ] **F4.1** (touch): a defence with a date creates `project_defense` rows with `defended_on` (P5-S4); confirmation rows from P3 reachable from the inbox.
@@ -666,10 +666,21 @@ Branch `p5-teacher-committee-search`, cut from `p4-projects-teams` on 2026-12-27
 
 ### Decisions
 - **Δ5 is `20261225000300_committee_moderation.sql`,** dated after the newest file, not `20261218000100` (the ruling of P3). It holds the SQL of §5.2 and starts from the live Δ4 bodies of `get_work`, `showcase_works`, `showcase_work`, `global_search`, `can_view_work` and `review_work`, so G1–G20 of P4 stay in force.
-- **Gap fills G1–G4.** Each only takes access away or closes a hole in a flow the prompt describes; the owner sees the two in the database before the hosted load.
+- **Gap fills G1–G6.** Each only takes access away or closes a hole in a flow the prompt describes.
   - **G1 · marks, certificates and news of a review go to people the school still confirms (N8, N9).** §5.2 would give a certificate to a team member whom the school has removed. The author always hears the decision.
   - **G2 · a hidden work can come back.** `moderate_work(…, false)` exists, and no screen offers it, so a work hidden by the school would stay hidden after the author had repaired it (docs/01 §7.9 «can fix it»). The review page shows the school_admin a notice on such a work with «Показать снова».
   - **G3 · a decision is about the text the teacher has read.** A student can take a work back, change it and send it again while the old text is still on the teacher's screen; «Принять работу» would then publish a text nobody has read. `review_work` has a seventh argument `p_submitted_at` and answers `work_changed` when the work was sent again since.
   - **G4 · staff see whose hackathon materials they check.** Their title is the hackathon's name only (P4), so the rows of the inbox and the queue and the review page name the team.
+  - **G5 · the committee's list has a fixed order.** `committee_search` ordered by rank, certificates, hours and name; students who are equal in all four (a class where nobody has hours yet) had no fixed place, so a page could repeat one and leave another out. Paging through twelve equal students showed eight. The id now ends the order.
+  - **G6 · a hidden work is announced once.** Two deputy heads who hide the same work at the same moment both succeeded, and the author got two notices with two reasons. The first one counts; both stay in the audit log.
 - **Packages** `pdf-lib` 1.17.1, `@pdf-lib/fontkit` 1.1.1, `write-excel-file` 4.1.17 and (dev) `subset-font` 2.10.0, pinned as docs/03 §2 says.
-- **STOP point, open:** `assets/fonts/src/Inter[opsz,wght].ttf` needs the owner's yes before it is downloaded. Until then the PDF routes answer 503 with a plain sentence; everything else is built without it.
+- **STOP point of the font, closed on 2026-12-27:** the owner approved the download. `assets/fonts/src/Inter[opsz,wght].ttf` (Google Fonts `ofl/inter`, version 4.001, 876,576 bytes, SHA-256 `29160a80…059031`) with its licence `OFL.txt`; `scripts/make-pdf-fonts.mjs` cuts three static files of 49 KB from it, with every Kazakh letter. Besides the letters of docs/03 §14.4 they hold Greek, small figures and signs of mathematics, because titles of research carry them. The instancing of the variable font, marked unverified in docs/03, works.
+- **Certificate codes** are read from links, sentences and Cyrillic look-alikes (`src/features/certificates/code.ts`); eight letters and digits must be there, although the SQL function would read fewer as well.
+- **CSV goes further than docs/03 §16.2:** the formula guard also works after «;» and a line break inside a text, because Excel with Kazakh or Russian settings divides there. Numbers are never guarded.
+- **A defence needs a visible date.** The database would take today without a word, and a certificate would carry a day nobody has seen.
+- **Nobody dismisses a report they have not seen:** «Оставить» closes the reports that stood on the page (`seen`), a later one stays open with its hold.
+- **`work.reviewed` never says the mark**, although its payload holds it: the notification may be read on a locked screen, and Telegram repeats it (R6, P7).
+- **The clearer words for a PDF that cannot be made** (`errors.pdf_unavailable`) replace `errors.load`; the fonts are checked before the audited call, so a file that cannot be made leaves no view.
+- **The committee's PDF has no total of the school year**: `committee_student_detail` sends none. The student's own file has it.
+- **Two texts differ from exact cells of §7:** `teacher.inbox.confirmRow` is a plural («1 отмечен», «2 отмечены»), `committee.volunteerSummary` in Kazakh ends in «айынан бастап» (the cell was ungrammatical).
+- **Unit tests run with the settings of CI** (`test.env` in `vitest.config.mts`): without the address of Supabase the browser client threw here and answered «signed out» there, and 20 tests of phase 4 passed only on this machine.
