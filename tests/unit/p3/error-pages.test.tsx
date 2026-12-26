@@ -14,7 +14,7 @@ vi.mock('@/app/fonts', () => ({ inter: { variable: 'font' } }))
 describe('error pages', () => {
   it('every layout with the bars catches the errors of its own pages, or the root page would replace the bars', () => {
     const shells = globSync('src/app/**/layout.tsx').filter((file) =>
-      readFileSync(file, 'utf8').includes('<ViewerShell'),
+      /<(Viewer|Public)Shell/.test(readFileSync(file, 'utf8')),
     )
     expect(shells.length).toBeGreaterThan(4)
     expect(shells.map(dirname).filter((folder) => !existsSync(join(folder, 'error.tsx')))).toEqual([])

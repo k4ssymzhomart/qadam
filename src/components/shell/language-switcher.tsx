@@ -58,12 +58,14 @@ export function LanguageSwitcher({
       >
         {locales.map((l) => {
           const active = l === locale
+          const { name, short } = localeLabels[l]
           return (
             <button
               key={l}
               type="button"
               lang={l}
-              aria-label={localeLabels[l].name}
+              // With the words that stand on the button, for people who control the page by voice (WCAG 2.5.3)
+              aria-label={fullNames ? undefined : `${short}, ${name}`}
               aria-pressed={active}
               aria-disabled={!online || undefined}
               data-testid={`lang-option-${l}`}
@@ -81,7 +83,7 @@ export function LanguageSwitcher({
                     : 'text-muted hover:text-ink',
               )}
             >
-              {localeLabels[l][fullNames ? 'name' : 'short']}
+              {fullNames ? name : short}
             </button>
           )
         })}
@@ -107,7 +109,7 @@ export function LanguageSwitcher({
       trigger={(props) => (
         <button
           type="button"
-          aria-label={label}
+          aria-label={t('language', { language: localeLabels[locale].short })}
           aria-busy={pending || undefined}
           aria-disabled={!online || undefined}
           data-testid="lang-switcher"

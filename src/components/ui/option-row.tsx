@@ -47,7 +47,7 @@ export function OptionRow({
   return (
     <label
       className={cn(
-        'group/option relative flex min-h-17 cursor-pointer items-center gap-3.5 rounded-option bg-white py-3 pr-4 pl-3.5',
+        'group/option @container relative flex min-h-17 cursor-pointer items-center gap-3.5 rounded-option bg-white py-3 pr-4 pl-3.5',
         'inset-ring inset-ring-line transition-[background-color,box-shadow] duration-(--dur-fast) ease-standard',
         'hover:bg-mist has-checked:bg-lilac has-checked:inset-ring-2 has-checked:inset-ring-violet',
         'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus)',
@@ -58,7 +58,7 @@ export function OptionRow({
       {art && <Art name={art} size={40} />}
       {/* wraps: a tag that cannot stay beside the words moves under them */}
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1">
-        <span className="flex min-w-0 flex-[1_1_8rem] flex-col gap-0.5 wrap-anywhere">
+        <span className="flex min-w-0 flex-[1_1_8rem] flex-col gap-0.5 wrap-anywhere @max-[14rem]:hyphens-auto">
           <span className="text-body-strong text-ink">{label}</span>
           {description && <span className="text-small text-muted">{description}</span>}
         </span>

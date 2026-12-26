@@ -25,7 +25,8 @@ export function DetailLayout({ art, hero, heroContent, aside, children }: Detail
         className="relative isolate mx-auto hidden min-h-70 max-w-[69rem] items-center justify-between gap-6 overflow-hidden rounded-sheet bg-violet px-12 text-white lg:flex"
       >
         <RepsPattern scale="lg" quiet="start" />
-        <div className="flex flex-col gap-3">{heroContent}</div>
+        {/* `min-w-0`: one very long word breaks instead of pushing the picture out of the card */}
+        <div className="flex min-w-0 flex-col gap-3 py-8">{heroContent}</div>
         <Art name={art} size={212} priority />
       </div>
       <div className="mx-auto flex max-w-[69rem] flex-col gap-6 px-page py-8 md:max-w-reading md:px-0 lg:max-w-[69rem] lg:flex-row-reverse lg:items-start lg:justify-between lg:py-6">

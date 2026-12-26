@@ -9,7 +9,7 @@ export const couponKey = (slug: string) => `qadam:coupon:v1:${slug}`
 
 /**
  * Removes every `qadam:` key from localStorage and sessionStorage (US-AUTH-12). `qadam-pref:*` keys are device
- * preferences and stay; `/login` also keeps `qadam:go:` so a signed-out launch visit keeps its attribution.
+ * preferences and stay; the sign-in screens also keep what belongs to the visit that is going on (`forgetLastPerson`).
  */
 export function clearOfflineCaches({ keepPrefixes = [] }: { keepPrefixes?: string[] } = {}): void {
   for (const name of ['localStorage', 'sessionStorage'] as const) {

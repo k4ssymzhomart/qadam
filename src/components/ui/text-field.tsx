@@ -140,6 +140,9 @@ export function TextField({
             prefix ? 'pl-1.5' : 'pl-4',
             suffix || readOnly || isPassword ? 'pr-1.5' : 'pr-4',
             isDateTime && 'appearance-none [&::-webkit-date-and-time-value]:text-left',
+            // Safari writes today's date into an empty field, and makes it paler or darker than the text by the colour
+            // behind it, however transparent: `transparent` is an invisible black, this an invisible white
+            isDateTime && 'bg-[rgb(255_255_255/0)]',
           )}
         />
         {suffix && (
@@ -160,14 +163,17 @@ export function TextField({
         )}
       </div>
       {(message || counter !== undefined) && (
-        <div className="mt-1.5 flex items-start gap-3">
+        <div className="mt-1.5 flex flex-wrap items-start gap-x-3">
           {error ? (
-            <p id={ids.message} className="flex flex-1 items-start gap-1.5 text-small text-danger-ink">
+            <p
+              id={ids.message}
+              className="flex flex-1 basis-[min-content] items-start gap-1.5 text-small text-danger-ink"
+            >
               <Glyph name="alert" size={16} className="mt-px shrink-0 text-danger" />
               <span>{error}</span>
             </p>
           ) : hint ? (
-            <p id={ids.message} className="flex-1 text-small text-muted">
+            <p id={ids.message} className="flex-1 basis-[min-content] text-small text-muted">
               {hint}
             </p>
           ) : (
@@ -177,7 +183,10 @@ export function TextField({
             <>
               <span
                 aria-hidden="true"
-                className={cn('shrink-0 text-small tabular-nums', length > counter ? 'text-danger-ink' : 'text-muted')}
+                className={cn(
+                  'ml-auto shrink-0 text-small tabular-nums', // with large text it goes under the hint
+                  length > counter ? 'text-danger-ink' : 'text-muted',
+                )}
               >
                 {length} / {counter}
               </span>

@@ -1,9 +1,11 @@
 import { DisplaySection } from './_sections/display'
+import { FilesSection } from './_sections/files'
 import { FoundationSection } from './_sections/foundation'
 import { InputsSection } from './_sections/inputs'
 import { OverlaysSection } from './_sections/overlays'
 import { ShellSection } from './_sections/shell'
 import { VolunteerSection } from './_sections/volunteer'
+import { WorksSection } from './_sections/works'
 
 // /dev/ui: every component of docs/02 §5.0.1 in its states (P1-S3). 404 in production (layout).
 export default function GalleryPage() {
@@ -19,6 +21,8 @@ export default function GalleryPage() {
       <OverlaysSection />
       <DisplaySection />
       <VolunteerSection />
+      <WorksSection />
+      <FilesSection />
     </main>
   )
 }

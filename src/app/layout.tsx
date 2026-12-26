@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 import { HydrationMark } from '@/components/pwa/hydration-mark'
 import { InstallProvider } from '@/components/pwa/install-provider'
+import { QuietArt } from '@/components/pwa/quiet-art'
 import { RegisterSW } from '@/components/pwa/register-sw'
 import { brand } from '@/config/brand'
 import { clientNamespaces } from '@/i18n/client-namespaces'
@@ -49,6 +50,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
         <NextIntlClientProvider messages={clientMessages}>
           <InstallProvider>{children}</InstallProvider>
         </NextIntlClientProvider>
+        <QuietArt />
         <RegisterSW />
         <HydrationMark />
       </body>

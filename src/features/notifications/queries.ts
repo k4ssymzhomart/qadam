@@ -1,6 +1,7 @@
 // The list at /notifications (P3-S22). The words come from kinds.ts; RLS returns the reader's own rows only.
 import 'server-only'
 import { getTranslations } from 'next-intl/server'
+import { roleLabel } from '@/features/teams/roles'
 import type { Locale } from '@/i18n/locales'
 import { almatyDayStart } from '@/lib/almaty'
 import type { Viewer } from '@/lib/auth/viewer'
@@ -29,9 +30,10 @@ export async function getNotifications(
     .select('id, kind, payload, link, read_at, created_at')
     .eq('user_id', viewer.id)
   if (unreadOnly) query = query.is('read_at', null)
-  const [{ data, error }, t] = await Promise.all([
+  const [{ data, error }, t, tTeams] = await Promise.all([
     query.order('created_at', { ascending: false }).order('id').limit(limit),
     getTranslations({ locale, namespace: 'notifications' }),
+    getTranslations({ locale, namespace: 'teams' }),
   ])
   if (error) throw new Error(`notifications: ${error.code}`)
 
@@ -42,6 +44,7 @@ export async function getNotifications(
     date: (value) => formatDate(value, locale),
     time: (value) => formatTime(value, locale),
     hours: (value) => formatNumber(value, locale),
+    role: (title) => roleLabel(title, tTeams),
   }
   const today = almatyDayStart(now).getTime()
   const groups: NotificationGroup[] = (['today', 'yesterday', 'earlier'] as const).map((key) => ({ key, rows: [] }))

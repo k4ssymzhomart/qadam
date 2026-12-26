@@ -1,5 +1,6 @@
 // What sign-in and onboarding keep on the device. `qadam:` keys go with sign-out, `qadam-pref:` keys stay (C15).
 // Every access is guarded: a browser that blocks storage only loses the convenience.
+import { clearOfflineCaches } from '@/components/pwa/offline-storage'
 import { isSelfServiceRole, safeNext, type SelfServiceRole } from '@/lib/auth/routes'
 
 type Area = 'localStorage' | 'sessionStorage'
@@ -79,3 +80,27 @@ export const readSignupHint = () => ({
   method: get('sessionStorage', METHOD) ?? undefined,
   source: get('sessionStorage', SOURCE) ?? undefined,
 })
+
+/** Of the visit that is going on, whoever it is: its campaign, invite code, look at the portal, way back and origin */
+const THIS_VISIT = ['qadam:go:', 'qadam:invite:', 'qadam:portal:', NEXT, SOURCE]
+/** The cookie of a session, which scripts may read (`@supabase/ssr`); the one of a sign-in with Google ends otherwise. */
+const SESSION = /(?:^|; )sb-[^=;]+-auth-token(?:\.\d+)?=/
+/**
+ * For the screens of somebody who is signed out (`/`, `/login`, `/signup`), before they remember anything themselves: what
+ * the last person has left on this device goes (US-PRIV-07). After a sign-in in another tab the browser can show such a
+ * screen once more, without asking the server: then nothing goes.
+ */
+export function forgetLastPerson(): void {
+  if (!SESSION.test(document.cookie)) clearOfflineCaches({ keepPrefixes: THIS_VISIT })
+}
+
+const OWNER = 'qadam:owner'
+/**
+ * For everything behind a sign-in: a link from a letter signs somebody in without one of those screens. How this person
+ * has signed in stays too, onboarding still asks for it.
+ */
+export function claimDevice(viewerId: string): void {
+  if (get('localStorage', OWNER) === viewerId) return
+  clearOfflineCaches({ keepPrefixes: [...THIS_VISIT, METHOD] })
+  set('localStorage', OWNER, viewerId)
+}

@@ -1,7 +1,6 @@
 'use client'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
-import { clearOfflineCaches } from '@/components/pwa/offline-storage'
 import { FocusedStep } from '@/components/shell/focused-step'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -10,7 +9,7 @@ import type { SelfServiceRole } from '@/lib/auth/routes'
 import { authError } from '@/lib/errors'
 import { useRun } from '@/lib/use-run'
 import { requestPasswordReset, sendEmailCode } from '../actions'
-import { handedOverEmail, handOverEmail, rememberMethod, rememberNext } from '../device'
+import { forgetLastPerson, handedOverEmail, handOverEmail, rememberMethod, rememberNext } from '../device'
 import { Email } from '../schemas'
 import { AuthPanel } from './auth-panel'
 import { CodeStep } from './code-step'
@@ -29,10 +28,8 @@ export function LoginScreen({ next, role, errorCode, reset }: LoginScreenProps) 
   const [emailError, setEmailError] = useState<string>()
   const [pending, run] = useRun()
 
-  // Signed out here means the last person's device copies must go (US-PRIV-07). A launch visit keeps its campaign, and
-  // the invite code just typed on /signup (it expires after 30 minutes) waits for onboarding.
   useEffect(() => {
-    clearOfflineCaches({ keepPrefixes: ['qadam:go:', 'qadam:invite:'] })
+    forgetLastPerson()
     handOverEmail('') // taken
     if (next) rememberNext(next)
   }, [next])

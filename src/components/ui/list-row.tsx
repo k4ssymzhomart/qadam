@@ -76,7 +76,7 @@ export function ListRow({
       >
         {/* wraps: a value that cannot fit beside the label (a nowrap code at 320 px) moves under it */}
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1">
-          <span className={cn('flex min-w-0 flex-col wrap-anywhere', words)}>
+          <span className={cn('flex min-w-0 flex-col wrap-anywhere @max-[14rem]:hyphens-auto', words)}>
             <span className={cn('text-body', summary && 'text-muted')}>{label}</span>
             {sublabel != null && <span className="text-small text-muted">{sublabel}</span>}
           </span>
@@ -120,7 +120,7 @@ export function ListRow({
   }
 
   return (
-    <Root className={cn('group/row -mx-3', className)} {...rest}>
+    <Root className={cn('group/row @container -mx-3', className)} {...rest}>
       {row}
     </Root>
   )

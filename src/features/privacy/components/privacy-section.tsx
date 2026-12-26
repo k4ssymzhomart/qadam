@@ -125,6 +125,7 @@ function CommitteeSwitch({ initial }: { initial: boolean }) {
           action={
             <Button
               variant="white"
+              tone="onLilac"
               size="sm"
               loading={asking}
               onClick={() =>

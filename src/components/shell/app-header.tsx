@@ -155,8 +155,8 @@ export function AppHeader({
         )}
       </header>
       {variant !== 'focused' && !hideTitle && (
-        <div className="flex items-end justify-between gap-4 px-page pb-2 pt-2 md:pt-8 lg:px-page-lg lg:pt-10">
-          <h1 ref={titleRef} className="min-w-0 text-title lg:text-title-xl">
+        <div className="@container flex items-end justify-between gap-4 px-page pb-2 pt-2 md:pt-8 lg:px-page-lg lg:pt-10">
+          <h1 ref={titleRef} className="min-w-0 text-title @max-[16rem]:hyphens-auto lg:text-title-xl">
             {title}
           </h1>
           {variant === 'root' && desktopActions && (

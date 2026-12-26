@@ -15,5 +15,12 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/unit/setup.ts'],
+    // The same placeholders as in .github/workflows/ci.yml: without them the browser client of a test throws here and
+    // answers «signed out» there. A test that needs a person or the database says so with a mock.
+    env: {
+      NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_ci_placeholder',
+      NEXT_PUBLIC_SITE_URL: 'http://localhost:3000',
+    },
   },
 })

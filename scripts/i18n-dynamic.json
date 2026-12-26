@@ -10,7 +10,7 @@
     "privacy.",
     "common.subjects.",
     "categories.",
-    "explore.",
+    "explore.chip.",
     "profile.presets.",
     "teacher.status.",
     "teacher.school.verifiedVia.",
@@ -25,6 +25,11 @@
     "volunteer.initiativeStatus.",
     "certificates.kind.",
     "certificates.status.",
-    "teacher.initiatives.reasons."
+    "teacher.initiatives.reasons.",
+    "projects.status.",
+    "projects.timeline.",
+    "hackathons.status.",
+    "teams.role.",
+    "common.report.reason."
   ]
 }

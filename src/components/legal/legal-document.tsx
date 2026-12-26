@@ -59,8 +59,9 @@ export async function LegalDocument({ doc }: { doc: 'policy' | 'terms' }) {
 
   return (
     <article className="mx-auto flex w-full max-w-reading flex-col gap-8 px-page py-10 text-body md:px-0 lg:py-16">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-title lg:text-title-xl">{tx('title', values)}</h1>
+      <header className="@container flex flex-col gap-3">
+        {/* 22rem: «конфиденциальности» fits no line that is shorter */}
+        <h1 className="text-title @max-[22rem]:hyphens-auto lg:text-title-xl">{tx('title', values)}</h1>
         <p className="text-lead text-muted">{tx('lead', values)}</p>
         <p className="text-small text-muted" data-testid="legal-version">
           {tx('version', values)}

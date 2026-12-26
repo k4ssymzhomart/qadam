@@ -86,6 +86,7 @@ export const DB_ERROR_KEYS = new Set<string>([
   'target_must_be_verified_student',
   'target_other_school',
   'team_already_registered',
+  'team_frozen',
   'team_full',
   'team_not_recruiting',
   'team_not_registered',

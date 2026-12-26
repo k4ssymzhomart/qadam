@@ -1,6 +1,7 @@
 import { createTranslator } from 'next-intl'
 import { describe, expect, it, vi } from 'vitest'
 import { KNOWN_KINDS, renderNotification, type NotificationFormat } from '@/features/notifications/kinds'
+import { roleLabel } from '@/features/teams/roles'
 import type { Locale } from '@/i18n/locales'
 import { formatCardDateTime, formatDate, formatNumber, formatTime } from '@/lib/dates'
 import en from '../../../messages/en.json'
@@ -15,6 +16,7 @@ const format = (locale: Locale): NotificationFormat => ({
   date: (v) => formatDate(v, locale),
   time: (v) => formatTime(v, locale),
   hours: (v) => formatNumber(v, locale),
+  role: (v) => roleLabel(v, createTranslator({ locale, messages: messages[locale], namespace: 'teams' })),
 })
 const render = (kind: string, payload: unknown = {}, locale: Locale = 'ru') =>
   renderNotification(kind, payload, translator(locale), format(locale))
@@ -48,6 +50,11 @@ const complete: Record<string, Record<string, unknown>> = {
   'teacher.verified': { status: 'verified', reason: null },
   'teacher.status_changed': { status: 'rejected', reason: 'Нет в списке школы' },
   'role.changed': { role: 'school_admin' },
+  'work.submitted': { work_id: 'w1', title: 'Качество воды', type: 'research' },
+  'team.application_new': { team_id: 't1', team: 'Eco Coders', application_id: 'p1', role: 'дизайнер' },
+  'team.application_decided': { team_id: 't1', team: 'Eco Coders', status: 'accepted' },
+  'hackathon.registered': { hackathon_id: 'h1', title: 'BINOM Hack', team: 'Eco Coders' },
+  'hackathon.registration_open': { hackathon_id: 'h1', title: 'BINOM Hack' },
 }
 
 describe('renderNotification, one line per kind', () => {
@@ -86,6 +93,11 @@ describe('renderNotification, one line per kind', () => {
     ],
     ['teacher.status_changed', 'lock', 'Статус аккаунта', 'Школа не подтвердила аккаунт: Нет в списке школы'],
     ['role.changed', 'clipboard', 'Права изменены', 'Вам открыты права завуча.'],
+    ['work.submitted', 'document', 'Работа на проверку', 'Новая работа на проверку: «Качество воды».'],
+    ['team.application_new', 'blocks', 'Заявка в команду', 'Новая заявка в «Eco Coders»: Дизайнер.'],
+    ['team.application_decided', 'blocks', 'Ответ по заявке', 'Тебя приняли в команду «Eco Coders».'],
+    ['hackathon.registered', 'trophy', 'Хакатон', 'Команда «Eco Coders» зарегистрирована на «BINOM Hack».'],
+    ['hackathon.registration_open', 'trophy', 'Хакатон', 'Открыта регистрация на хакатон «BINOM Hack».'],
   ])('%s', (kind, art, title, body) => {
     expect(render(kind, complete[kind])).toEqual({ art, title, body })
   })
@@ -140,6 +152,27 @@ describe('variants', () => {
   it('membership.verified: the title alone until the page adds the school', () => {
     expect(render('membership.verified', {})).toEqual({ art: 'gradcap', title: 'Школа подтверждена', body: null })
   })
+  it('team.application_new: any role, a role of their own and the language of the reader', () => {
+    const body = (role: unknown, locale?: Locale) =>
+      render('team.application_new', { ...complete['team.application_new'], role }, locale).body
+    for (const role of [null, undefined, '', ' . ', 7])
+      expect(body(role)).toBe('Новая заявка в «Eco Coders»: любая роль.')
+    expect(body('Инженер 3D.')).toBe('Новая заявка в «Eco Coders»: Инженер 3D.')
+    expect(body('designer', 'en')).toBe('New application to “Eco Coders”: Designer.')
+  })
+  it('team.application_decided: declined in neutral words, and nothing claimed about an unknown answer', () => {
+    const body = (status: unknown) => render('team.application_decided', { team: 'Eco Coders', status }).body
+    expect(body('declined')).toBe('Команда выбрала другого участника. Посмотри другие команды.')
+    for (const status of [null, 'pending', 'withdrawn', 1]) expect(body(status)).toBeNull()
+  })
+  it('hackathon.registered: the title alone without the team or the hackathon', () => {
+    expect(render('hackathon.registered', { title: 'BINOM Hack' })).toEqual({
+      art: 'trophy',
+      title: 'Хакатон',
+      body: null,
+    })
+    expect(render('hackathon.registered', { team: 'Eco Coders' }).body).toBeNull()
+  })
   it('a reason that ends with a full stop does not get a second one', () => {
     expect(render('initiative.cancelled', { ...action, reason: 'Сильный мороз. ' }).body).toBe(
       '«Субботник» отменили: Сильный мороз.',
@@ -150,7 +183,7 @@ describe('variants', () => {
 describe('payloads nobody can trust', () => {
   it('an unknown kind gets the general title', () => {
     const fallback = { art: 'envelope', title: 'Новое уведомление', body: null }
-    for (const kind of ['work.reviewed', 'hackathon.registered', '', 'constructor', '__proto__', 'toString'])
+    for (const kind of ['work.reviewed', 'team.recruiting', '', 'constructor', '__proto__', 'toString'])
       expect(render(kind, { title: 'x' })).toEqual(fallback)
   })
   it('never throws, never shows a hole, a key or a wrong type', () => {

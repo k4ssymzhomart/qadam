@@ -137,6 +137,15 @@ it('takes my booked hours from the function that may give them out', async () =>
   expect(asked.find((a) => a.table === 'initiative_signups')!.columns).toBe('id, status, confirmed_at')
 })
 
+it('knows whose action it is: nobody reports their own (P4-S20)', async () => {
+  const mine = async (created_by: string) => {
+    answer = ({ table }) => (table === 'initiatives' ? [{ ...action, created_by }] : [])
+    return (await q.getInitiativeDetail(id, student, 'ru', now))!.mine
+  }
+  expect(await mine(me)).toBe(true)
+  expect(await mine('somebody')).toBe(false)
+})
+
 describe('getProposal', () => {
   const proposal = (over: Row = {}) => {
     answer = ({ table }) => (table === 'initiatives' ? [{ ...action, status: 'pending_approval', ...over }] : [])

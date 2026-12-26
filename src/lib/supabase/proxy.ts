@@ -7,7 +7,7 @@ import { PAGE_HEADER } from '@/lib/auth/routes'
 const PUBLIC = ['/', '/explore', '/verify', '/go', '/coupon', '/login', '/signup', '/auth', '/privacy', '/terms', '/offline', '/dev', '/api']
 const isPublic = (p: string) => PUBLIC.some((x) => p === x || (x !== '/' && p.startsWith(x + '/')))
 
-// docs/03 §18.9: /me and /coupon responses never leak a referrer or land in a shared cache, redirects included.
+// docs/03 §18.9: /me and /coupon responses never leak a referrer, redirects included.
 const isPrivatePath = (p: string) => p === '/me' || p.startsWith('/me/') || p.startsWith('/coupon/')
 
 /**
@@ -45,10 +45,9 @@ export async function updateSession(request: NextRequest) {
     url.searchParams.set('next', request.nextUrl.pathname + request.nextUrl.search)
     const redirect = NextResponse.redirect(url)
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c)) // keep refreshed cookies
-    if (isPrivatePath(request.nextUrl.pathname)) {
-      redirect.headers.set('Referrer-Policy', 'no-referrer')
-      redirect.headers.set('Cache-Control', 'private, no-store')
-    }
+    // A browser that keeps it follows it again on «back» after the sign-in, and /login leads back here: in circles
+    redirect.headers.set('Cache-Control', 'private, no-store')
+    if (isPrivatePath(request.nextUrl.pathname)) redirect.headers.set('Referrer-Policy', 'no-referrer')
     return redirect
   }
   return response // unchanged (official guidance)

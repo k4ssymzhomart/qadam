@@ -26,6 +26,12 @@ describe('signed out', () => {
     const response = await visit('/me/settings?section=privacy')
     expect(response.headers.get('location')).toBe('https://qadam.test/login?next=%2Fme%2Fsettings%3Fsection%3Dprivacy')
   })
+  it('no browser keeps the redirect: «back» after the sign-in would run in circles', async () => {
+    for (const path of ['/home', '/me/settings', '/admin'])
+      expect((await visit(path)).headers.get('cache-control'), path).toBe('private, no-store')
+    expect((await visit('/home')).headers.get('referrer-policy')).toBeNull()
+    expect((await visit('/me/settings')).headers.get('referrer-policy')).toBe('no-referrer')
+  })
   it('a Server Action reaches its own check instead of a redirect the page cannot read', async () => {
     const response = await visit('/me/settings', { method: 'POST', headers: ACTION })
     expect(passed(response)).toBe(true)
@@ -53,6 +59,8 @@ describe('the way back after a session that ended', () => {
     ['/', '/login'],
     [null, '/login'],
     ['//evil.test', '/login'],
+    // What the header holds when Next hands an action on to another of its routes: no address
+    ['/projects/[id]/edit', '/login'],
   ])('%j → %s', async (path, href) => {
     page = path
     expect(await loginHref()).toBe(href)

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { OfflineBanner } from '@/components/pwa/offline-banner'
 import { SkipLink } from '@/components/ui/skip-link'
 import { Toaster, ToastProvider } from '@/components/ui/toast'
+import { DeviceOwner } from '@/features/auth/components/device-owner'
 import { roleHome } from '@/lib/auth/routes'
 import { getViewer } from '@/lib/auth/viewer'
 import { cn } from '@/lib/cn'
@@ -33,9 +34,10 @@ async function publicViewer() {
 export async function PublicShell({ topBar = 'always', cta = 'auto', children }: PublicShellProps) {
   const [tPortal, tCommon] = await Promise.all([getTranslations('portal'), getTranslations('common')])
   const viewer = cta === 'none' ? null : await publicViewer()
-  const footerLink = 'inline-flex min-h-11 items-center hover:text-ink hover:underline'
+  const footerLink = 'inline-flex min-h-11 min-w-11 items-center hover:text-ink hover:underline'
   return (
     <ToastProvider>
+      {viewer && <DeviceOwner viewerId={viewer.id} />}
       <SkipLink />
       <OfflineBanner />
       <PublicTopBar

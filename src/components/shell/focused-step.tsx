@@ -14,6 +14,8 @@ type FocusedStepProps = {
   /** Names the header of the flow for assistive technology. */
   flow: string
   back?: string | boolean | (() => void)
+  /** The ✕ in place of the back button, for a flow that keeps what was answered (docs/02 §7.10) */
+  close?: string | (() => void)
   progress?: { total: number; current: number }
   title: ReactNode
   body?: ReactNode
@@ -24,6 +26,10 @@ type FocusedStepProps = {
   method?: 'post' | 'get'
   primary?: ReactNode
   secondary?: ReactNode
+  /** A small line above the buttons */
+  note?: ReactNode
+  /** More room for the words on a desktop */
+  wide?: boolean
   'data-testid'?: string
 }
 
@@ -33,6 +39,7 @@ export function FocusedStep({
   art,
   flow,
   back,
+  close,
   progress,
   title,
   body,
@@ -41,6 +48,8 @@ export function FocusedStep({
   method = 'post',
   primary,
   secondary,
+  note,
+  wide,
   ...rest
 }: FocusedStepProps) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -55,12 +64,13 @@ export function FocusedStep({
     heading.current?.focus({ preventScroll: true })
   }, [step, disarm])
 
-  const header = { variant: 'focused', title: flow, back, progress } as const
+  const header = { variant: 'focused', title: flow, back, close, progress } as const
   const Body = onSubmit ? 'form' : 'div'
   return (
     <SplitLayout
       art={art}
       panel="fixed"
+      wide={wide}
       hero={
         <div className="md:px-page md:pt-6">
           <HeroBlock
@@ -90,8 +100,13 @@ export function FocusedStep({
         className="flex flex-col gap-6 max-md:min-h-[calc(100dvh-var(--spacing-hero-compact)-var(--safe-top)-4rem)]"
         {...rest}
       >
-        <div className="flex flex-col gap-3">
-          <h1 ref={heading} tabIndex={-1} className="text-title wrap-break-word focus:outline-hidden">
+        <div className="@container flex flex-col gap-3">
+          {/* 16rem: text at 200 %. Where there is room, hyphens would break words that need none. */}
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="text-title wrap-break-word focus:outline-hidden @max-[16rem]:hyphens-auto"
+          >
             {title}
           </h1>
           {body && <div className="text-body text-muted">{body}</div>}
@@ -101,6 +116,7 @@ export function FocusedStep({
           <ActionBar
             primary={primary}
             secondary={secondary}
+            note={note}
             className="-mx-page mt-auto -mb-[calc(3.5rem+1px)] md:mx-0 md:mb-0"
           />
         )}

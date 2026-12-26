@@ -1,7 +1,7 @@
 'use client'
 import { useTranslations } from 'next-intl'
 import { useOptimistic, useState } from 'react'
-import { Avatar } from '@/components/ui/avatar'
+import { Avatar, initials } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Glyph } from '@/components/ui/glyph'
 import { Sheet } from '@/components/ui/sheet'
@@ -27,12 +27,14 @@ export function AvatarPicker({ name, preset }: { name: string; preset: string | 
       },
       { done: tUi('saved'), onOk: () => setOpen(false) },
     )
+  // Letters that stand on a button are part of its name, for people who control the page by voice (WCAG 2.5.3)
+  const withLetters = (label: string) => [initials(name), label].filter(Boolean).join(', ')
   // Buttons, not radios: an arrow key on a radio would already save the neighbour and close the sheet
   const option = (value: AvatarPreset | null) => (
     <button
       type="button"
       key={value ?? 'initials'}
-      aria-label={value ? t(`presets.${value}`) : t('initials')}
+      aria-label={value ? t(`presets.${value}`) : withLetters(t('initials'))}
       aria-pressed={shown === value}
       onClick={() => !pending && void choose(value)}
       className="flex items-center justify-center rounded-card p-2 aria-pressed:bg-lilac aria-pressed:inset-ring-2 aria-pressed:inset-ring-violet"
@@ -46,7 +48,7 @@ export function AvatarPicker({ name, preset }: { name: string; preset: string | 
     <>
       <button
         type="button"
-        aria-label={t('changeAvatar')}
+        aria-label={current ? t('changeAvatar') : withLetters(t('changeAvatar'))}
         onClick={() => setOpen(true)}
         className="relative shrink-0 rounded-full"
         data-testid="me-avatar"

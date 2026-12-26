@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { hydrated } from './helpers'
 
+/** What the seed has put on the showcase; other specs publish there at the same time */
+const SEEDED = ['50000000-0000-4000-a000-000000000001', '50000000-0000-4000-a000-000000000006']
+
 // P2-S1, P2-S11 · FLOW1, ROLE1: a guest sees the showcase and nothing else.
 test('the guest link opens the showcase with masked authors', async ({ page }) => {
   await page.goto('/')
@@ -8,7 +11,8 @@ test('the guest link opens the showcase with masked authors', async ({ page }) =
   await page.getByTestId('portal-guest').click()
   await expect(page).toHaveURL(/\/explore$/)
   const showcase = page.getByTestId('explore')
-  await expect(page.getByTestId('explore-works').getByRole('listitem')).toHaveCount(2)
+  for (const id of SEEDED)
+    await expect(page.getByTestId('explore-works').locator(`[data-testid="work-card"][data-id="${id}"]`)).toBeVisible()
   await expect(showcase).not.toContainText('@')
   await expect(showcase).not.toContainText('Сейткали')
   const html = await (await page.request.get('/explore')).text() // what a crawler receives

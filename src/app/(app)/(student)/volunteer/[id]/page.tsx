@@ -46,6 +46,7 @@ export default async function InitiativePage({ params }: PageProps<'/volunteer/[
       <DetailMenu
         event={{ id: detail.id, title, startsAt, endsAt, location }}
         calendar={!over}
+        reportable={!detail.mine}
         onViolet
         align={align}
       />

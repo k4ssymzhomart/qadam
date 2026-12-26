@@ -236,6 +236,7 @@ export function Menu({ label, items, trigger, side = 'bottom', align = 'end', cl
           onKeyDown={onMenuKeyDown}
           className={cn(
             'absolute z-(--z-popover) flex w-max max-w-80 min-w-56 flex-col rounded-option bg-white p-2 shadow-popover motion-safe:animate-fade-in',
+            '[--focus:var(--color-violet)]', // white itself, also where the button stands on violet
             POSITION[side][align],
           )}
         >

@@ -1,8 +1,9 @@
 // public/sw.js — served at /sw.js, scope '/'. Bump VERSION whenever precached files change.
-const VERSION = 'qdm-v2', SHELL = `${VERSION}-shell`, STATIC = `${VERSION}-static`
+const VERSION = 'qdm-v3', SHELL = `${VERSION}-shell`, STATIC = `${VERSION}-static`
 const OFFLINE = '/offline.html'
 const PRECACHE = [OFFLINE, '/icons/icon-192.png', '/icons/icon-512.png', '/brand/qadam-mark.svg',
-  '/brand/qadam-reps-tile.svg', '/art/cloud.webp']   // + docs/02 §3.1: the offline page's tile and art
+  '/brand/qadam-reps-tile.svg', '/art/cloud.webp',   // + docs/02 §3.1: the offline page's tile and art
+  '/art/document.webp', '/art/envelope.webp', '/art/hourglass.webp', '/art/trash.webp']   // + of the questions (P4-S5)
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()))

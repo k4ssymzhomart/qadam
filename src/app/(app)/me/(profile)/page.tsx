@@ -10,6 +10,7 @@ import { SettingsSection } from '@/components/ui/settings-section'
 import { StatTile } from '@/components/ui/stat-tile'
 import { StatusPill } from '@/components/ui/status-pill'
 import { Tag } from '@/components/ui/tag'
+import { WorkCard } from '@/components/works/work-card'
 import type { ArtName } from '@/config/art'
 import { brand } from '@/config/brand'
 import type { Subject } from '@/config/subjects'
@@ -21,6 +22,7 @@ import { SheetRow } from '@/features/profile/components/sheet-row'
 import { SkillsEditor } from '@/features/profile/components/skills-editor'
 import { getHoursHistory, getHoursSummary } from '@/features/profile/hours-queries'
 import { getMyProfile } from '@/features/profile/queries'
+import { getMyWorks, getWorkSteps } from '@/features/works/queries'
 import type { Locale } from '@/i18n/locales'
 import { requireOnboarded } from '@/lib/auth/viewer'
 import { formatNumber } from '@/lib/dates'
@@ -30,19 +32,22 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${(await getTranslations('nav'))('profile')} · ${brand.name}` }
 }
 
-/** The last actions on the page; «Все ›» shows the rest */
+/** The last actions and works on the page; «Все ›» shows the rest */
 const LAST = 5
+const WORKS = 3
 
 /** /me (docs/02 §7.14): the violet hero, then sections in one column, or in cards from 1200 px (§6.6). */
 export default async function MePage({ searchParams }: PageProps<'/me'>) {
   const viewer = await requireOnboarded()
   const locale = (await getLocale()) as Locale
   const student = viewer.role === 'student'
-  const [{ hours: view }, me, hours, history, t, tHome, tSettings, tCommon, tNav] = await Promise.all([
+  const [{ hours: view }, me, hours, history, reviewed, works, t, tHome, tSettings, tCommon, tNav] = await Promise.all([
     searchParams,
     getMyProfile(viewer, locale),
     student ? getHoursSummary(viewer) : null,
     student ? getHoursHistory(viewer, locale) : [],
+    student ? getWorkSteps(viewer).then((steps) => steps.reviewed) : 0,
+    student ? getMyWorks(viewer, locale, WORKS) : [],
     getTranslations('profile'),
     getTranslations('home'),
     getTranslations('settings'),
@@ -114,7 +119,7 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
                 label={`${tHome('hours.unit')} ${tHome('hours.label')}`}
               />
               <StatTile onViolet value={hours.actions} label={t('actions')} />
-              <StatTile onViolet value={0} label={t('works')} />
+              <StatTile onViolet value={reviewed} label={t('works')} />
               <StatTile onViolet value={hours.certificates} label={tHome('certificates')} />
             </div>
           )}
@@ -123,7 +128,7 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
         <div className="px-page pb-10 max-lg:mx-auto max-lg:max-w-column lg:contents">
           {hours && (
             <>
-              <HoursCard hours={hours} className="mt-6 lg:hidden" />
+              <HoursCard hours={hours} works={reviewed} className="mt-6 lg:hidden" />
               <SettingsSection
                 card
                 title={tHome('hours.title')}
@@ -150,8 +155,21 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
                   </>
                 )}
               </SettingsSection>
-              <SettingsSection card title={tHome('myWorks')}>
-                {empty('lightbulb', tHome('worksEmpty'))}
+              <SettingsSection
+                card
+                title={tHome('myWorks')}
+                action={works.length > 0 ? { href: '/projects?seg=works&chip=mine' } : undefined}
+                data-testid="me-works"
+              >
+                {works.length === 0 ? (
+                  empty('lightbulb', tHome('worksEmpty'))
+                ) : (
+                  <ul className="flex flex-col gap-3" data-surface="white">
+                    {works.map((work) => (
+                      <WorkCard key={work.id} work={work} context="mine" as="li" />
+                    ))}
+                  </ul>
+                )}
               </SettingsSection>
               <SettingsSection card title={t('skills')} data-testid="me-skills">
                 <SkillsEditor skills={me.skills} />

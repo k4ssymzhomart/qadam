@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { clearOfflineCaches } from '@/components/pwa/offline-storage'
 import {
+  claimDevice,
   readInvite,
   readSegment,
   readSignupHint,
@@ -66,4 +67,36 @@ it('signup hint: method and source, undefined when unknown', () => {
   rememberMethod('password')
   rememberSource('showcase')
   expect(readSignupHint()).toEqual({ method: 'password', source: 'showcase' })
+})
+
+// US-PRIV-07: a link from a letter signs in without one of the screens that clear the device
+describe('whose copies the device keeps', () => {
+  const QR = 'qadam:qr:v1'
+  const next = () => sessionStorage.getItem('qadam:next')
+  beforeEach(() => {
+    claimDevice('aru')
+    localStorage.setItem(QR, 'x')
+    localStorage.setItem('qadam-pref:segment', 'teacher')
+    rememberNext('/volunteer/1')
+  })
+
+  it('stay on every page of the same person', () => {
+    claimDevice('aru')
+    expect(localStorage.getItem(QR)).toBe('x')
+  })
+  it('go when somebody else is signed in; what belongs to this visit stays', () => {
+    claimDevice('dana')
+    expect([localStorage.getItem(QR), localStorage.getItem('qadam-pref:segment'), next()]).toEqual([
+      null,
+      'teacher',
+      '/volunteer/1',
+    ])
+    localStorage.setItem(QR, 'y')
+    claimDevice('dana')
+    expect(localStorage.getItem(QR)).toBe('y')
+  })
+  it('sign-out leaves no trace of the person either', () => {
+    clearOfflineCaches()
+    expect(Object.keys(localStorage)).toEqual(['qadam-pref:segment'])
+  })
 })

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { OfflineBanner } from '@/components/pwa/offline-banner'
 import { SkipLink } from '@/components/ui/skip-link'
-import { Toaster, ToastProvider } from '@/components/ui/toast'
+import { Toaster } from '@/components/ui/toast'
 import type { ArtName } from '@/config/art'
 import type { NavRole } from '@/config/nav'
 import { UnreadWatch } from './notification-bell'
@@ -21,11 +21,11 @@ type AppShellProps = {
 
 /**
  * Signed-in shell (docs/02 §6.1–§6.4, P1 §6.3): TabBar below 768 px, Rail from 768 px. Pages render their AppHeader.
- * A `FocusedPage` inside hides both bars.
+ * A `FocusedPage` inside hides both bars. The toasts come from the provider in `(app)/layout.tsx`, which outlives the shell.
  */
 export function AppShell({ role, profile, pathname, badges, children }: AppShellProps) {
   return (
-    <ToastProvider>
+    <>
       <SkipLink />
       <OfflineBanner />
       <UnreadWatch />
@@ -40,6 +40,6 @@ export function AppShell({ role, profile, pathname, badges, children }: AppShell
         <Rail role={role} profile={profile} pathname={pathname} badges={badges} />
       </div>
       <Toaster placement="tabbar" />
-    </ToastProvider>
+    </>
   )
 }

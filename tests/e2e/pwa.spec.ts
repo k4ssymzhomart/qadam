@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { hydrated } from './helpers'
 
 // P1-S7 · U1. Chromium only: service workers and context.setOffline behave as in Chrome.
 test.skip(({ browserName }) => browserName !== 'chromium', 'Chromium only')
@@ -28,6 +29,7 @@ test('offline: the static page answers from the service worker and shows the sav
   })
   await page.reload()
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+  await hydrated(page) // `/` forgets the last person first (US-PRIV-07)
   expect(await page.evaluate(async () => Boolean(await caches.match('/offline.html')))).toBe(true)
 
   await page.evaluate(() =>
@@ -51,7 +53,8 @@ test('offline: the static page answers from the service worker and shows the sav
     .toBe(true)
   expect(
     await page.evaluate(async () => {
-      const urls = ['/art/cloud.webp', '/brand/qadam-reps-tile.svg', '/brand/qadam-mark.svg']
+      const questions = ['document', 'envelope', 'hourglass', 'trash'].map((name) => `/art/${name}.webp`)
+      const urls = ['/art/cloud.webp', '/brand/qadam-reps-tile.svg', '/brand/qadam-mark.svg', ...questions]
       return Promise.all(
         urls.map((u) =>
           fetch(u).then(
@@ -61,7 +64,7 @@ test('offline: the static page answers from the service worker and shows the sav
         ),
       )
     }),
-  ).toEqual([true, true, true])
+  ).toEqual(Array(7).fill(true))
   await page.getByTestId('offline-show-qr').click()
   const qr = page.getByTestId('offline-card').locator('img')
   await expect(qr).toBeVisible()
@@ -87,6 +90,7 @@ test('offline: a stored QR that carries markup never runs it', async ({ page, co
   })
   await page.reload()
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+  await hydrated(page) // `/` forgets the last person first (US-PRIV-07)
   await page.evaluate(() =>
     localStorage.setItem(
       'qadam:qr:v1',

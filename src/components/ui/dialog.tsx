@@ -13,6 +13,7 @@ import {
 } from 'react'
 import type { ArtName } from '@/config/art'
 import { cn } from '@/lib/cn'
+import { focusPressed } from '@/lib/restore-focus'
 import { Art } from './art'
 import { IconButton } from './icon-button'
 import { SheetMessages } from './toast'
@@ -79,6 +80,11 @@ const WIDTH = {
   dialog: { 480: 'max-w-column', 640: 'max-w-reading' },
   sheet: { 480: 'md:max-w-column', 640: 'md:max-w-reading' },
 } as const
+/**
+ * 18rem: on a phone of 320 px, and with text at 200 %, one long word can be wider than the sheet. Elsewhere hyphens would
+ * only break words that need none.
+ */
+const TITLE = 'wrap-break-word @max-[18rem]:hyphens-auto'
 /** Bottom padding of the last block: the sheet clears the home indicator. */
 const END = {
   dialog: 'pb-6 md:pb-8',
@@ -141,6 +147,7 @@ export function Dialog({
     if (open) {
       delete dialog.dataset.closing
       if (!dialog.open) {
+        focusPressed()
         dialog.showModal()
         if (text.current) text.current.scrollTop = 0 // another text may have been read here
         focusInitial(dialog)
@@ -167,7 +174,8 @@ export function Dialog({
     if (dismissible) onClose()
   }
 
-  function handleNativeClose() {
+  function handleNativeClose(event: SyntheticEvent<HTMLDialogElement>) {
+    if (event.target !== event.currentTarget) return // nor is this the `close` of that one: both may close together
     const dialog = ref.current
     if (dialog?.open) return // reopened before this queued event arrived
     if (open) {
@@ -212,9 +220,17 @@ export function Dialog({
       )}
     >
       {size === 'tall' ? (
-        <div className={cn('flex max-h-[90dvh] flex-col', presentation === 'sheet' && 'h-full md:h-auto')}>
-          <div className="flex min-h-18 shrink-0 items-center gap-2 pt-5 pr-3 pb-2 pl-6 md:min-h-19 md:pt-6 md:pr-5 md:pl-8">
-            <h2 id={titleId} className="min-w-0 flex-1 text-heading wrap-break-word">
+        // Large text on a small phone: when the header, the footer and a readable body do not fit, all of it scrolls.
+        // `relative`, on every part that scrolls: a visually hidden text in it would otherwise make the dialog itself
+        // taller than the screen, and the focus could then scroll the header and the footer away.
+        <div
+          className={cn(
+            'relative flex max-h-[90dvh] flex-col overflow-y-auto overscroll-contain',
+            presentation === 'sheet' && 'h-full md:h-auto',
+          )}
+        >
+          <div className="@container flex min-h-18 shrink-0 items-center gap-2 pt-5 pr-3 pb-2 pl-6 md:min-h-19 md:pt-6 md:pr-5 md:pl-8">
+            <h2 id={titleId} className={cn('min-w-0 flex-1 text-heading', TITLE)}>
               {title}
             </h2>
             {dismissible && <IconButton glyph="close" label={t('close')} onClick={onClose} />}
@@ -223,7 +239,8 @@ export function Dialog({
             ref={reading ? text : undefined}
             {...(reading && { tabIndex: 0, role: 'region', 'aria-labelledby': titleId, 'data-autofocus': true })}
             className={cn(
-              'min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 md:px-8',
+              'relative min-h-0 flex-1 overflow-y-auto px-6 md:px-8',
+              presentation === 'sheet' && 'max-md:min-h-40',
               reading && 'focus-visible:-outline-offset-2',
               footer ? 'pb-4' : END[presentation],
             )}
@@ -248,14 +265,16 @@ export function Dialog({
       ) : (
         <div
           className={cn(
-            'flex max-h-[90dvh] flex-col gap-3.5 overflow-y-auto overscroll-contain px-6 pt-7 md:px-8 md:pt-8',
+            'relative flex max-h-[90dvh] flex-col gap-3.5 overflow-y-auto overscroll-contain px-6 pt-7 md:px-8 md:pt-8',
             END[presentation],
           )}
         >
           {art && <Art name={art} size={64} className="self-start" />}
-          <h2 id={titleId} className="text-title wrap-break-word">
-            {title}
-          </h2>
+          <div className="@container">
+            <h2 id={titleId} className={cn('text-title', TITLE)}>
+              {title}
+            </h2>
+          </div>
           {description && (
             <p id={describedBy} className="text-body wrap-break-word text-muted">
               {description}

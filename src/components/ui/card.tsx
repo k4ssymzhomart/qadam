@@ -14,6 +14,16 @@ type QuietZone = 'bottom' | 'start' | 'end' | 'center'
 export const CARD_LINK =
   "after:absolute after:inset-0 after:rounded-(--card-radius) after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-4 focus-visible:after:outline-(--focus)"
 
+/**
+ * A title that is cut after two lines: after three on a phone of 320 px (17rem), nowhere with text at 200 % (14rem).
+ * `text-wrap`: headings are balanced (globals.css), and Safari would then end the last line after its first letter.
+ */
+export const CARD_TITLE = 'line-clamp-2 text-wrap @max-[17rem]:line-clamp-3 @max-[14rem]:line-clamp-none'
+
+/** For a mist card: from 1200 px, where pages are mist, it turns white, unless `data-surface="white"` is around it. */
+export const CARD_ON_MIST =
+  'lg:not-in-data-[surface=white]:bg-white lg:not-in-data-[surface=white]:hover:bg-white lg:not-in-data-[surface=white]:hover:ring-1 lg:not-in-data-[surface=white]:hover:ring-line lg:not-in-data-[surface=white]:hover:ring-inset'
+
 const TONE: Record<CardTone, string> = {
   mist: 'bg-mist',
   white: 'bg-white',

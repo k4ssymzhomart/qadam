@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent, type SyntheticEvent } fro
 import { MomentLayout } from '@/components/shell/moment-layout'
 import { assertArtOnViolet, type ArtName } from '@/config/art'
 import { cn } from '@/lib/cn'
+import { focusPressed } from '@/lib/restore-focus'
 import { Art } from './art'
 import { Button, type ButtonProps } from './button'
 
@@ -73,6 +74,7 @@ export function CelebrationScreen({
   useEffect(() => {
     const dialog = ref.current
     if (!open || !dialog || dialog.open) return
+    focusPressed()
     dialog.showModal()
     if (storageKey) markCelebrated(storageKey)
     const heading = dialog.querySelector<HTMLElement>('h1')

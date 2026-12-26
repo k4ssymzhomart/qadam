@@ -1,8 +1,31 @@
 export type Pressed = { control: Element; section: Element | null; main: Element | null; path: string }
 
-/** What has the focus now, and where the keyboard goes on once that has left the page */
+/** What was clicked last: Safari gives no focus to a button that is clicked, so the focus alone does not tell. */
+let clicked: HTMLElement | null = null
+if (typeof document !== 'undefined')
+  document.addEventListener(
+    'click',
+    ({ target }) => {
+      clicked = target instanceof Element ? target.closest<HTMLElement>('button, a[href], [tabindex="0"]') : null
+    },
+    true,
+  )
+
+function pressedControl(): Element | null {
+  const focused = document.activeElement
+  // Safari leaves the focus on the page, or on the part of it around the button that can hold it
+  return clicked?.isConnected && focused?.contains(clicked) ? clicked : focused
+}
+
+/** Before a dialog opens: what was pressed takes the focus, so that the browser can hand it back when the dialog closes. */
+export function focusPressed() {
+  const control = pressedControl()
+  if (control instanceof HTMLElement && control !== document.activeElement) control.focus({ preventScroll: true })
+}
+
+/** What was pressed, and where the keyboard goes on once that has left the page */
 export function whatWasPressed(): Pressed | null {
-  const control = document.activeElement
+  const control = pressedControl()
   if (!control || control === document.body) return null
   return {
     control,
