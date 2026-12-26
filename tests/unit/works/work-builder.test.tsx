@@ -18,6 +18,7 @@ import {
   ME,
   newWork,
   rowOf,
+  signedInClient,
   TEACHER,
   VERSION,
   WORK,
@@ -33,6 +34,7 @@ const createTeamCall = vi.fn<typeof CreateTeam>()
 vi.mock('@/features/works/actions', () => ({ saveWorkDraft, submitWork }))
 vi.mock('@/features/teams/actions', () => ({ createTeamCall }))
 vi.mock('@/features/works/components/file-manager', () => ({ FileManager }))
+vi.mock('@/lib/supabase/client', () => signedInClient())
 const { WorkBuilder } = await import('@/features/works/components/work-builder')
 
 const t = ru.projects

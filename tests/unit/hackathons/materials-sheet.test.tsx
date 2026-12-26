@@ -65,6 +65,12 @@ function FileManager({ links, onLinksChange, onChange, readOnly, error, ref }: M
   )
 }
 vi.mock('@/features/works/components/file-manager', () => ({ FileManager }))
+/** Whoever has the sheet open is still signed in */
+vi.mock('@/lib/supabase/client', () => ({
+  createClient: () => ({
+    auth: { getSession: async () => ({ data: { session: { user: { id: 'me' } } }, error: null }) },
+  }),
+}))
 const { MaterialsSheet } = await import('@/features/hackathons/components/materials-sheet')
 
 const t = ru.hackathons

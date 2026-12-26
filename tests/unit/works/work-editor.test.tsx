@@ -10,7 +10,7 @@ import type { WorkFeedback, WorkForm } from '@/features/works/types'
 import ru from '../../../messages/ru.json'
 import { textOf } from '../p3/text-of'
 import { inIntl, renderWithIntl } from '../render'
-import { draftWork, file, FileManager, files, hear, rowOf, TEACHER, WORK } from './work-form'
+import { draftWork, file, FileManager, files, hear, rowOf, signedInClient, TEACHER, WORK } from './work-form'
 
 // /projects/[id]/edit in every status of a work, for the author and for the team (P4-S1, P4-S4 to P4-S6).
 const router = { replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn() }
@@ -23,6 +23,7 @@ const actions = {
 vi.mock('@/features/works/actions', () => ({ ...actions, setWorkPrivacy: vi.fn(), getWorkFileUrl: vi.fn() }))
 vi.mock('@/features/teams/actions', () => ({ createTeamCall: vi.fn() }))
 vi.mock('@/features/works/components/file-manager', () => ({ FileManager }))
+vi.mock('@/lib/supabase/client', () => signedInClient())
 const { WorkEditor } = await import('@/features/works/components/work-editor')
 
 const t = ru.projects
