@@ -716,7 +716,8 @@
       "takeTheirs": "Take this one",
       "chooseTitle": "Choose which title to keep.",
       "chooseDescription": "Choose which description to keep.",
-      "draftChanged": "The draft has just been changed. Check it and send it again."
+      "draftChanged": "The draft has just been changed. Check it and send it again.",
+      "noSurnameAuthorRequired": "Confirm that the author's surname isn't in the files."
     },
     "submitSheet": {
       "title": "Send it for review?",
@@ -771,7 +772,11 @@
       "sizeMb": "{n} MB",
       "linkAdded": "Link added: {name}",
       "linkRemoved": "Link removed",
-      "changed": "The list of files has already changed. Refresh the page."
+      "changed": "The list of files has already changed. Refresh the page.",
+      "removeWithCover": "{name} will disappear from the work together with the cover. This can't be undone.",
+      "coverStays": "Unless you tick the box, the cover stays, even if it was made from this photo.",
+      "coverToo": "Remove the cover too",
+      "coverLeft": "The file is gone, but the cover is still there. Try removing it again."
     },
     "shareCopied": "Link copied",
     "verifiedOn": "Reviewed · {date}",
@@ -837,7 +842,8 @@
     "browse": "See works",
     "withdrawTitle": "Withdraw the work from review?",
     "withdrawBody": "It goes back to your drafts. You can send it again at any time.",
-    "notReadyTitle": "Finish your work first"
+    "notReadyTitle": "Finish your work first",
+    "noSurnameAuthor": "The author's surname isn't in the files"
   },
   "teams": {
     "looking": "Team is recruiting",
@@ -995,7 +1001,8 @@
       "openNowLater": "Registration starts later. Open it then on the hackathon page.",
       "deadlineHint": "Leave empty to take materials until the end.",
       "lockedRunning": "The hackathon is running: registration, the start and team sizes can't change anymore.",
-      "lockedOver": "The teams have finished working: dates and team sizes can't change anymore."
+      "lockedOver": "The teams have finished working: dates and team sizes can't change anymore.",
+      "errRegistrationPast": "The registration time has already passed. Change the dates first."
     },
     "overline": "Hackathon · {dates}",
     "teamSize": "Teams of {min}–{max}",
@@ -1040,7 +1047,8 @@
       "forwardOnly": "The status only moves forward.",
       "edit": "Edit",
       "statusChanged": "Status updated",
-      "solution": "About the solution"
+      "solution": "About the solution",
+      "workGone": "The work was deleted, so the materials are gone."
     },
     "place": "Place {n}",
     "title": "Hackathons",
