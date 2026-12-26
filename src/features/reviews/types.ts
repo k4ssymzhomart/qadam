@@ -19,7 +19,7 @@ export type InboxRow = {
 export type InboxSection = {
   key: InboxSectionKey
   count: number
-  /** «Дольше всего: 4 дня» */
+  /** «Дольше всех ждёт: 4 дня»; null for today's actions and when everything has come today */
   longest: string | null
   /** At most 3 */
   rows: InboxRow[]
@@ -51,6 +51,9 @@ export type ReviewQueueState = {
 }
 export type ReviewDecision = 'reviewed' | 'needs_revision'
 export type ReviewRow = {
+  /** Of the row: under «Готово» two decisions on one work are two rows */
+  key: string
+  /** Of the work */
   id: string
   title: string
   type: WorkType
@@ -68,9 +71,11 @@ export type ReviewRow = {
   when: string
 }
 export type ReviewQueue = {
+  /** Of the chosen segment, narrowed by the filters */
   rows: ReviewRow[]
+  /** Without the filters; under «Готово» decisions, not works */
   counts: Record<ReviewSegment, number>
-  /** What the loaded set can be narrowed to */
+  /** What the segment can be narrowed to, whatever is chosen now */
   subjects: { value: string; label: string }[]
   grades: number[]
 }
@@ -100,9 +105,9 @@ export type ReviewWork = {
   submittedOn: string | null
   /** `submitted_at` exactly as the database gave it: `reviewWork` accepts only the version that was read (G3) */
   version: string | null
-  /** Whom the student asked, when that is somebody else */
+  /** Whom the student asked, when that is somebody else and the work still waits */
   askedReviewer: string | null
-  /** Newest first */
+  /** Newest first. A defence recorded later is no round: see `defendedOn` */
   history: ReviewRound[]
   timeline: WorkTimelineItem[]
   lastMark: number | null
@@ -112,3 +117,5 @@ export type ReviewWork = {
   /** The next oldest work that waits */
   nextId: string | null
 }
+/** What `reviewWork` answers. `nextWorkId`: «Следующая работа», null when none is left */
+export type ReviewSaved = { status: ReviewDecision; certificates: number; nextWorkId: string | null }

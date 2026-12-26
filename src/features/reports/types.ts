@@ -2,13 +2,19 @@
 import type { ReportReason, ReportTarget } from './schemas'
 
 export type ReportGroup = {
-  target: ReportTarget
+  /** The app has no button to report a person; the database takes such a report all the same, and the school sees it. */
+  target: ReportTarget | { type: 'profile'; id: string }
   /** null when the item is gone */
   title: string | null
   reasons: { reason: ReportReason; count: number }[]
   /** The newest text somebody wrote */
   latest: string | null
+  /** Of the newest report */
   date: string
+  /** The same exactly as the database gave it: `keepReportedItem` closes only what was on the screen */
+  seen: string
+  /** The oldest open report: since then the item waits. An ISO string */
+  since: string
   /** A work: out of the showcase, or out of the school's feed as well */
   hold: 'public' | 'school' | null
   /** The item's own screen, when staff have one */

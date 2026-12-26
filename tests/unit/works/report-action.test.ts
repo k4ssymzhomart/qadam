@@ -8,7 +8,11 @@ const viewer = { id: me, role: 'student', schoolId: 's', grade: 10, locale: 'kk'
 
 const db = mockDb()
 const track = vi.fn<(event: string, props: unknown, who: unknown) => Promise<void>>()
+const flushTelegram = vi.fn()
+vi.mock('next/cache', () => ({ refresh: vi.fn() }))
+vi.mock('next/server', () => ({ after: (work: () => void) => work() }))
 vi.mock('@/features/analytics/track', () => ({ track }))
+vi.mock('@/features/notifications/telegram-fanout', () => ({ flushTelegram }))
 vi.mock('@/lib/auth/viewer', () => ({ requireViewer: async () => viewer }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => db.client }))
 const { createReport } = await import('@/features/reports/actions')
@@ -39,6 +43,7 @@ describe('createReport', () => {
       reason: 'plagiarism',
       details: 'Это текст из сети',
     })
+    expect(flushTelegram).toHaveBeenCalledOnce() // the trigger has written to the deputy heads
   })
 
   it('counts the reason and the role, but neither the person nor the grade', async () => {
@@ -92,13 +97,14 @@ describe('createReport', () => {
 
   it.each([
     ['rate_limited', 'P0001', 'common.report.tooMany'],
-    ['cannot_report_own', 'P0001', 'errors.forbidden'],
+    ['cannot_report_own', 'P0001', 'errors.cannot_report_own'],
     ['new row violates row-level security policy', '42501', 'errors.forbidden'],
     ['fetch failed', '', 'errors.generic'],
   ])('%s has its words, and the log only a code', async (message, code, key) => {
     database([], refused(message, code))
     expect(await createReport(report)).toEqual({ ok: false, error: { key } })
     expect(track).not.toHaveBeenCalled()
+    expect(flushTelegram).not.toHaveBeenCalled()
     expect(vi.mocked(console.error).mock.calls).toEqual([[{ scope: 'reports.create', code }]])
   })
 })
