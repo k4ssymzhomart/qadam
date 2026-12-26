@@ -30,6 +30,9 @@
     "projects.timeline.",
     "hackathons.status.",
     "teams.role.",
-    "common.report.reason."
+    "common.report.reason.",
+    "certificates.sheetTitle.",
+    "teacher.school.target.",
+    "search.sections."
   ]
 }

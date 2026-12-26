@@ -190,7 +190,6 @@ Kazakh: «Жану·ар·лар». Keep them when you correct a word.
 | `errors.already_reported` | Сообщение об ошибке уже отправлено куратору. | Қате туралы хабар жетекшіге жіберіліп қойған. | ⚑ |
 | `errors.adult_on_site_required` | Отметьте «Взрослый будет на месте» — акция проходит вне школы. | «Орында ересек адам болады» деп белгілеңіз — акция мектептен тыс өтеді. | ⚑ |
 | `errors.signup_already_confirmed` | Список уже подтверждён — изменить часы теперь может только завуч. | Тізім расталған — енді сағатты тек оқу ісінің меңгерушісі өзгерте алады. | ⚑ |
-| `errors.cannot_report_own` | На свой материал пожаловаться нельзя — его можно изменить самостоятельно. | Өз материалыңызға шағымдана алмайсыз — оны өзіңіз өзгерте аласыз. | ⚑ |
 | `errors.email_domain_blocked` | Временные почтовые ящики не подходят. Войдите через Google или укажите свою почту. | Уақытша пошта жәшіктері жарамайды. Google арқылы кіріңіз немесе өз поштаңызды көрсетіңіз. | ⚑ |
 | `errors.live_data_exists` | Есть боевые купоны — вернуть тестовый режим нельзя. | Нақты купондар бар — тест режиміне қайту мүмкін емес. | ⚑ |
 | `errors.correction_window_closed` | Исправлять грамоту можно в течение 7 дней после выдачи. Теперь это может сделать только администратор. | Мадақтаманы берілгеннен кейін 7 күн ішінде ғана түзетуге болады. Енді мұны тек әкімші жасай алады. | ⚑ |
@@ -552,7 +551,6 @@ fix pass:
 | `teacher.status.pending` | Ждёт подтверждения | Растауды күтуде |  |
 | `teacher.status.verified` | Подтверждён | Расталды |  |
 | `teacher.firstRunTitle` | Создайте первую акцию | Алғашқы акцияңызды жасаңыз |  |
-| `teacher.firstRunBody` | Раздел «Акции» откроется совсем скоро. | «Акциялар» бөлімі жақында ашылады. |  |
 | `teacher.inbox.newTeachers` | Новые учителя | Жаңа мұғалімдер |  |
 | `teacher.inbox.students` | Ученики ждут подтверждения | Оқушылар растауды күтуде |  |
 | `teacher.school.teachers` | Учителя | Мұғалімдер |  |
@@ -1672,3 +1670,360 @@ fix pass:
 | `projects.noSurnameAuthor` | В файлах нет фамилии автора | Файлдарда автордың тегі жоқ | ⚑ |
 | `projects.builder.noSurnameAuthorRequired` | Отметь, что в файлах нет фамилии автора. | Файлдарда автордың тегі жоқ екенін белгіле. | ⚑ |
 | `projects.files.coverStays` | Без отметки обложка останется, даже если она из этого фото. | Белгі қоймасаң, мұқаба осы фотодан жасалған болса да, қала береді. |  |
+
+## P5
+
+Teacher cabinet, admissions committee, search, statistics and exports.
+
+| key | RU | KK | ⚑ |
+|---|---|---|---|
+| `ui.pages` | Страницы | Беттер |  |
+| `ui.pageRange` | {from}–{to} | {from}–{to} |  |
+| `ui.pageRangeOf` | {from}–{to} из {total} | {total} ішінен {from}–{to} |  |
+| `ui.prevPage` | Предыдущая страница | Алдыңғы бет |  |
+| `ui.nextPage` | Следующая страница | Келесі бет |  |
+| `teacher.inbox.title` | Входящие | Кіріс | ⚑ |
+| `teacher.inbox.ctaConfirm` | Подтвердить участников | Қатысушыларды растау |  |
+| `teacher.inbox.ctaCreate` | Создать акцию | Акция құру |  |
+| `teacher.inbox.mark` | Отметить | Белгілеу |  |
+| `teacher.inbox.team` | Команда из {n} | {n} адамдық команда | ⚑ |
+| `teacher.inbox.age` | {days, plural, =0 {сегодня} one {# день} few {# дня} many {# дней} other {# дня}} | {days, plural, =0 {бүгін} other {# күн}} |  |
+| `teacher.inbox.oldest` | Дольше всех ждёт: {age} | Ең ұзақ күткені: {age} | ⚑ |
+| `teacher.inbox.confirmRow` | {n, plural, one {# отмечен} few {# отмечены} many {# отмечены} other {# отмечены}} · грамоты ещё не выданы | {n} белгіленді · мадақтамалар әлі берілмеді | ⚑ |
+| `teacher.inbox.needsCurator` | ждёт куратора | куратор күтуде | ⚑ |
+| `teacher.review.title` | Проверка | Тексеру |  |
+| `teacher.review.panelTitle` | Оценка работы | Жұмысты бағалау |  |
+| `teacher.review.commentForStudent` | Комментарий для ученика | Оқушыға пікір |  |
+| `teacher.review.defenceDate` | Дата защиты | Қорғау күні |  |
+| `teacher.review.defenceHelper` | Ученик получит грамоту автоматически. | Оқушы мадақтаманы автоматты түрде алады. |  |
+| `teacher.review.recordDefence` | Отметить защиту | Қорғауды белгілеу |  |
+| `teacher.review.saved` | Оценка сохранена | Баға сақталды |  |
+| `teacher.review.withdrawn` | Работа отозвана автором | Автор жұмысты қайтарып алды |  |
+| `teacher.review.files` | Файлы | Файлдар |  |
+| `teacher.review.about` | О работе | Жұмыс туралы |  |
+| `teacher.review.previous` | Прошлый отзыв · {date} | Алдыңғы пікір · {date} | ⚑ |
+| `teacher.review.seg.waiting` | Ждут | Күтуде |  |
+| `teacher.review.seg.mine` | Мои | Менікі |  |
+| `teacher.review.seg.done` | Готово | Дайын |  |
+| `teacher.review.queue` | Очередь ({n}) | Кезек ({n}) |  |
+| `teacher.review.filter.type` | Тип | Түрі |  |
+| `teacher.review.filter.subject` | Предмет | Пән |  |
+| `teacher.review.filter.grade` | Класс | Сынып |  |
+| `teacher.review.filter.round` | Раунд | Раунд |  |
+| `teacher.review.emptyBody` | Новые работы появятся здесь. | Жаңа жұмыстар осында шығады. |  |
+| `teacher.review.markRequired` | Поставьте оценку от 1 до 5. | 1-ден 5-ке дейін баға қойыңыз. |  |
+| `teacher.review.commentRequired` | Напишите комментарий для ученика. | Оқушыға пікір жазыңыз. |  |
+| `teacher.review.dateInFuture` | Дата защиты не может быть в будущем. | Қорғау күні болашақта болмауы керек. | ⚑ |
+| `teacher.review.dateBeforeSubmit` | Дата защиты не может быть раньше отправки работы. | Қорғау күні жұмыс жіберілгеннен ерте болмауы керек. | ⚑ |
+| `teacher.school.reports` | Жалобы | Шағымдар |  |
+| `teacher.school.reportCount` | {n, plural, one {# жалоба} few {# жалобы} many {# жалоб} other {# жалобы}} | {n} шағым |  |
+| `teacher.school.hideReason` | Причина (увидит автор) | Себебі (авторға көрінеді) | ⚑ |
+| `teacher.school.hideTitle` | Скрыть работу? | Жұмысты жасыру керек пе? |  |
+| `teacher.school.hideBody` | Её увидят только автор и учителя школы. Автор узнает причину. | Оны тек автор мен мектеп мұғалімдері көреді. Автор себебін біледі. | ⚑ |
+| `teacher.school.keepTitle` | Оставить как есть? | Өзгеріссіз қалдыру керек пе? | ⚑ |
+| `teacher.school.keepBody` | Жалобы закроются, их авторы получат ответ. | Шағымдар жабылады, авторлары жауап алады. | ⚑ |
+| `teacher.school.open` | Открыть | Ашу |  |
+| `teacher.school.target.work` | Работа | Жұмыс |  |
+| `teacher.school.target.initiative` | Акция | Акция |  |
+| `teacher.school.target.team` | Команда | Команда |  |
+| `teacher.school.target.hackathon` | Хакатон | Хакатон |  |
+| `teacher.school.target.profile` | Профиль | Профиль |  |
+| `teacher.school.held` | Скрыта с витрины до решения | Шешім шыққанша витринадан алынды | ⚑ |
+| `teacher.school.hiddenByReports` | Скрыта и из ленты школы до решения | Шешім шыққанша мектеп лентасынан да жасырылды | ⚑ |
+| `teacher.review.start` | Начать проверку | Тексеруді бастау |  |
+| `teacher.review.accept` | Принять работу | Жұмысты қабылдау |  |
+| `teacher.review.return` | На доработку | Пысықтауға |  |
+| `teacher.review.reopen` | Вернуть на доработку | Пысықтауға қайтару |  |
+| `teacher.review.mark` | Оценка | Баға |  |
+| `teacher.review.defence` | Защита проведена | Қорғау өтті |  |
+| `teacher.review.next` | Следующая работа | Келесі жұмыс |  |
+| `teacher.review.alreadyDone` | Работа уже проверена: {name}. | Жұмыс тексерілген: {name}. |  |
+| `teacher.review.chipSources` | Добавь источники | Дереккөздерді қос |  |
+| `teacher.review.chipTemplate` | Оформи по шаблону | Үлгі бойынша рәсімде |  |
+| `teacher.review.chipPii` | Убери личные данные из файлов | Файлдардан жеке деректерді алып таста |  |
+| `teacher.review.chipGreat` | Отличная работа | Тамаша жұмыс |  |
+| `teacher.review.discuss` | Можно обсудить лично. | Жеке талқылауға болады. |  |
+| `teacher.review.empty` | Всё проверено. | Бәрі тексерілді. |  |
+| `teacher.inbox.reviews` | Ждут проверки | Тексеруді күтуде |  |
+| `teacher.inbox.proposals` | Предложения учеников | Оқушылар ұсыныстары |  |
+| `teacher.inbox.confirm` | Подтвердите участников | Қатысушыларды растаңыз |  |
+| `teacher.inbox.today` | Сегодня | Бүгін |  |
+| `teacher.inbox.reports` | Жалобы | Шағымдар |  |
+| `teacher.school.stats` | Статистика | Статистика |  |
+| `teacher.school.hide` | Скрыть | Жасыру |  |
+| `teacher.school.keep` | Оставить | Қалдыру |  |
+| `teacher.inbox.waiting` | {days, plural, =0 {ждёт с сегодняшнего дня} one {ждёт # день} few {ждёт # дня} many {ждёт # дней} other {ждёт # дня}} | {days, plural, =0 {бүгіннен бері күтуде} other {# күннен бері күтуде}} | ⚑ |
+| `teacher.inbox.teamNamed` | {name} · {n, plural, one {# ученик} few {# ученика} many {# учеников} other {# ученика}} | {name} · {n} оқушы | ⚑ |
+| `teacher.inbox.askedYou` | просит вас стать куратором | сіздің жетекші болуыңызды сұрайды | ⚑ |
+| `teacher.inbox.askedOther` | хочет куратора: {name} | қалаған жетекшісі: {name} | ⚑ |
+| `teacher.inbox.confirmNamed` | Подтвердить: {name} | Растау: {name} | ⚑ |
+| `teacher.inbox.notOursNamed` | Не наш ученик: {name} | Біздің оқушы емес: {name} | ⚑ |
+| `teacher.inbox.markNamed` | Отметить: {title} | Белгілеу: {title} | ⚑ |
+| `teacher.inbox.newWorks` | Новые работы | Жаңа жұмыстар | ⚑ |
+| `teacher.inbox.worksCount` | {n, plural, one {# работа} few {# работы} many {# работ} other {# работы}} | {n} жұмыс | ⚑ |
+| `teacher.inbox.openQueue` | Открыть очередь | Кезекті ашу | ⚑ |
+| `teacher.review.filter.allTypes` | Все типы | Барлық түрлер | ⚑ |
+| `teacher.review.filter.allSubjects` | Все предметы | Барлық пәндер | ⚑ |
+| `teacher.review.filter.allGrades` | Все классы | Барлық сыныптар | ⚑ |
+| `teacher.review.filter.allRounds` | Все раунды | Барлық раундтар | ⚑ |
+| `teacher.review.filteredEmptyBody` | Уберите часть фильтров. | Сүзгілердің бір бөлігін алып тастаңыз. | ⚑ |
+| `teacher.review.emptyMine` | Вам пока не отправляли работы. | Сізге әлі жұмыс жіберілген жоқ. | ⚑ |
+| `teacher.review.emptyMineBody` | Здесь появятся работы, для которых ученик выбрал вас проверяющим. | Оқушы тексеруші ретінде сізді таңдаған жұмыстар осында шығады. | ⚑ |
+| `teacher.review.emptyDone` | Решений пока нет. | Әзірге шешім жоқ. | ⚑ |
+| `teacher.review.emptyDoneBody` | Здесь появятся работы, которые вы проверили. | Сіз тексерген жұмыстар осында шығады. | ⚑ |
+| `teacher.review.caption` | Очередь работ | Жұмыстар кезегі | ⚑ |
+| `teacher.review.col.work` | Работа | Жұмыс | ⚑ |
+| `teacher.review.col.author` | Автор | Автор | ⚑ |
+| `teacher.review.col.waiting` | Ждёт | Күту уақыты | ⚑ |
+| `teacher.review.col.date` | Дата | Күні | ⚑ |
+| `teacher.review.decision` | Решение | Шешім | ⚑ |
+| `teacher.review.chips` | Готовые фразы | Дайын сөйлемдер | ⚑ |
+| `teacher.review.submittedOn` | Отправлено {date} | Жіберілген күні: {date} | ⚑ |
+| `teacher.review.asked` | Проверяющий по выбору ученика: {name}. Решить можете и вы. | Оқушы таңдаған тексеруші: {name}. Шешімді сіз де қабылдай аласыз. | ⚑ |
+| `teacher.review.reopenHint` | Пока ученик исправляет работу, её не видно на витрине и в ленте школы. | Оқушы жұмысты түзеткенше, ол витринада да, мектеп лентасында да көрінбейді. | ⚑ |
+| `teacher.review.defenceSaved` | Защита отмечена | Қорғау белгіленді | ⚑ |
+| `teacher.review.withStudent` | Ученик дорабатывает работу. | Оқушы жұмысты пысықтап жатыр. | ⚑ |
+| `teacher.review.unavailableBody` | Возможно, её отозвали или ссылка устарела. | Мүмкін, ол қайтарып алынған немесе сілтеме ескірген. | ⚑ |
+| `teacher.review.toQueue` | К очереди | Кезекке өту | ⚑ |
+| `teacher.review.keys` | Клавиши J и K: следующая и предыдущая работа | J және K пернелері: келесі және алдыңғы жұмыс | ⚑ |
+| `teacher.review.signedOut` | Вы больше не в аккаунте, и решение не сохранено. Скопируйте комментарий и войдите снова. | Сіз аккаунттан шығып кеттіңіз, сондықтан шешім сақталмады. Пікірді көшіріп алып, қайта кіріңіз. | ⚑ |
+| `teacher.review.hidden.reports` | На работу пожаловались. До решения её видят только автор и учителя школы. | Жұмысқа шағым түсті. Шешім шыққанша оны тек автор мен мектеп мұғалімдері көреді. | ⚑ |
+| `teacher.review.hidden.moderation` | Школа скрыла эту работу. Её видят только автор и учителя школы. | Мектеп бұл жұмысты жасырды. Оны тек автор мен мектеп мұғалімдері көреді. | ⚑ |
+| `teacher.review.toReports` | К жалобам | Шағымдарға өту | ⚑ |
+| `teacher.review.showAgain` | Показать снова | Қайта көрсету | ⚑ |
+| `teacher.review.showAgainTitle` | Показать работу снова? | Жұмысты қайта көрсету керек пе? | ⚑ |
+| `teacher.review.showAgainBody` | Её снова увидят все, для кого автор открыл работу. | Автор рұқсат бергендердің бәрі оны қайтадан көреді. | ⚑ |
+| `teacher.review.shownAgain` | Работа снова видна | Жұмыс қайтадан көрінеді | ⚑ |
+| `teacher.school.hideWork` | Скрыть работу | Жұмысты жасыру | ⚑ |
+| `teacher.school.hideNamed` | Скрыть: {title} | Жасыру: {title} | ⚑ |
+| `teacher.school.keepNamed` | Оставить: {title} | Қалдыру: {title} | ⚑ |
+| `teacher.school.openNamed` | Открыть: {title} | Ашу: {title} | ⚑ |
+| `teacher.school.latestReport` | Из жалобы: {text} | Шағымнан: {text} | ⚑ |
+| `teacher.school.lastReport` | Последняя жалоба: {date} | Соңғы шағым: {date} | ⚑ |
+| `teacher.school.itemGone` | Материал удалён | Материал жойылған | ⚑ |
+| `teacher.school.hiddenToast` | Работа скрыта | Жұмыс жасырылды | ⚑ |
+| `teacher.school.keptToast` | Жалобы закрыты | Шағымдар жабылды | ⚑ |
+| `teacher.school.reportsNote` | Имена тех, кто пожаловался, здесь не показываются. | Шағымданғандардың аты мұнда көрсетілмейді. | ⚑ |
+| `teacher.school.reportsEmptyBody` | Новые жалобы появятся здесь. | Жаңа шағымдар осында шығады. | ⚑ |
+| `teacher.school.actOnPage` | Сначала примите меры на странице материала, потом закройте жалобы. | Алдымен материал бетінде шара қолданыңыз, содан кейін шағымдарды жабыңыз. | ⚑ |
+| `teacher.firstRunBody` | Ученики увидят её в ленте и смогут записаться. | Оқушылар оны лентадан көріп, жазыла алады. | ⚑ |
+| `committee.title` | Поиск учеников | Оқушыларды іздеу |  |
+| `committee.count` | {n, plural, one {# ученик} few {# ученика} many {# учеников} other {# ученика}} | {n} оқушы |  |
+| `committee.countAtLeast` | {n}+ учеников | {n}+ оқушы |  |
+| `committee.filter.direction` | Направление | Бағыт |  |
+| `committee.filter.skills` | Навыки | Дағдылар |  |
+| `committee.filter.topics` | Темы ресерчей | Зерттеу тақырыптары |  |
+| `committee.filter.achievements` | Подтверждённые достижения | Расталған жетістіктер |  |
+| `committee.filter.hours` | Часы | Сағат |  |
+| `committee.filter.grade` | Класс | Сынып |  |
+| `committee.filter.school` | Школа | Мектеп |  |
+| `committee.filter.defendedProject` | Защищённый проект | Қорғалған жоба |  |
+| `committee.filter.hoursFrom` | от {n} ч | {n} сағаттан бастап |  |
+| `committee.intro` | Видны только ученики, которые открыли профиль для комиссий, и только проверенные школой данные. Каждый просмотр записывается: ученик видит название вуза. | Тек профилін комиссияларға ашқан оқушылар және мектеп растаған деректер ғана көрінеді. Әр қарау тіркеледі: оқушы ЖОО атауын көреді. |  |
+| `committee.verifiedBySchool` | Проверено школой | Мектеп растаған |  |
+| `committee.allVerified` | Все данные подтверждены школой | Барлық деректерді мектеп растаған |  |
+| `committee.sections.research` | Ресерчи | Зерттеулер |  |
+| `committee.sections.projects` | Проекты | Жобалар |  |
+| `committee.sections.certificates` | Грамоты | Мадақтамалар |  |
+| `committee.sections.volunteering` | Волонтёрство | Волонтерлік |  |
+| `committee.contactsNote` | Контакты не показываются. Связаться можно через школу. | Байланыс деректері көрсетілмейді. Мектеп арқылы хабарласуға болады. |  |
+| `committee.teamWork` | Командная работа | Командалық жұмыс |  |
+| `committee.verifiedBy` | Проверено: {name} · {school} · {date} | Тексерген: {name} · {school} · {date} | ⚑ |
+| `committee.note` | Заметка | Жазба |  |
+| `committee.noteHelper` | Видите только вы. До 200 символов. | Тек сіз көресіз. 200 таңбаға дейін. |  |
+| `committee.remove` | Убрать | Алып тастау |  |
+| `committee.export` | Экспорт | Экспорт |  |
+| `committee.shortlistStrip` | Шортлист · {n, plural, one {# ученик} few {# ученика} many {# учеников} other {# ученика}} | Іріктелгендер · {n} оқушы | ⚑ |
+| `committee.empty` | Пока нет открытых профилей. | Әзірге ашық профиль жоқ. |  |
+| `committee.emptyBody` | Видны только ученики, которые открыли профиль для комиссий. | Тек профилін комиссияларға ашқан оқушылар көрінеді. |  |
+| `committee.filteredEmpty` | Никого не нашли. | Ешкім табылмады. |  |
+| `committee.filteredEmptyBody` | Измените фильтры. | Сүзгілерді өзгертіңіз. |  |
+| `committee.resetFilters` | Сбросить фильтры | Сүзгілерді тазарту |  |
+| `committee.shortlistEmptyBody` | Отмечайте учеников звёздочкой в поиске. | Іздеуде оқушыларды жұлдызшамен белгілеңіз. |  |
+| `committee.preview.notice` | Так твой профиль видит приёмная комиссия. | Қабылдау комиссиясы профиліңді осылай көреді. | ⚑ |
+| `committee.preview.hiddenNotice` | Сейчас комиссии тебя не видят. Включить показ можно в настройках. | Қазір комиссиялар сені көрмейді. Көрсетуді баптауларда қосуға болады. | ⚑ |
+| `committee.searchPlaceholder` | Тема, навык или имя | Тақырып, дағды немесе аты |  |
+| `committee.downloadPdf` | Скачать PDF | PDF жүктеу |  |
+| `committee.hidden` | Ученик скрыл профиль для комиссий. | Оқушы профилін комиссиялардан жасырды. |  |
+| `committee.watermark` | Выгружено: {institution}, {date} | Жүктелді: {institution}, {date} |  |
+| `committee.shortlistEmpty` | Шортлист пуст. | Іріктелгендер тізімі бос. | ⚑ |
+| `committee.findStudents` | Найти учеников | Оқушыларды табу |  |
+| `committee.filter.showAtLeast` | Показать {n}+ | {n}+ көрсету | ⚑ |
+| `committee.filter.addSkill` | Добавить навык | Дағды қосу | ⚑ |
+| `committee.filter.addTopic` | Добавить тему | Тақырып қосу | ⚑ |
+| `committee.filter.skillHint` | Например: Python, дизайн | Мысалы: Python, дизайн | ⚑ |
+| `committee.filter.topicHint` | Например: экология, вода | Мысалы: экология, су | ⚑ |
+| `committee.filter.anySchool` | Любая школа | Кез келген мектеп | ⚑ |
+| `committee.filter.gradeRange` | {from}–{to} классы | {from}–{to}-сыныптар | ⚑ |
+| `committee.moreTags` | ещё {n} | тағы {n} | ⚑ |
+| `committee.starNamed` | В шортлисте: {name} | Іріктелгендерде: {name} | ⚑ |
+| `committee.added` | Ученик в шортлисте | Оқушы іріктелгендерге қосылды | ⚑ |
+| `committee.removed` | Убрано из шортлиста | Іріктелгендерден алып тасталды | ⚑ |
+| `committee.open` | Открыть | Ашу |  |
+| `committee.openNamed` | Открыть: {name} | Ашу: {name} | ⚑ |
+| `committee.col.student` | Ученик | Оқушы |  |
+| `committee.col.directions` | Направления | Бағыттар | ⚑ |
+| `committee.tableCaption` | Найденные ученики | Табылған оқушылар | ⚑ |
+| `committee.view.label` | Вид списка | Тізім көрінісі | ⚑ |
+| `committee.view.table` | Таблица | Кесте | ⚑ |
+| `committee.view.cards` | Карточки | Карточкалар | ⚑ |
+| `committee.glance` | Кратко об ученике | Оқушы туралы қысқаша | ⚑ |
+| `committee.pickStudent` | Выберите ученика в списке. | Тізімнен оқушыны таңдаңыз. | ⚑ |
+| `committee.openNote` | Открытие портфолио записывается: ученик увидит название вуза. | Портфолионы ашу тіркеледі: оқушы ЖОО атауын көреді. | ⚑ |
+| `committee.limitedTitle` | Слишком много просмотров за час. | Бір сағатта қарау саны тым көп. | ⚑ |
+| `committee.limitedBody` | Подождите немного и откройте портфолио снова. | Біраз күтіп, портфолионы қайта ашыңыз. | ⚑ |
+| `committee.backToSearch` | К поиску | Іздеуге өту | ⚑ |
+| `committee.sections.about` | О себе | Өзі туралы | ⚑ |
+| `committee.sections.interests` | Интересы | Қызығушылықтар | ⚑ |
+| `committee.verifiedByNoName` | Проверено · {school} · {date} | Тексерілді · {school} · {date} | ⚑ |
+| `committee.volunteerSummaryShort` | {hours} ч · {n, plural, one {# акция} few {# акции} many {# акций} other {# акции}} | {hours} сағ · {n} акция | ⚑ |
+| `committee.noHours` | Подтверждённых часов пока нет. | Әзірге расталған сағат жоқ. | ⚑ |
+| `committee.noteFor` | Заметка: {name} | Жазба: {name} | ⚑ |
+| `committee.removeNamed` | Убрать: {name} | Алып тастау: {name} | ⚑ |
+| `committee.preview.empty` | Пока показывать нечего. | Әзірге көрсететін ештеңе жоқ. | ⚑ |
+| `committee.preview.emptyBody` | Здесь появятся проверенные работы, часы и грамоты. | Тексерілген жұмыстар, сағаттар мен мадақтамалар осында шығады. | ⚑ |
+| `committee.preview.openSettings` | Открыть настройки | Баптауларды ашу | ⚑ |
+| `export.title` | Экспорт | Экспорт |  |
+| `export.format` | Формат | Формат |  |
+| `export.download` | Скачать | Жүктеу |  |
+| `export.scope.shortlist` | Шортлист — {n, plural, one {# ученик} few {# ученика} many {# учеников} other {# ученика}} | Іріктелгендер — {n} оқушы | ⚑ |
+| `export.scope.portfolio` | Моё портфолио | Менің портфолиом |  |
+| `export.scope.participants` | Участники: {title} | Қатысушылар: {title} |  |
+| `export.downloadList` | Скачать список (XLSX) | Тізімді жүктеу (XLSX) |  |
+| `export.preparing` | Готовим файл… | Файлды дайындап жатырмыз… |  |
+| `export.done` | Файл скачан | Файл жүктелді |  |
+| `export.footnote` | Только проверенные данные, без контактов. Каждая выгрузка записывается. | Тек расталған деректер, байланыссыз. Әр жүктеу тіркеледі. |  |
+| `export.pdf.title` | Портфолио | Портфолио |  |
+| `export.pdf.generated` | Сформировано {date} | Жасалған күні: {date} | ⚑ |
+| `export.pdf.hours` | Волонтёрские часы | Волонтерлік сағаттар |  |
+| `export.pdf.hoursYear` | В этом учебном году: {hours} ч | Осы оқу жылында: {hours} сағ |  |
+| `export.pdf.hoursTotal` | Всего: {hours} ч | Барлығы: {hours} сағ |  |
+| `export.pdf.works` | Проверенные работы | Тексерілген жұмыстар |  |
+| `export.pdf.reviewedOn` | Проверено {date} | Тексерілді: {date} |  |
+| `export.pdf.defended` | Защищено | Қорғалды |  |
+| `export.pdf.certificates` | Грамоты | Мадақтамалар |  |
+| `export.pdf.verifyAt` | Проверить: {url} | Тексеру: {url} |  |
+| `export.pdf.empty` | Пока нет записей. | Әзірге жазба жоқ. |  |
+| `export.columns.fullName` | ФИО | Аты-жөні |  |
+| `export.columns.grade` | Класс | Сынып |  |
+| `export.columns.school` | Школа | Мектеп |  |
+| `export.columns.hours` | Часы | Сағат |  |
+| `export.columns.reviewedWorks` | Проверенные работы | Тексерілген жұмыстар |  |
+| `export.columns.certificateCodes` | Коды грамот | Мадақтама кодтары |  |
+| `export.columns.note` | Заметка | Жазба |  |
+| `export.filename.portfolio` | Портфолио | Портфолио |  |
+| `export.filename.shortlist` | Шортлист | Іріктелгендер | ⚑ |
+| `export.filename.participants` | Участники | Қатысушылар |  |
+| `export.columns.status` | Статус | Мәртебе |  |
+| `export.columns.attendance` | Отметка | Белгі |  |
+| `export.columns.title` | Название | Атауы |  |
+| `export.columns.date` | Дата | Күні |  |
+| `export.columns.type` | Тип | Түрі |  |
+| `export.columns.code` | Код | Код |  |
+| `export.columns.kind` | Вид | Мадақтама түрі |  |
+| `export.hint.pdf` | Для чтения и печати | Оқуға және басып шығаруға | ⚑ |
+| `export.hint.xlsx` | Для Excel и Numbers | Excel мен Numbers үшін | ⚑ |
+| `export.hint.csv` | Для других программ | Басқа бағдарламалар үшін | ⚑ |
+| `export.failed` | Не получилось скачать файл. | Файлды жүктеу мүмкін болмады. | ⚑ |
+| `export.shortlistLimit` | В файл войдут первые {n} учеников. | Файлға алғашқы {n} оқушы кіреді. | ⚑ |
+| `export.method.qr` | по QR | QR арқылы | ⚑ |
+| `export.method.manual` | вручную | қолмен | ⚑ |
+| `export.method.walk_in` | без записи | жазылусыз | ⚑ |
+| `search.placeholder` | Акции, работы, хакатоны | Акциялар, жұмыстар, хакатондар |  |
+| `search.recent` | Недавние | Соңғы іздеулер | ⚑ |
+| `search.minChars` | Нужно хотя бы 2 символа. | Кемінде 2 таңба керек. | ⚑ |
+| `search.found` | Найдено: {n} | Табылды: {n} |  |
+| `search.sections.all` | Всё | Барлығы |  |
+| `search.sections.initiatives` | Волонтёрство | Волонтерлік |  |
+| `search.sections.works` | Работы | Жұмыстар |  |
+| `search.sections.hackathons` | Хакатоны | Хакатондар |  |
+| `search.sections.teams` | Команды | Командалар |  |
+| `search.sections.profiles` | Люди | Адамдар |  |
+| `certificates.seg.all` | Все | Барлығы |  |
+| `certificates.seg.volunteer` | Волонтёрство | Волонтерлік |  |
+| `certificates.seg.projects` | Проекты | Жобалар |  |
+| `certificates.seg.hackathons` | Хакатоны | Хакатондар |  |
+| `certificates.sheetTitle.participation` | Грамота за участие | Қатысқаны үшін мадақтама | ⚑ |
+| `certificates.sheetTitle.volunteer_hours` | Грамота за волонтёрские часы | Волонтерлік сағаттар үшін мадақтама | ⚑ |
+| `certificates.sheetTitle.project_defense` | Грамота за защиту проекта | Жоба қорғағаны үшін мадақтама | ⚑ |
+| `certificates.sheetTitle.hackathon` | Грамота за хакатон | Хакатон мадақтамасы | ⚑ |
+| `certificates.sheetTitle.award` | Награда | Марапат |  |
+| `certificates.issuedOn` | Выдана {date} | Берілген күні: {date} | ⚑ |
+| `certificates.hoursValue` | {hours} ч | {hours} сағ |  |
+| `certificates.confirmedBy` | Подтверждено: {school} | Растаған: {school} |  |
+| `verify.title` | Проверить сертификат | Сертификатты тексеру |  |
+| `verify.submit` | Проверить | Тексеру |  |
+| `search.empty` | Ничего не нашли. Попробуй другое слово. | Ештеңе табылмады. Басқа сөзбен көр. |  |
+| `search.placeholderStaff` | Акции, работы, хакатоны, люди | Акциялар, жұмыстар, хакатондар, адамдар | ⚑ |
+| `search.emptyStaff` | Ничего не нашли. Попробуйте другое слово. | Ештеңе табылмады. Басқа сөзбен көріңіз. | ⚑ |
+| `search.recentNote` | Хранятся только на этом устройстве. | Тек осы құрылғыда сақталады. | ⚑ |
+| `search.clearRecent` | Очистить недавние | Соңғы іздеулерді тазарту | ⚑ |
+| `search.sectionLabel` | Где искать | Қайдан іздеу | ⚑ |
+| `search.showAll` | Показать все: {section} | Барлығын көрсету: {section} | ⚑ |
+| `certificates.segEmpty` | В этом разделе пока пусто. | Бұл бөлім әзірге бос. | ⚑ |
+| `certificates.revokedNote` | Эта грамота больше не действует. О причине можно спросить в школе. | Бұл мадақтама енді жарамсыз. Себебін мектептен сұрауға болады. | ⚑ |
+| `certificates.code` | Код | Код |  |
+| `verify.lead` | Введите код с грамоты. Он начинается с QDM. | Мадақтамадағы кодты енгізіңіз. Ол QDM әріптерінен басталады. | ⚑ |
+| `verify.codeLabel` | Код сертификата | Сертификат коды | ⚑ |
+| `notifications.work_reviewed.title` | Работа проверена | Жұмыс тексерілді |  |
+| `notifications.work_needs_revision.title` | Нужна доработка | Пысықтау керек |  |
+| `notifications.work_hidden.title` | Работа скрыта | Жұмыс жасырылды |  |
+| `notifications.report_new.title` | Новая жалоба | Жаңа шағым |  |
+| `notifications.report_resolved.title` | Жалоба рассмотрена | Шағым қаралды |  |
+| `notifications.work_reviewed.body` | Работа «{title}» проверена. | «{title}» жұмысы тексерілді. |  |
+| `notifications.work_needs_revision.body` | Работа «{title}»: нужна доработка. | «{title}» жұмысын пысықтау керек. |  |
+| `notifications.work_hidden.body` | Работу «{title}» скрыли: {reason}. | «{title}» жұмысы жасырылды: {reason}. |  |
+| `notifications.report_new.body` | Новая жалоба: {reason}. | Жаңа шағым: {reason}. |  |
+| `notifications.report_resolved.body` | Мы посмотрели. Спасибо. | Қарап шықтық. Рақмет. |  |
+| `stats.toDate` | Всего на сегодня | Бүгінгі жалпы көрсеткіш | ⚑ |
+| `stats.activity` | Активность | Белсенділік |  |
+| `stats.queues` | Очереди | Кезектер |  |
+| `stats.title` | Статистика | Статистика |  |
+| `stats.students` | Ученики | Оқушылар |  |
+| `stats.teachers` | Учителя | Мұғалімдер |  |
+| `stats.participants` | Участники | Қатысушылар |  |
+| `stats.volunteerHours` | Часы волонтёрства | Волонтерлік сағаттар |  |
+| `stats.initiatives` | Акции | Акциялар |  |
+| `stats.projects` | Проекты | Жобалар |  |
+| `stats.research` | Ресерчи | Зерттеулер |  |
+| `stats.certificates` | Грамоты | Мадақтамалар | ⚑ |
+| `stats.hackathons` | Хакатоны | Хакатондар |  |
+| `stats.works` | Работы | Жұмыстар |  |
+| `stats.dau` | Активны сегодня | Бүгін белсенді | ⚑ |
+| `stats.wau` | За 7 дней | 7 күнде |  |
+| `stats.mau` | За 30 дней | 30 күнде |  |
+| `stats.pendingReviews` | Ждут проверки | Тексеруді күтуде |  |
+| `stats.pendingTeachers` | Учителя ждут подтверждения | Мұғалімдер растауды күтуде |  |
+| `stats.unverifiedStudents` | Ученики ждут подтверждения | Оқушылар растауды күтуде |  |
+| `stats.pendingProposals` | Предложения учеников | Оқушылар ұсыныстары |  |
+| `stats.openReports` | Открытые жалобы | Ашық шағымдар |  |
+| `stats.usersByRole` | Пользователи по ролям | Рөлдер бойынша пайдаланушылар | ⚑ |
+| `privacy.viewersEmpty` | Пока никто не смотрел. | Әзірге ешкім қараған жоқ. |  |
+| `privacy.viewerAdmin` | Администратор {brand} | {brand} әкімшісі |  |
+| `errors.cannot_report_own` | На своё пожаловаться нельзя. | Өзіңнің жұмысыңа шағымдана алмайсың. | ⚑ |
+| `projects.hidden.reports` | Работа временно скрыта: на неё пожаловались. Школа проверит и решит. | Жұмыс уақытша жасырылды: оған шағым түсті. Мектеп тексеріп, шешім қабылдайды. | ⚑ |
+| `portal.stats.hours` | {n, plural, one {# час} few {# часа} many {# часов} other {# часа}} | {n} сағат |  |
+| `portal.stats.works` | {n, plural, one {# работа} few {# работы} many {# работ} other {# работы}} | {n} жұмыс |  |
+| `portal.stats.actions` | {n, plural, one {# акция} few {# акции} many {# акций} other {# акции}} | {n} акция |  |
+| `home.downloadPortfolio` | Скачать портфолио (PDF) | Портфолионы жүктеу (PDF) |  |
+| `privacy.viewers` | Кто смотрел мой профиль | Профилімді кім қарады |  |
+| `privacy.preview` | Как меня видит комиссия | Комиссия мені қалай көреді |  |
+| `privacy.viewersEmptyBody` | Когда приёмная комиссия откроет твоё портфолио, здесь появятся название вуза и дата. | Қабылдау комиссиясы портфолиоңды ашқанда, ЖОО атауы мен күні осында шығады. | ⚑ |
+| `projects.defendedOn` | Защищено · {date} | Қорғалды · {date} | ⚑ |
+| `projects.table.title` | Название | Атауы | ⚑ |
+| `projects.table.type` | Тип | Түрі | ⚑ |
+| `projects.table.status` | Статус | Мәртебе | ⚑ |
+| `projects.table.updated` | Обновлено | Жаңартылған күні | ⚑ |
+| `attendance.table.caption` | Участники акции | Акцияға қатысушылар | ⚑ |
+| `errors.work_changed` | Ученик отправил новую версию. Прочитайте её и решите ещё раз. | Оқушы жаңа нұсқасын жіберді. Оны оқып, қайта шешіңіз. |  |
+| `errors.pdf_unavailable` | PDF пока недоступен. Можно попробовать позже. | PDF әзірге қолжетімсіз. Кейінірек қайталап көруге болады. | ⚑ |
+| `teacher.review.reportsFirst` | Сначала разберите жалобы на эту работу. | Алдымен осы жұмысқа түскен шағымдарды қарап шығыңыз. | ⚑ |
+| `verify.wrongFormat` | Проверьте буквы и цифры. | Әріптер мен сандарды тексеріңіз. |  |
+| `export.markedAt` | {time}, {method} | {time}, {method} |  |
+| `committee.volunteerSummary` | {hours} ч · {n, plural, one {# акция} few {# акции} many {# акций} other {# акции}} · с {month} | {hours} сағ · {n} акция · {month} айынан бастап | ⚑ |
+| `export.columns.subject` | Предмет | Пән |  |
+| `export.columns.verify` | Ссылка для проверки | Тексеру сілтемесі | ⚑ |
+| `teacher.review.dateRequired` | Укажите дату защиты. | Қорғау күнін көрсетіңіз. |  |
+| `committee.shortlistAdd` | В шортлист | Ірік­тел­ген­дер­ге қосу | ⚑ |
+| `committee.shortlistRemove` | Убрать из шортлиста | Ірік­тел­ген­дер­ден алып тас­тау | ⚑ |
+| `export.pdf.page` | Стр. {n} из {total} | {n}-бет / {total} | ⚑ |

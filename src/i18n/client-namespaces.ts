@@ -25,4 +25,8 @@ export const clientNamespaces = [
   'teams',
   'hackathons',
   'explore',
+  'committee',
+  'export',
+  'search',
+  'verify',
 ] as const
