@@ -1245,7 +1245,7 @@ test.describe('what belongs together', () => {
     await page.getByTestId('builder-file-input').setInputFiles(SAMPLE_PNG)
     await expect(row(page, 'sample.jpg')).toHaveAttribute('data-state', 'done')
     await open(page, `/projects/${id}/edit`) // nobody has written down which photo the cover was made from
-    await remove('sample.jpg', 'Обложка останется, даже если она из этого фото.')
+    await remove('sample.jpg', 'Без отметки обложка останется, даже если она из этого фото.')
     expect((await storedWork(id))!.cover_path).not.toBeNull()
     await remove('Модель.png', 'Модель.png исчезнет из работы вместе с обложкой.')
     expect(await storedWork(id)).toMatchObject({ cover_path: null, work_files: [] })

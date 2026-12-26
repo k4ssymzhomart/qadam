@@ -64,6 +64,24 @@ test('works signed as their authors wish, and a way to an account', async ({ pag
   }
 })
 
+// The placeholders come after 300 ms and take no place before: the footer stood on the screen and jumped out of it
+test('the footer begins below the first screen, while the list loads and when it is short', async ({
+  browser,
+  page,
+}) => {
+  const footerAt = async (page: Page) => (await page.locator('footer').boundingBox())!.y
+  const { height } = page.viewportSize()!
+  const loading = await browser.newContext({ javaScriptEnabled: false, viewport: page.viewportSize() })
+  const first = await loading.newPage()
+  await first.goto('/explore')
+  expect(await footerAt(first)).toBeGreaterThanOrEqual(height)
+  await loading.close()
+
+  await open(page, searchFor('zzz'))
+  await expect(page.getByTestId('work-card')).toHaveCount(0)
+  expect(await footerAt(page)).toBeGreaterThanOrEqual(height)
+})
+
 // docs/02 §5.7: two lines of a title, three of a hackathon's. In Safari the last one ended after its first letter
 test('a long title is cut at the end of its last line', async ({ page }) => {
   await open(page, '/explore')

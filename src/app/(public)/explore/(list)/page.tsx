@@ -97,7 +97,7 @@ export default async function ExplorePage({ searchParams }: PageProps<'/explore'
   ].filter((section) => section !== false)
 
   return (
-    <div data-testid="explore">
+    <div className="min-h-dvh" data-testid="explore">
       <ExploreHero />
       <ExploreControls state={state} found={all && !exploreQuery(state) ? null : { shown, more }}>
         {!first && <ExploreEmpty state={state} />}
