@@ -1833,7 +1833,7 @@
     "initiative_not_active": "You can't mark attendance: the action isn't published or has been cancelled.",
     "initiative_not_open": "You can't join this action right now. Have a look at other actions.",
     "initiative_not_started": "You can confirm participants only after the action starts.",
-    "invalid_transition": "The status has already changed. Refresh the page.",
+    "invalid_transition": "The status has already changed. Refresh the page to see it.",
     "invite_invalid": "That code didn't work. Ask whoever sent the invite for a new one.",
     "member_in_another_team": "Someone in your team is already in this hackathon with another team.",
     "new_owner_must_be_member": "Only a team member can become the lead.",
