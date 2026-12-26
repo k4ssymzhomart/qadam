@@ -134,8 +134,8 @@ describe('HoursCard', () => {
     ...over,
   })
   const card = () => textOf(screen.getByTestId('card'))
-  const show = (over: Partial<MyHours>, hint = true) =>
-    renderWithIntl(<HoursCard hours={hours(over)} hint={hint} data-testid="card" />)
+  const show = (over: Partial<MyHours>, hint = true, works = 0) =>
+    renderWithIntl(<HoursCard hours={hours(over)} works={works} hint={hint} data-testid="card" />)
 
   it('counts only confirmed hours; those that wait are a part of the bar', () => {
     show({ schoolYear: 12.5, lifetime: 20, pending: 3, actions: 4, certificates: 2 })
@@ -144,6 +144,16 @@ describe('HoursCard', () => {
     const bar = screen.getByRole('progressbar')
     expect([bar.getAttribute('aria-valuenow'), bar.getAttribute('aria-valuemax')]).toEqual(['12.5', '15.5'])
     expect(card()).not.toContain(t.empty)
+  })
+
+  it('counts the works beside the actions and the certificates', () => {
+    show({ actions: 4, certificates: 2 }, true, 3)
+    const stats = screen.getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling?.textContent])
+    expect(stats).toEqual([
+      [ru.profile.actions, '4'],
+      [ru.profile.works, '3'],
+      [ru.home.certificates, '2'],
+    ])
   })
 
   it('has no bar without waiting hours, and no goal', () => {

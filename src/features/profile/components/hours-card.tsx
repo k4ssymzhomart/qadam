@@ -6,6 +6,8 @@ import type { MyHours } from '../hours-queries'
 
 type HoursCardProps = {
   hours: MyHours
+  /** How many of my works a teacher has accepted (`getWorkSteps`) */
+  works: number
   /** Tells a new student how the first hours get here; /me says it in its list already */
   hint?: boolean
   className?: string
@@ -13,7 +15,7 @@ type HoursCardProps = {
 }
 
 /** The confirmed hours of this school year [F1.2]; what still waits for the curator is a segment of its own. */
-export function HoursCard({ hours, hint = false, ...rest }: HoursCardProps) {
+export function HoursCard({ hours, works, hint = false, ...rest }: HoursCardProps) {
   const t = useTranslations('home')
   const tProfile = useTranslations('profile')
   const locale = useLocale() as Locale
@@ -37,7 +39,7 @@ export function HoursCard({ hours, hint = false, ...rest }: HoursCardProps) {
       note={hint && actions + lifetime + pending === 0 ? t('hours.empty') : undefined}
       stats={[
         { label: tProfile('actions'), value: actions },
-        { label: tProfile('works'), value: 0 }, // P4
+        { label: tProfile('works'), value: works },
         { label: t('certificates'), value: certificates },
       ]}
       {...rest}
