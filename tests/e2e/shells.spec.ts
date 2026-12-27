@@ -42,6 +42,20 @@ test('rail labels stay inside the rail', async ({ page }) => {
   }
 })
 
+test('on a phone held sideways every place of the rail is within reach', async ({ page }) => {
+  const height = 390
+  await page.setViewportSize({ width: 844, height })
+  await page.goto(`/dev/ui/shells?role=teacher&path=${encodeURIComponent('/teacher')}`)
+  const rail = page.getByTestId('rail')
+  const places = rail.getByRole('listitem')
+  await expect(rail.getByTestId('rail-profile')).toBeInViewport({ ratio: 1 })
+  expect(await smallTargets(page)).toEqual([])
+  await places.last().scrollIntoViewIfNeeded()
+  await expect(places.last()).toBeInViewport({ ratio: 1 })
+  await expect(rail.getByTestId('rail-profile')).toBeInViewport({ ratio: 1 })
+  expect((await rail.boundingBox())!.height).toBe(height)
+})
+
 test('the rail language menu opens to the right of the rail, inside the viewport', async ({ page }) => {
   for (const size of [
     { width: 768, height: 1024 },

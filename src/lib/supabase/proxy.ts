@@ -1,6 +1,6 @@
 // src/lib/supabase/proxy.ts — docs/03 §5.12 (official code + Qadam's public prefixes, '/dev' included: P1 §0.5 item 7).
 // Session refresh and the signed-out redirect only; layouts, Server Actions, Route Handlers and RLS authorise.
-import { createServerClient } from '@supabase/ssr'
+import { createServerClient, serializeCookieHeader } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { PAGE_HEADER } from '@/lib/auth/routes'
 
@@ -16,6 +16,14 @@ const isPrivatePath = (p: string) => p === '/me' || p.startsWith('/me/') || p.st
  */
 const isServerAction = (request: NextRequest) => request.method === 'POST' && request.headers.has('next-action')
 
+/**
+ * Next takes a cookie from `response.cookies` for one that the action has set, and renders the page again. The page of a
+ * student notes every rendering as a look (P5 §8), so a star after an hour's break would be a second one. The actions of that
+ * page set no cookie themselves: elsewhere theirs would replace a plain header.
+ */
+const isActionOnStudent = (request: NextRequest) =>
+  isServerAction(request) && request.nextUrl.pathname.startsWith('/committee/students/')
+
 export async function updateSession(request: NextRequest) {
   request.headers.set(PAGE_HEADER, request.nextUrl.pathname) // always ours, never the browser's
   let response = NextResponse.next({ request })
@@ -30,7 +38,10 @@ export async function updateSession(request: NextRequest) {
         setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           response = NextResponse.next({ request })
-          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
+          const plain = isActionOnStudent(request)
+          for (const { name, value, options } of cookiesToSet)
+            if (plain) response.headers.append('Set-Cookie', serializeCookieHeader(name, value, options))
+            else response.cookies.set(name, value, options)
           Object.entries(headers).forEach(([k, v]) => response.headers.set(k, v)) // Cache-Control: private, no-store …
         },
       },

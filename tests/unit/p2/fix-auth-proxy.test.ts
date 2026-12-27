@@ -1,10 +1,21 @@
+import type { CookieMethodsServer } from '@supabase/ssr'
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The proxy when nobody is signed in: pages go to /login, Server Actions go through to their own check.
 let claims: { sub: string } | null = null
-vi.mock('@supabase/ssr', () => ({
-  createServerClient: () => ({ auth: { getClaims: async () => ({ data: claims ? { claims } : null }) } }),
+/** The session has run out, and this request brings a new one */
+let renewed = false
+vi.mock('@supabase/ssr', async (original) => ({
+  ...(await original<object>()),
+  createServerClient: (_url: string, _key: string, { cookies }: { cookies: CookieMethodsServer }) => ({
+    auth: {
+      getClaims: async () => {
+        if (renewed) cookies.setAll?.([{ name: 'sb-auth-token', value: 'new', options: { path: '/', maxAge: 60 } }], {})
+        return { data: claims ? { claims } : null }
+      },
+    },
+  }),
 }))
 let page: string | null = null
 vi.mock('next/headers', () => ({ headers: async () => new Headers(page === null ? {} : { 'x-qadam-page': page }) }))
@@ -19,6 +30,7 @@ const passed = (response: Response) => response.headers.get('x-middleware-next')
 
 beforeEach(() => {
   claims = null
+  renewed = false
 })
 
 describe('signed out', () => {
@@ -64,5 +76,26 @@ describe('the way back after a session that ended', () => {
   ])('%j → %s', async (path, href) => {
     page = path
     expect(await loginHref()).toBe(href)
+  })
+})
+
+describe('an action that renews the session on its way', () => {
+  /** With this header Next takes the cookie for one of the action, and renders the page again. */
+  const rendersAgain = (response: Response) => response.headers.has('x-middleware-set-cookie')
+  const press = async (path: string) => {
+    claims = { sub: 'someone' }
+    renewed = true
+    const response = await visit(path, { method: 'POST', headers: { ...ACTION, cookie: 'sb-auth-token=old' } })
+    expect(response.headers.getSetCookie(), 'the browser gets the new session').toEqual([
+      expect.stringMatching(/^sb-auth-token=new; Path=\/; .*Max-Age=60|^sb-auth-token=new; Max-Age=60; Path=\//),
+    ])
+    expect(response.headers.get('x-middleware-request-cookie'), 'and so does the action').toBe('sb-auth-token=new')
+    return response
+  }
+  it('a star on the page of a student is no second look at the student', async () => {
+    expect(rendersAgain(await press('/committee/students/10000000-0000-4000-a000-000000000005'))).toBe(false)
+  })
+  it('elsewhere a cookie of the action itself has to stand beside it, so Next gets both', async () => {
+    for (const path of ['/committee', '/me/settings']) expect(rendersAgain(await press(path)), path).toBe(true)
   })
 })

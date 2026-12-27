@@ -191,6 +191,16 @@ describe('for the author and the team', () => {
     await open({ own: own({ hidden: { reason: null } }) })
     expect(textOf(maybe('work-hidden'))).toContain(ru.projects.hiddenBodyNoReason)
   })
+
+  it('hidden by reports until the school decides: says that, and neither how many nor who', async () => {
+    const { unmount } = await open({ own: own({ hidden: 'reports' }) })
+    expect(textOf(maybe('work-hidden'))).toBe(ru.projects.hidden.reports)
+    expect(maybe('work-hidden-fix')).toBeNull()
+    unmount()
+    // Out of the showcase alone, its page says nothing: the school still sees it
+    await open({ held: true, own: own() })
+    expect(maybe('work-hidden')).toBeNull()
+  })
 })
 
 describe('the address that is passed on', () => {
@@ -211,6 +221,12 @@ describe('the address that is passed on', () => {
     expect(await copied({ visibility: 'school' })).toBe(`/projects/${ID}`)
     expect(await copied({ status: 'submitted', own: own() })).toBe(`/projects/${ID}`)
     expect(await copied({ own: own({ hidden: { reason: null } }) })).toBe(`/projects/${ID}`)
+    expect(await copied({ own: own({ hidden: 'reports' }) })).toBe(`/projects/${ID}`)
+  })
+
+  it('is not the showcase while a report keeps the work out of it: nobody could open that page', async () => {
+    expect(await copied({ held: true })).toBe(`/projects/${ID}`)
+    expect(await copied({ held: true, own: own() })).toBe(`/projects/${ID}`)
   })
 })
 
@@ -227,9 +243,12 @@ describe('a work that this person may not see', () => {
   })
 
   it('answers 404 to a visit by address: before the skeleton. Inside the app nobody waits for that.', async () => {
-    request = new Headers({ 'sec-fetch-dest': 'document' })
+    request = new Headers({ 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' })
     await expect(enter()).rejects.toThrow('NOT FOUND')
-    request = new Headers({ 'sec-fetch-dest': 'empty' })
+    // Through the service worker: it asks for the page like for any file, but still says that somebody goes there
+    request = new Headers({ 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'empty' })
+    await expect(enter()).rejects.toThrow('NOT FOUND')
+    request = new Headers({ 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' })
     expect(await enter()).toBe('the page')
   })
 })

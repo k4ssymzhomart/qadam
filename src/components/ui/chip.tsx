@@ -30,8 +30,13 @@ type LinkChip = Base &
 /** Opens the filter sheet: filter glyph + ui.filters; ink with a count in a white circle while filters are active. */
 type FilterTriggerChip = Omit<Base, 'label' | 'selected'> &
   ButtonRest & { as: 'filterTrigger'; label?: string; selected?: never; removable?: false }
+/**
+ * One filter with a `Menu` of its values: its name, or with `selected` the chosen value on ink. Pass an `aria-label` with
+ * both then («Класс: 9 класс»).
+ */
+type PickerChip = Base & ButtonRest & { as: 'picker'; removable?: false }
 
-export type ChipProps = ToggleChip | RemovableChip | RadioChip | LinkChip | FilterTriggerChip
+export type ChipProps = ToggleChip | RemovableChip | RadioChip | LinkChip | FilterTriggerChip | PickerChip
 
 const OWN_KEYS = ['as', 'removable', 'removeLabel', 'label', 'selected', 'count', 'glyph', 'className'] as const
 type OwnKey = (typeof OWN_KEYS)[number]
@@ -43,9 +48,10 @@ function nativeProps<T extends object>(props: T): Omit<T, OwnKey> {
   return native as Omit<T, OwnKey>
 }
 
+// `py`: two lines keep clear of the round edge; one line stands in the minimum height
 const SHAPE = cn(
   HIT_AREA,
-  'inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 rounded-full px-3.5 text-center text-label select-none',
+  'inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-center text-label select-none',
   'transition-[background-color,color,scale] duration-(--dur-fast) ease-standard motion-safe:active:scale-[.98]',
   'disabled:pointer-events-none disabled:opacity-40',
 )
@@ -122,6 +128,20 @@ export function Chip(props: ChipProps) {
             {count}
           </span>
         )}
+      </button>
+    )
+  }
+
+  if (props.as === 'picker') {
+    const { label, selected, count, glyph, className } = props
+    return (
+      <button
+        type="button"
+        {...nativeProps(props)}
+        className={cn(SHAPE, TONE[selected ? 'on' : 'off'], 'pr-2.5', className)}
+      >
+        <Content label={label} count={count} glyph={glyph} />
+        <Glyph name="chevron-down" size={16} className="shrink-0" />
       </button>
     )
   }

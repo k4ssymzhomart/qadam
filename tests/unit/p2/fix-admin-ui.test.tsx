@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTranslator } from 'next-intl'
 import { useState, type ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Toaster, ToastProvider } from '@/components/ui/toast'
 import type { ActionResult } from '@/lib/errors'
 import type { FormError, GrantOptions, StudentDetails, StudentPage, StudentRow } from '@/features/admin/types'
 import ru from '../../../messages/ru.json'
@@ -27,6 +28,8 @@ vi.mock('@/features/admin/actions', () => ({
   setStudentGrade: async () => ok,
   ...actions,
 }))
+const decideStudent = vi.fn<(input: unknown) => Promise<Answer>>(async () => ok)
+vi.mock('@/features/reviews/decide-student', () => ({ decideStudent }))
 const translate = (namespace?: string) =>
   createTranslator({ locale: 'ru', messages: ru, namespace: namespace as never })
 vi.mock('next-intl/server', () => ({
@@ -59,7 +62,8 @@ const { ConsentButton } = await import('@/features/admin/components/consent')
 const { ReasonButton } = await import('@/features/admin/components/reason-button')
 const { PersonRow } = await import('@/features/admin/components/person-row')
 const { default: InvitesPage } = await import('@/app/(app)/(admin)/admin/invites/page')
-const { default: CommitteeLayout } = await import('@/app/(app)/(committee)/committee/layout')
+const { SeatRevoked } = await import('@/features/committee/components/seat-revoked')
+const { StudentsView } = await import('@/features/admin/components/students-view')
 
 const t = ru.admin
 const tSchool = ru.teacher.school
@@ -366,11 +370,52 @@ describe('/admin/invites', () => {
 })
 
 it('the closed committee screen leads out of /committee', async () => {
-  seen = { ...viewer, isCommittee: false, committeeSeatRevoked: true }
-  const shell = (await CommitteeLayout({ children: null, params: Promise.resolve({}) })) as ReactElement<{
-    children: ReactElement<{ action: { href: string } }>
-  }>
-  expect(shell.props.children.props.action.href).toBe('/explore')
+  const closed = (await SeatRevoked()) as ReactElement<{ action: { href: string } }>
+  expect(closed.props.action.href).toBe('/explore')
+})
+
+describe('students who wait on the page of the school', () => {
+  const show = () =>
+    renderWithIntl(
+      <ToastProvider>
+        <StudentsView
+          waiting={{ rows: [student('Дана')], count: 1 }}
+          consent={{ rows: [], count: 0 }}
+          all={{ rows: [], more: false }}
+        />
+        <Toaster />
+      </ToastProvider>,
+    )
+  const decline = async () => {
+    fireEvent.click(screen.getByTestId('school-student-not-ours'))
+    fireEvent.click(await screen.findByTestId('confirm-sheet-confirm'))
+    await settle()
+  }
+
+  it('asks whether there is still something to decide, like the inbox', async () => {
+    show()
+    await act(async () => void fireEvent.click(screen.getByTestId('school-student-confirm')))
+    expect(decideStudent).toHaveBeenLastCalledWith({ userId: 'Дана', verified: true })
+    expect(screen.getByTestId('toast').textContent).toContain(tSchool.studentConfirmed)
+    await decline()
+    expect(decideStudent).toHaveBeenLastCalledWith({ userId: 'Дана', verified: false })
+    expect(actions.verifyStudent).not.toHaveBeenCalled()
+  })
+
+  it('somebody was faster: the question closes and the page says it', async () => {
+    decideStudent.mockResolvedValueOnce({ ok: false, error: { key: 'admin.alreadyDecided' } })
+    show()
+    await decline()
+    await gone('confirm-sheet-confirm')
+    expect(screen.getByTestId('toast').textContent).toContain(t.alreadyDecided)
+  })
+
+  it('another failure stays in the question, to try again', async () => {
+    decideStudent.mockResolvedValueOnce({ ok: false, error: { key: 'errors.generic' } })
+    show()
+    await decline()
+    expect(screen.getByRole('dialog').textContent).toContain(ru.errors.generic)
+  })
 })
 
 it('a long name wraps instead of widening the page', () => {

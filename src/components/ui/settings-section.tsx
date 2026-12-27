@@ -1,11 +1,11 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react'
 import { cn } from '@/lib/cn'
-import { SectionHeader } from './section-header'
+import { SectionHeader, type SectionHeaderProps } from './section-header'
 
 type Own = {
   title: ReactNode
-  /** A link on the right of the title, «Все ›» by default */
-  action?: { href: string; label?: string }
+  /** On the right of the title, «Все ›» by default */
+  action?: SectionHeaderProps['action']
   /** Fammy's honest footnote under the group: what happens to the data */
   footnote?: ReactNode
   /** The group of `ListRow`s */

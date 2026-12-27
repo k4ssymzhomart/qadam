@@ -1,6 +1,7 @@
 import { createTranslator } from 'next-intl'
 import { describe, expect, it, vi } from 'vitest'
 import { KNOWN_KINDS, renderNotification, type NotificationFormat } from '@/features/notifications/kinds'
+import { isReason } from '@/features/reports/schemas'
 import { roleLabel } from '@/features/teams/roles'
 import type { Locale } from '@/i18n/locales'
 import { formatCardDateTime, formatDate, formatNumber, formatTime } from '@/lib/dates'
@@ -17,6 +18,8 @@ const format = (locale: Locale): NotificationFormat => ({
   time: (v) => formatTime(v, locale),
   hours: (v) => formatNumber(v, locale),
   role: (v) => roleLabel(v, createTranslator({ locale, messages: messages[locale], namespace: 'teams' })),
+  reason: (v) =>
+    isReason(v) ? createTranslator({ locale, messages: messages[locale], namespace: 'common.report.reason' })(v) : null,
 })
 const render = (kind: string, payload: unknown = {}, locale: Locale = 'ru') =>
   renderNotification(kind, payload, translator(locale), format(locale))
@@ -55,6 +58,11 @@ const complete: Record<string, Record<string, unknown>> = {
   'team.application_decided': { team_id: 't1', team: 'Eco Coders', status: 'accepted' },
   'hackathon.registered': { hackathon_id: 'h1', title: 'BINOM Hack', team: 'Eco Coders' },
   'hackathon.registration_open': { hackathon_id: 'h1', title: 'BINOM Hack' },
+  'work.reviewed': { work_id: 'w1', title: 'Качество воды', grade: 4 },
+  'work.needs_revision': { work_id: 'w1', title: 'Качество воды', grade: null },
+  'work.hidden': { work_id: 'w1', title: 'Качество воды', reason: 'Чужие фотографии' },
+  'report.new': { report_id: 'r1', target_type: 'work', target_id: 'w1', reason: 'bullying' },
+  'report.resolved': { report_id: 'r1' },
 }
 
 describe('renderNotification, one line per kind', () => {
@@ -98,6 +106,11 @@ describe('renderNotification, one line per kind', () => {
     ['team.application_decided', 'blocks', 'Ответ по заявке', 'Тебя приняли в команду «Eco Coders».'],
     ['hackathon.registered', 'trophy', 'Хакатон', 'Команда «Eco Coders» зарегистрирована на «BINOM Hack».'],
     ['hackathon.registration_open', 'trophy', 'Хакатон', 'Открыта регистрация на хакатон «BINOM Hack».'],
+    ['work.reviewed', 'clipboard', 'Работа проверена', 'Работа «Качество воды» проверена.'],
+    ['work.needs_revision', 'highlighter', 'Нужна доработка', 'Работа «Качество воды»: нужна доработка.'],
+    ['work.hidden', 'shield', 'Работа скрыта', 'Работу «Качество воды» скрыли: Чужие фотографии.'],
+    ['report.new', 'shield', 'Новая жалоба', 'Новая жалоба: Травля или угроза.'],
+    ['report.resolved', 'shield', 'Жалоба рассмотрена', 'Мы посмотрели. Спасибо.'],
   ])('%s', (kind, art, title, body) => {
     expect(render(kind, complete[kind])).toEqual({ art, title, body })
   })
@@ -173,6 +186,27 @@ describe('variants', () => {
     })
     expect(render('hackathon.registered', { team: 'Eco Coders' }).body).toBeNull()
   })
+  it('work.reviewed: the mark stays in the work, whoever looks at the list over a shoulder', () => {
+    for (const locale of ['ru', 'kk', 'en'] as const) {
+      const { title, body } = render('work.reviewed', { ...complete['work.reviewed'], grade: 2 }, locale)
+      expect(`${title} ${body}`).not.toMatch(/\d/)
+    }
+  })
+  it('work.hidden: the title alone when nobody has said why', () => {
+    for (const reason of [null, undefined, '', ' . '])
+      expect(render('work.hidden', { ...complete['work.hidden'], reason })).toEqual({
+        art: 'shield',
+        title: 'Работа скрыта',
+        body: null,
+      })
+  })
+  it('report.new: the reason in the words of the reader, never a code', () => {
+    const body = (reason: unknown, locale?: Locale) => render('report.new', { reason }, locale).body
+    expect(body('personal_data')).toBe('Новая жалоба: Личные данные.')
+    expect(body('personal_data', 'kk')).toBe('Жаңа шағым: Жеке деректер.')
+    expect(body('plagiarism', 'en')).toBe('New report: Plagiarism.')
+    for (const reason of [null, undefined, 'politics', 'constructor', 'bullying.', 7]) expect(body(reason)).toBeNull()
+  })
   it('a reason that ends with a full stop does not get a second one', () => {
     expect(render('initiative.cancelled', { ...action, reason: 'Сильный мороз. ' }).body).toBe(
       '«Субботник» отменили: Сильный мороз.',
@@ -183,7 +217,7 @@ describe('variants', () => {
 describe('payloads nobody can trust', () => {
   it('an unknown kind gets the general title', () => {
     const fallback = { art: 'envelope', title: 'Новое уведомление', body: null }
-    for (const kind of ['work.reviewed', 'team.recruiting', '', 'constructor', '__proto__', 'toString'])
+    for (const kind of ['digest.teacher', 'team.recruiting', '', 'constructor', '__proto__', 'toString'])
       expect(render(kind, { title: 'x' })).toEqual(fallback)
   })
   it('never throws, never shows a hole, a key or a wrong type', () => {

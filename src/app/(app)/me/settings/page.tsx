@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppHeader } from '@/components/shell/app-header'
 import { LanguageSwitcher } from '@/components/shell/language-switcher'
-import { ViewerShell } from '@/components/shell/no-access-screen'
 import { ScrollTo } from '@/components/shell/scroll-to'
 import { SettingsSection } from '@/components/ui/settings-section'
 import { brand } from '@/config/brand'
@@ -11,6 +10,7 @@ import { DataSection } from '@/features/privacy/components/data-section'
 import { PrivacySection } from '@/features/privacy/components/privacy-section'
 import { AccountSection } from '@/features/profile/components/account-section'
 import { getMyProfile } from '@/features/profile/queries'
+import { InboxShell } from '@/features/reviews/components/inbox-shell'
 import type { Locale } from '@/i18n/locales'
 import { requireViewer } from '@/lib/auth/viewer'
 import { toAlmatyLocal } from '@/lib/dates'
@@ -42,7 +42,7 @@ export default async function SettingsPage({ searchParams }: PageProps<'/me/sett
   const place = [me.school, viewer.grade && formatGrade(viewer.grade, locale)].filter(Boolean).join(', ')
 
   return (
-    <ViewerShell viewer={viewer}>
+    <InboxShell viewer={viewer}>
       <div className="lg:min-h-dvh lg:bg-mist" data-testid="settings">
         <div className="mx-auto max-w-reading">
           <AppHeader variant="pushed" onMist title={t('title')} back={viewer.onboarded ? '/me' : '/onboarding'} />
@@ -81,6 +81,6 @@ export default async function SettingsPage({ searchParams }: PageProps<'/me/sett
         </div>
       </div>
       {(section === 'privacy' || section === 'account') && <ScrollTo id={section} />}
-    </ViewerShell>
+    </InboxShell>
   )
 }

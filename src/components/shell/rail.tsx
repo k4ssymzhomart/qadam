@@ -11,6 +11,7 @@ import { activeNavKey, NAV, railItems, type NavItem, type NavRole } from '@/conf
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from './language-switcher'
 import { NotificationBell } from './notification-bell'
+import { SearchButton } from './search-entry'
 
 type RailProps = {
   role: NavRole
@@ -67,15 +68,23 @@ export function Rail({ role, profile, pathname, badges = [], bellBadge }: RailPr
       <Link
         href={NAV[role].tabs[0].href}
         aria-label={tUi('logoHome', { brand: brand.name })}
-        className="flex size-11 items-center justify-center rounded-full"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full"
       >
         <Mark height={24} />
       </Link>
-      <ul className="mt-5 flex flex-col items-center gap-2">{railItems(role).map(item)}</ul>
-      <div className="mt-auto flex flex-col items-center gap-2 self-stretch">
+      {/* In a low window, a phone on its side, only the places scroll: the menu of the languages would be cut off in a bar
+          that scrolls as a whole. The padding leaves room for the focus ring. */}
+      <ul className="scrollbar-hidden mt-4 flex min-h-0 flex-col items-center gap-2 self-stretch overflow-y-auto py-1">
+        {railItems(role).map(item)}
+      </ul>
+      <div className="mt-auto flex shrink-0 flex-col items-center gap-2 self-stretch">
         {/* full rail width, so the menu opens beside the rail rather than over its edge */}
         <LanguageSwitcher variant="compact" side="right" align="end" className="self-stretch justify-center" />
-        <NotificationBell unread={bellBadge} />
+        {/* -mx-px: side by side they take the whole rail, with its border */}
+        <div className="-mx-px flex flex-wrap justify-center">
+          <SearchButton />
+          <NotificationBell unread={bellBadge} />
+        </div>
         <Link
           href={profileItem.href}
           aria-current={active === 'profile' ? 'page' : undefined}

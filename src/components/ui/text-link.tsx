@@ -15,14 +15,14 @@ type TextLinkProps = Omit<ComponentPropsWithoutRef<'a'>, 'href'> & {
 
 const TONE = { violet: 'text-violet', 'violet-press': 'text-violet-press', white: 'text-white' } as const
 
+/** For a button that has to look like the links beside it */
+export const TEXT_LINK =
+  'inline-flex min-h-11 items-center gap-1 text-label font-semibold underline-offset-4 hover:underline focus-visible:underline'
+
 /** Fammy text link (docs/02 §5.2.3): text-label 600, underline on hover and focus, 44 px tall target. */
 export function TextLink({ href, tone = 'violet', external, children, className, ...rest }: TextLinkProps) {
   const t = useTranslations('ui')
-  const classes = cn(
-    'inline-flex min-h-11 items-center gap-1 text-label font-semibold underline-offset-4 hover:underline focus-visible:underline',
-    TONE[tone],
-    className,
-  )
+  const classes = cn(TEXT_LINK, TONE[tone], className)
   if (external) {
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className={classes} {...rest}>

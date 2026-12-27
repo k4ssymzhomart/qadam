@@ -8,8 +8,13 @@ const viewer = { id: me, role: 'student', schoolId: 's', grade: 10, locale: 'kk'
 
 const db = mockDb()
 const track = vi.fn<(event: string, props: unknown, who: unknown) => Promise<void>>()
+const flushTelegram = vi.fn()
+const requireViewer = vi.fn()
+vi.mock('next/cache', () => ({ refresh: vi.fn() }))
+vi.mock('next/server', () => ({ after: (work: () => void) => work() }))
 vi.mock('@/features/analytics/track', () => ({ track }))
-vi.mock('@/lib/auth/viewer', () => ({ requireViewer: async () => viewer }))
+vi.mock('@/features/notifications/telegram-fanout', () => ({ flushTelegram }))
+vi.mock('@/lib/auth/viewer', () => ({ requireViewer }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => db.client }))
 const { createReport } = await import('@/features/reports/actions')
 
@@ -21,6 +26,7 @@ const database = (mine: { details: string | null; created_at: string }[], insert
 
 beforeEach(() => {
   vi.resetAllMocks()
+  requireViewer.mockResolvedValue(viewer)
   vi.useFakeTimers({ now: new Date('2026-12-10T05:00:00Z'), toFake: ['Date'] })
   vi.spyOn(console, 'error').mockImplementation(() => {})
   db.queries.length = 0
@@ -39,6 +45,7 @@ describe('createReport', () => {
       reason: 'plagiarism',
       details: 'Это текст из сети',
     })
+    expect(flushTelegram).toHaveBeenCalledOnce() // the trigger has written to the deputy heads
   })
 
   it('counts the reason and the role, but neither the person nor the grade', async () => {
@@ -69,15 +76,24 @@ describe('createReport', () => {
     expect(await createReport(report)).toEqual(DONE)
     expect(db.writes()).toEqual([])
     expect(track).not.toHaveBeenCalled()
-    // Staff can read all reports of the school: only the own ones count here
+    // RLS gives the own ones; the column that names the reporter is not readable
     expect(db.queries[0]!.filters).toEqual({
-      reporter_id: me,
       target_type: 'work',
       target_id: target,
       reason: 'plagiarism',
       status: 'open',
     })
   })
+
+  it.each([{ isSchoolAdmin: true }, { isAdmin: true }])(
+    '%o reads the reports of others, so nothing is taken for the own one',
+    async (role) => {
+      database([{ details: null, created_at: '2026-12-10T04:51:00Z' }])
+      requireViewer.mockResolvedValueOnce({ ...viewer, ...role })
+      expect(await createReport(report)).toEqual(DONE)
+      expect(db.queries.map(({ op }) => op)).toEqual(['insert'])
+    },
+  )
 
   it('later the school has it already, unless there is something new to say', async () => {
     const before = [{ details: 'Это из сети', created_at: '2026-12-09T05:00:00Z' }]
@@ -92,13 +108,14 @@ describe('createReport', () => {
 
   it.each([
     ['rate_limited', 'P0001', 'common.report.tooMany'],
-    ['cannot_report_own', 'P0001', 'errors.forbidden'],
+    ['cannot_report_own', 'P0001', 'errors.cannot_report_own'],
     ['new row violates row-level security policy', '42501', 'errors.forbidden'],
     ['fetch failed', '', 'errors.generic'],
   ])('%s has its words, and the log only a code', async (message, code, key) => {
     database([], refused(message, code))
     expect(await createReport(report)).toEqual({ ok: false, error: { key } })
     expect(track).not.toHaveBeenCalled()
+    expect(flushTelegram).not.toHaveBeenCalled()
     expect(vi.mocked(console.error).mock.calls).toEqual([[{ scope: 'reports.create', code }]])
   })
 })

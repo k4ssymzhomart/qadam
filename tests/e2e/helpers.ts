@@ -35,9 +35,24 @@ export const SAMPLE: Record<Role, { path: string; active: string; tabs: string[]
   },
 }
 
-/** Waits until React has hydrated the page (the root layout sets data-hydrated on <html>). */
+/**
+ * Waits until React has hydrated the page: the frame (the root layout sets data-hydrated on <html>) and every part that
+ * streams in behind a loading.tsx. Such a part can be seen a moment before its buttons work, and a slow machine lost the
+ * first key press there.
+ */
 export async function hydrated(page: Page) {
   await expect(page.locator('html[data-hydrated]')).toHaveCount(1)
+  await page.waitForFunction(
+    () =>
+      // A page that turns out to be «not found» leaves its empty holder (`S:`) in the document: only the placeholder counts
+      !document.querySelector('template[id^="B:"]') &&
+      // Not the hidden inputs React itself writes into a form that posts without scripts: it never takes them over
+      Array.from(document.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea')).every(
+        (el) => Object.keys(el).some((key) => key.startsWith('__reactProps$')),
+      ),
+    undefined,
+    { timeout: 15_000 },
+  )
 }
 
 /** Every visible interactive element is ≥ 44 × 44 itself or through a ≥ 44 px ::before (P1 §6.4 hit area). */

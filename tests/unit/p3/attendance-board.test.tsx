@@ -525,13 +525,10 @@ describe('AttendanceBoard · a coordinator (P3-S15)', () => {
 describe('AttendanceSkeleton', () => {
   afterEach(() => {
     pathname = '/teacher/initiatives/i-1'
-    vi.useRealTimers()
   })
-  /** The heights of its blocks, once it shows */
+  /** The heights of its blocks */
   const blocks = () => {
-    vi.useFakeTimers()
     const { container } = renderWithIntl(<AttendanceSkeleton />)
-    act(() => void vi.advanceTimersByTime(300))
     return [...container.querySelectorAll<HTMLElement>('[data-variant="card"] > [style]')].map((el) => el.style.height)
   }
   it('keeps the place of the title and of the counts', () => {

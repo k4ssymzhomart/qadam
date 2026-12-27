@@ -20,6 +20,8 @@ type ConfirmSheetProps = Omit<SheetProps, 'art' | 'title' | 'description' | 'chi
   cancelLabel?: string
   /** The ghost's own action (e.g. leave a flow without saving, docs/02 §6.2 item 5); defaults to `onClose`. */
   onCancel?: () => void
+  /** Where the phase prompt names the button; `confirm-sheet-confirm` everywhere else */
+  confirmTestId?: string
 }
 
 /** Confirmation preset of `Sheet` (docs/02 §5.4.3): the primary stays ink, also for destructive actions. */
@@ -31,6 +33,7 @@ export function ConfirmSheet({
   onConfirm,
   cancelLabel,
   onCancel,
+  confirmTestId = 'confirm-sheet-confirm',
   onClose,
   dismissible = true,
   ...rest
@@ -58,7 +61,7 @@ export function ConfirmSheet({
       dismissible={dismissible && !pending}
       footer={
         <>
-          <Button size="lg" block loading={pending} onClick={() => void confirm()} data-testid="confirm-sheet-confirm">
+          <Button size="lg" block loading={pending} onClick={() => void confirm()} data-testid={confirmTestId}>
             {confirmLabel}
           </Button>
           <Button

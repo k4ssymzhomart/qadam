@@ -17,8 +17,8 @@ type FilterSheetProps = Omit<
   children: ReactNode
   /** How many results the choice gives; null while they are being counted */
   count: number | null
-  /** `show` gets the count, or «…» while it is not known */
-  labels: { reset: string; show: (n: number | '…') => string }
+  /** `show` gets the count, or «…» while it is not known. `found` says it aloud: «Найдено: {n}», unless it is no total. */
+  labels: { reset: string; show: (n: number | '…') => string; found?: (n: number) => string }
   onReset: () => void
   /** Applies the choice; the caller closes the sheet */
   onShow: () => void
@@ -55,7 +55,9 @@ export function FilterSheet({
           <Button variant="ghost" block onClick={onReset} data-testid={resetTestId}>
             {labels.reset}
           </Button>
-          <VisuallyHidden role="status">{count !== null && sheet.open && t('found', { n: count })}</VisuallyHidden>
+          <VisuallyHidden role="status">
+            {count !== null && sheet.open && (labels.found?.(count) ?? t('found', { n: count }))}
+          </VisuallyHidden>
         </>
       }
     >

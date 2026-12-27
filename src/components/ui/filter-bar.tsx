@@ -78,7 +78,8 @@ export function FilterBar({
       )}
       {...rest}
     >
-      <ChipGroup selection="none" layout="scroll" legend={legend}>
+      {/* «Фильтры · 2» says that some are set, also when their chips lie past the edge */}
+      <ChipGroup selection="none" layout="scroll" follows={false} legend={legend}>
         <Chip
           as="filterTrigger"
           id={triggerId}

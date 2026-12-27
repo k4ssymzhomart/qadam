@@ -45,6 +45,8 @@ export type WorkCardItem = {
   status: WorkStatus | null
   /** «3 файла · 12 дек.» */
   meta: string | null
+  /** Only in `mine`: when it last moved, for the table of the desktop */
+  updated?: string
   /** The raw role title a recruiting team looks for: «Ищут: дизайнер» */
   wanted: string | null
 }
@@ -71,8 +73,8 @@ export type OwnWork = {
   round: number
   timeline: WorkTimelineItem[]
   feedback: WorkFeedback | null
-  /** Hidden by the school; `reason` is null when the notification is gone */
-  hidden: { reason: string | null } | null
+  /** `reports`: until the school decides. Else the school has hidden it; `reason` is null once the notification is gone */
+  hidden: 'reports' | { reason: string | null } | null
   team: { id: string; name: string; members: { name: string; avatar: ArtName | null }[]; total: number } | null
   /** `open`: it takes materials now, and the team hands them in on the page of the hackathon */
   hackathon: { id: string; title: string; open: boolean } | null
@@ -93,6 +95,8 @@ export type WorkPage = {
   coverUrl: string | null
   status: WorkStatus
   visibility: WorkVisibility
+  /** A public work that somebody has reported: the showcase has no page of it until the school has decided */
+  held?: true
   authorDisplay: AuthorDisplay
   /** null reads «Автор скрыт» */
   author: string | null
@@ -108,7 +112,10 @@ export type WorkPage = {
 }
 
 /** /explore/works/[id]: from `showcase_work` alone */
-export type PublicWork = Omit<WorkPage, 'status' | 'visibility' | 'authorDisplay' | 'authorCard' | 'wanted' | 'own'>
+export type PublicWork = Omit<
+  WorkPage,
+  'status' | 'visibility' | 'held' | 'authorDisplay' | 'authorCard' | 'wanted' | 'own'
+>
 
 /** What the builder and the editor start from. Empty strings mean «not filled in yet». */
 export type WorkFormValues = {

@@ -289,7 +289,7 @@ test('the first certificate is celebrated once and stays in the list', async ({ 
   await party.getByRole('button', { name: 'Открыть' }).click()
   await expect(party).toHaveCount(0)
 
-  const row = page.getByTestId('certificate-row')
+  const row = page.getByTestId('certificate-card')
   await expect(row).toHaveCount(1)
   await expect(row).toContainText(action.title)
   await expect(row).toContainText('Волонтёрские часы')
@@ -334,7 +334,7 @@ test('a page that fails keeps the bars, and «Повторить» reads it agai
   const retry = failed.getByRole('button', { name: 'Повторить' })
   const pages = [
     { path: '/notifications', repair: setNote, whole: 'notification-item' },
-    { path: '/me/certificates', repair: setCertificate, whole: 'certificate-row' },
+    { path: '/me/certificates', repair: setCertificate, whole: 'certificate-card' },
   ]
   for (const { path, repair, whole } of pages) {
     await open(page, path)

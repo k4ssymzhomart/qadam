@@ -14,6 +14,8 @@ export function useSheet<T>(initial: T | null = null) {
       setValue(next)
       setOpen(true)
     },
+    /** For what is chosen inside: a field that hands in its last word while the sheet closes does not open it again. */
+    change: (next: T) => setValue((now) => (now === null ? null : next)),
     close: () => setOpen(false),
     sheet: { open, onClose: () => setOpen(false), onAfterClose: () => setValue(null) },
   }

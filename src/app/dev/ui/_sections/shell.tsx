@@ -46,7 +46,7 @@ export function ShellSection() {
     <>
       <GallerySection id="app-header" title="AppHeader">
         <Frame height="h-48">
-          <AppHeader variant="root" title="Главная" bellBadge showSearch />
+          <AppHeader variant="root" title="Главная" bellBadge />
         </Frame>
         <Frame height="h-48">
           <AppHeader variant="pushed" title="Субботник в Ботаническом саду" back="/dev/ui" />

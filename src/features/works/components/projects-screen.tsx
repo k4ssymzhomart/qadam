@@ -4,9 +4,12 @@ import type { ReactNode } from 'react'
 import { HackathonCard } from '@/components/hackathons/hackathon-card'
 import { AppHeader } from '@/components/shell/app-header'
 import { TeamCallCard } from '@/components/teams/team-call-card'
+import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SectionHeader } from '@/components/ui/section-header'
 import { Skeleton } from '@/components/ui/skeleton'
+import { StatusPill } from '@/components/ui/status-pill'
+import { TextLink } from '@/components/ui/text-link'
 import { WorkCard } from '@/components/works/work-card'
 import { getHackathonCards } from '@/features/hackathons/queries'
 import { getTeamsFeed } from '@/features/teams/queries'
@@ -14,8 +17,10 @@ import { FeedPage } from '@/features/volunteer/components/feed-header'
 import { RefreshOnReturn } from '@/features/volunteer/components/refresh-on-return'
 import type { Locale } from '@/i18n/locales'
 import type { Viewer } from '@/lib/auth/viewer'
+import { cn } from '@/lib/cn'
 import type { ProjectsState } from '../feed-state'
 import { getCallWorks, getWorksFeed } from '../queries'
+import type { WorkCardItem } from '../types'
 import { NoWorksFound, ProjectsControls, ShowMoreWorks } from './projects-controls'
 import { NewWork, NoWorksYet, OpenTeamCall, SchoolCard } from './projects-start'
 
@@ -80,25 +85,64 @@ async function loadWorks({ viewer, state }: ScreenProps): Promise<Segment> {
       found,
     }
   }
+  const mine = state.chip === 'mine'
   return {
     found,
     list: (
       <>
-        <ul className={GRID}>
+        <ul className={cn(GRID, mine && 'lg:hidden')}>
           {items.map((work) => (
-            <WorkCard
-              key={work.id}
-              as="li"
-              titleAs="h2"
-              work={work}
-              context={state.chip === 'mine' ? 'mine' : 'school'}
-            />
+            <WorkCard key={work.id} as="li" titleAs="h2" work={work} context={mine ? 'mine' : 'school'} />
           ))}
         </ul>
+        {mine && <MyWorksTable works={items} />}
         <ShowMoreWorks shown={items.length} more={more} />
       </>
     ),
   }
+}
+
+/** «Мои» from 1200 px (docs/02 §7.9): what stands where, at a glance. Below that the cards say the same. */
+function MyWorksTable({ works }: { works: WorkCardItem[] }) {
+  const t = useTranslations('projects')
+  const caption = useTranslations('home')('myWorks')
+  return (
+    <DataTable
+      caption={caption}
+      className="hidden lg:block"
+      rows={works}
+      rowKey={({ id }) => id}
+      rowTestId="my-works-row"
+      empty={null}
+      columns={[
+        {
+          key: 'title',
+          header: t('table.title'),
+          rowHeader: true,
+          className: 'min-w-65',
+          cell: ({ href, title }) => (
+            <TextLink href={href} className="wrap-anywhere">
+              {title}
+            </TextLink>
+          ),
+        },
+        {
+          key: 'type',
+          header: t('table.type'),
+          cell: ({ type }) => (type === 'project' ? t('type.project') : t('type.research')),
+        },
+        {
+          key: 'status',
+          header: t('table.status'),
+          className: 'whitespace-nowrap',
+          cell: ({ status }) =>
+            status && <StatusPill kind="work_status" status={status} label={t(`status.${status}`)} />,
+        },
+        { key: 'updated', header: t('table.updated'), className: 'whitespace-nowrap', cell: ({ updated }) => updated },
+      ]}
+      data-testid="my-works-table"
+    />
+  )
 }
 
 /** Mine, recruiting or not, then those of my school that look for people (P4-S9). */

@@ -1,3 +1,4 @@
+import { CabinetsSection } from './_sections/cabinets'
 import { DisplaySection } from './_sections/display'
 import { FilesSection } from './_sections/files'
 import { FoundationSection } from './_sections/foundation'
@@ -23,6 +24,7 @@ export default function GalleryPage() {
       <VolunteerSection />
       <WorksSection />
       <FilesSection />
+      <CabinetsSection />
     </main>
   )
 }

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { createParticipant } from './fixtures/attendance'
 import { signIn, signInAs } from './fixtures/sign-in'
-import { clientFor, createStudent, createTeacher, dropWaiting, service } from './fixtures/users'
+import { clientFor, createStudent, createTeacher, dropWaiting, seeded, service } from './fixtures/users'
 import { authors, createWork, dropWorks, SAMPLE_PDF, SAMPLE_PNG, savedAs, storedWork, worksOf } from './fixtures/works'
 import { hydrated, overflows, pick, smallTargets, squeezed } from './helpers'
 
@@ -44,6 +44,11 @@ const choose = async (page: Page, field: string, value: string) => {
 /** What is in the page twice, for phones and for wider screens, or in a menu that is closed */
 const seen = (page: Page, testId: string) => page.getByTestId(testId).filter({ visible: true })
 const card = (page: Page, id: string) => page.locator(`[data-testid="work-card"][data-id="${id}"]`)
+/** A work of one's own on «Мои»: a card, from 1200 px a row of the table (P5 §6.2.15a) */
+const mine = (page: Page, id: string) =>
+  card(page, id)
+    .or(page.locator(`[data-testid="my-works-row"][data-id="${id}"]`))
+    .filter({ visible: true })
 /** Everything the server sends for this address, the data for React included, and not only what is drawn */
 const source = async (page: Page, path: string) => {
   const response = await page.request.get(path)
@@ -172,9 +177,9 @@ test('a research goes step by step to a teacher and is taken back', async ({ pag
   expect(told).toEqual([{ user_id: teacher.id, kind: 'work.submitted' }])
 
   await page.getByTestId('work-sent-mine').click()
-  await expect(card(page, id).getByTestId('work-card-status')).toHaveText('На проверке')
+  await expect(mine(page, id)).toContainText('На проверке')
   await checkScreen(page)
-  await card(page, id).getByRole('link', { name }).click()
+  await mine(page, id).getByRole('link', { name }).click()
   await expect(page.getByTestId('work-status')).toHaveText('На проверке')
   await expect(page.getByTestId('work-file-row')).toHaveCount(2)
   await checkScreen(page)
@@ -351,7 +356,7 @@ test('what is missing is named and leads to its field; the first work ever is ce
   await expect(party).toBeVisible()
   await checkScreen(page)
   await party.getByRole('link', { name: 'К моим работам' }).click()
-  await expect(card(page, id).getByTestId('work-card-status')).toHaveText('На проверке')
+  await expect(mine(page, id)).toContainText('На проверке')
   expect(await storedWork(id)).toMatchObject({
     status: 'submitted',
     body: DESCRIPTION,
@@ -381,7 +386,7 @@ test('the ✕ asks before text is lost', async ({ page }) => {
   await expect(toast(page, 'Черновик сохранён')).toBeVisible()
   const drafts = await worksOf(author)
   expect(drafts).toMatchObject([{ type: 'research', title: name, body: DESCRIPTION, status: 'draft' }])
-  await expect(card(page, drafts[0]!.id).getByTestId('work-card-status')).toHaveText('Черновик')
+  await expect(mine(page, drafts[0]!.id)).toContainText('Черновик')
 })
 
 // P4-S1
@@ -1141,15 +1146,15 @@ test('a work that the school has hidden is gone for schoolmates, and its author 
     id,
     title: name,
     author,
-    teacher,
   } = await createWork({
     status: 'reviewed',
     reviewed_at: new Date().toISOString(),
   })
   const reader = await signInAs(browser, await createStudent(), '/projects')
   await expect(card(reader, id)).toBeVisible()
+  // Hiding is for the school_admin alone (P5 §5.2)
   const { error } = await (
-    await clientFor(teacher)
+    await seeded('zavuch@binom.test')
   ).rpc('moderate_work', { p_work_id: id, p_hidden: true, p_reason: 'на фото видны чужие лица' })
   expect(error).toBeNull()
 

@@ -280,22 +280,12 @@ export async function getStudentDetails(userId: string): Promise<StudentDetails 
 
 // Admin -----------------------------------------------------------------------------------------------------
 
-export type AdminTotals = Record<'student' | 'teacher' | 'school_admin' | 'committee' | 'admin' | 'schools', number>
-
-export async function getAdminTotals(): Promise<AdminTotals> {
+/** All of them, also those that are not active */
+export async function getSchoolCount(): Promise<number> {
   const { supabase } = await context()
-  const roles = ['student', 'teacher', 'school_admin', 'committee', 'admin'] as const
-  const count = { count: 'exact', head: true } as const
-  const [schools, ...people] = await Promise.all([
-    supabase.from('schools').select('id', count),
-    // A new account is a student until onboarding decides, so only finished ones count
-    ...roles.map((r) => supabase.from('profiles').select('id', count).eq('role', r).not('onboarded_at', 'is', null)),
-  ])
-  check('totals', schools.error ?? people.find((p) => p.error)?.error ?? null)
-  return Object.fromEntries([
-    ['schools', schools.count ?? 0],
-    ...roles.map((r, i) => [r, people[i]!.count ?? 0]),
-  ]) as AdminTotals
+  const { count, error } = await supabase.from('schools').select('id', { count: 'exact', head: true })
+  check('schools', error)
+  return count ?? 0
 }
 
 /** Waiting teachers and «Завуч» requests of every school, the longest wait first. */

@@ -113,6 +113,7 @@ export const DB_ERROR_KEYS = new Set<string>([
   'signup_already_confirmed',
   'too_many_applications',
   'cannot_report_own',
+  'work_changed',
   'email_domain_blocked',
   'live_data_exists',
   'correction_window_closed',

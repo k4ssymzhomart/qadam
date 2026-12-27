@@ -109,7 +109,12 @@
     "verifiedBySchool": "Verified by the school: {school}",
     "verifiedReviewer": "Confirmed by {name}",
     "ahead": "upcoming",
-    "partnerSeal": "{name} seal"
+    "partnerSeal": "{name} seal",
+    "pages": "Pages",
+    "pageRange": "{from}–{to}",
+    "pageRangeOf": "{from}–{to} of {total}",
+    "prevPage": "Previous page",
+    "nextPage": "Next page"
   },
   "nav": {
     "home": "Home",
@@ -137,7 +142,12 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "roleLegend": "Who are you?",
-    "haveCode": "I have a code"
+    "haveCode": "I have a code",
+    "stats": {
+      "hours": "{n, plural, one {# hour} other {# hours}}",
+      "works": "{n, plural, one {# work} other {# works}}",
+      "actions": "{n, plural, one {# action} other {# actions}}"
+    }
   },
   "auth": {
     "google": "Continue with Google",
@@ -336,7 +346,8 @@
     "week": "This week: {n}",
     "certificatesCount": "Certificates · {n}",
     "forYou": "For you",
-    "teamCalls": "Teams looking for people"
+    "teamCalls": "Teams looking for people",
+    "downloadPortfolio": "Download portfolio (PDF)"
   },
   "volunteer": {
     "feed": {
@@ -611,7 +622,10 @@
       "chooseMissing": "No student chosen."
     },
     "alreadyMarked": "{name} — already marked",
-    "unmarked": "Mark removed"
+    "unmarked": "Mark removed",
+    "table": {
+      "caption": "Participants of the action"
+    }
   },
   "projects": {
     "type": {
@@ -843,7 +857,17 @@
     "withdrawTitle": "Withdraw the work from review?",
     "withdrawBody": "It goes back to your drafts. You can send it again at any time.",
     "notReadyTitle": "Finish your work first",
-    "noSurnameAuthor": "The author's surname isn't in the files"
+    "noSurnameAuthor": "The author's surname isn't in the files",
+    "hidden": {
+      "reports": "Your work is temporarily hidden after a report. The school will check it and decide."
+    },
+    "defendedOn": "Defended · {date}",
+    "table": {
+      "title": "Title",
+      "type": "Type",
+      "status": "Status",
+      "updated": "Updated"
+    }
   },
   "teams": {
     "looking": "Team is recruiting",
@@ -1125,10 +1149,33 @@
     "inboxEmpty": "All done.",
     "inboxEmptyBody": "New works and requests show up here.",
     "firstRunTitle": "Create your first action",
-    "firstRunBody": "The Actions section opens soon.",
+    "firstRunBody": "Students will see it in their feed and can sign up.",
     "inbox": {
       "newTeachers": "New teachers",
-      "students": "Students waiting for confirmation"
+      "students": "Students waiting for confirmation",
+      "title": "Inbox",
+      "ctaConfirm": "Confirm participants",
+      "ctaCreate": "Create an action",
+      "mark": "Mark",
+      "age": "{days, plural, =0 {today} one {# day} other {# days}}",
+      "oldest": "Longest wait: {age}",
+      "confirmRow": "{n} marked · certificates not issued yet",
+      "needsCurator": "needs a curator",
+      "reviews": "Waiting for review",
+      "proposals": "Student proposals",
+      "confirm": "Confirm participants",
+      "today": "Today",
+      "reports": "Reports",
+      "waiting": "{days, plural, =0 {waiting since today} one {waiting # day} other {waiting # days}}",
+      "teamNamed": "{name} · {n, plural, one {# student} other {# students}}",
+      "askedYou": "asks you to be the curator",
+      "askedOther": "asked for {name}",
+      "confirmNamed": "Confirm: {name}",
+      "notOursNamed": "Not our student: {name}",
+      "markNamed": "Mark: {title}",
+      "newWorks": "New works",
+      "worksCount": "{n, plural, one {# work} other {# works}}",
+      "openQueue": "Open the queue"
     },
     "school": {
       "teachers": "Teachers",
@@ -1220,7 +1267,39 @@
       "noGrants": "No coordinators yet.",
       "noTargets": "Nothing to choose right now.",
       "noGrant": "No active status.",
-      "timeMissing": "Choose a time."
+      "timeMissing": "Choose a time.",
+      "reports": "Reports",
+      "reportCount": "{n, plural, one {# report} other {# reports}}",
+      "hideReason": "Reason (the author will see it)",
+      "hideTitle": "Hide this work?",
+      "hideBody": "Only the author and the school's teachers will see it. The author sees the reason.",
+      "keepTitle": "Keep it as it is?",
+      "keepBody": "The reports close and their authors get an answer.",
+      "open": "Open",
+      "target": {
+        "work": "Work",
+        "initiative": "Action",
+        "team": "Team",
+        "hackathon": "Hackathon",
+        "profile": "Profile"
+      },
+      "held": "Off the showcase until you decide",
+      "hiddenByReports": "Also hidden from the school feed until you decide",
+      "stats": "Statistics",
+      "hide": "Hide",
+      "keep": "Keep",
+      "hideWork": "Hide the work",
+      "hideNamed": "Hide: {title}",
+      "keepNamed": "Keep: {title}",
+      "openNamed": "Open: {title}",
+      "latestReport": "From a report: {text}",
+      "lastReport": "Latest report: {date}",
+      "itemGone": "This item was deleted",
+      "hiddenToast": "Work hidden",
+      "keptToast": "Reports closed",
+      "reportsNote": "We don't show who sent a report.",
+      "reportsEmptyBody": "New reports show up here.",
+      "actOnPage": "Act on the item's own page first, then close the reports."
     },
     "reapplyLimit": "You can't send another request today. Try again tomorrow.",
     "initiatives": {
@@ -1286,14 +1365,186 @@
       "startPassed": "The date of this action has passed. Change it or send the action back to the student.",
       "withStudent": "This is a student's draft. It appears under “Awaiting approval” when the student sends it.",
       "toProposals": "Go to proposals"
+    },
+    "review": {
+      "title": "Review",
+      "panelTitle": "Mark the work",
+      "commentForStudent": "Comment for the student",
+      "defenceDate": "Defence date",
+      "defenceHelper": "The student gets a certificate automatically.",
+      "recordDefence": "Record the defence",
+      "saved": "Mark saved",
+      "withdrawn": "The author withdrew the work",
+      "files": "Files",
+      "about": "About the work",
+      "previous": "Previous feedback · {date}",
+      "seg": {
+        "waiting": "Waiting",
+        "mine": "Mine",
+        "done": "Done"
+      },
+      "queue": "Queue ({n})",
+      "filter": {
+        "type": "Type",
+        "subject": "Subject",
+        "grade": "Grade",
+        "round": "Round",
+        "allTypes": "All types",
+        "allSubjects": "All subjects",
+        "allGrades": "All grades",
+        "allRounds": "All rounds"
+      },
+      "emptyBody": "New works show up here.",
+      "markRequired": "Choose a mark from 1 to 5.",
+      "commentRequired": "Write a comment for the student.",
+      "dateInFuture": "The defence date can't be in the future.",
+      "dateBeforeSubmit": "The defence date can't be before the work was submitted.",
+      "start": "Start reviewing",
+      "accept": "Mark as reviewed",
+      "return": "Send back for changes",
+      "reopen": "Reopen for changes",
+      "mark": "Mark",
+      "defence": "Defence held",
+      "next": "Next work",
+      "alreadyDone": "Already reviewed by {name}.",
+      "chipSources": "Add sources",
+      "chipTemplate": "Use the template",
+      "chipPii": "Remove personal data from the files",
+      "chipGreat": "Great work",
+      "discuss": "You can discuss it in person.",
+      "empty": "All caught up.",
+      "filteredEmptyBody": "Remove some filters.",
+      "emptyMine": "Nobody has sent you a work yet.",
+      "emptyMineBody": "Works whose authors chose you as the reviewer show up here.",
+      "emptyDone": "No decisions yet.",
+      "emptyDoneBody": "Works you've reviewed show up here.",
+      "caption": "Queue of works",
+      "col": {
+        "work": "Work",
+        "author": "Author",
+        "waiting": "Waiting",
+        "date": "Date"
+      },
+      "decision": "Decision",
+      "chips": "Quick phrases",
+      "submittedOn": "Sent {date}",
+      "asked": "The student asked {name} to review it. You can decide too.",
+      "reopenHint": "While the student makes changes, the work is off the showcase and out of the school feed.",
+      "defenceSaved": "Defence recorded",
+      "withStudent": "The student is making changes.",
+      "unavailableBody": "It may have been withdrawn, or the link is out of date.",
+      "toQueue": "To the queue",
+      "keys": "Keys J and K: next and previous work",
+      "signedOut": "You're signed out, so the decision wasn't saved. Copy your comment and sign in again.",
+      "hidden": {
+        "reports": "This work was reported. Until a decision, only the author and the school's teachers can see it.",
+        "moderation": "The school hid this work. Only the author and the school's teachers can see it."
+      },
+      "toReports": "To the reports",
+      "showAgain": "Show again",
+      "showAgainTitle": "Show this work again?",
+      "showAgainBody": "Everyone the author shared it with will see it again.",
+      "shownAgain": "The work is visible again",
+      "reportsFirst": "Handle the reports on this work first.",
+      "dateRequired": "Enter the defence date.",
+      "notSent": "Your comment wasn't sent:",
+      "lessText": "Show less"
     }
   },
   "committee": {
     "seatRevokedTitle": "Committee access is closed.",
-    "seatRevokedBody": "If this is a mistake, contact the {brand} admin."
+    "seatRevokedBody": "If this is a mistake, contact the {brand} admin.",
+    "title": "Find students",
+    "count": "{n, plural, one {# student} other {# students}}",
+    "countAtLeast": "{n}+ students",
+    "filter": {
+      "direction": "Direction",
+      "skills": "Skills",
+      "topics": "Research topics",
+      "achievements": "Verified achievements",
+      "hours": "Hours",
+      "grade": "Grade",
+      "school": "School",
+      "defendedProject": "Defended project",
+      "hoursFrom": "{n}+ h",
+      "showAtLeast": "Show {n}+",
+      "addSkill": "Add a skill",
+      "addTopic": "Add a topic",
+      "skillHint": "For example: Python, design",
+      "topicHint": "For example: ecology, water",
+      "anySchool": "Any school",
+      "gradeRange": "Grades {from}–{to}"
+    },
+    "intro": "You only see students who opened their profile to committees, and only school-verified data. Every view is logged: the student sees your university's name.",
+    "shortlistRemove": "Remove from shortlist",
+    "allVerified": "All data is verified by the school",
+    "sections": {
+      "research": "Research",
+      "projects": "Projects",
+      "certificates": "Certificates",
+      "volunteering": "Volunteering",
+      "about": "About",
+      "interests": "Interests"
+    },
+    "volunteerSummary": "{hours} h · {n, plural, one {# action} other {# actions}} · since {month}",
+    "contactsNote": "Contacts aren't shown. Reach the student through the school.",
+    "teamWork": "Team work",
+    "verifiedBy": "Verified by {name} · {school} · {date}",
+    "note": "Note",
+    "noteHelper": "Only you see it. Up to 200 characters.",
+    "remove": "Remove",
+    "export": "Export",
+    "shortlistStrip": "Shortlist · {n, plural, one {# student} other {# students}}",
+    "empty": "No open profiles yet.",
+    "emptyBody": "You only see students who opened their profile to committees.",
+    "filteredEmpty": "Nobody found.",
+    "filteredEmptyBody": "Change the filters.",
+    "resetFilters": "Reset filters",
+    "shortlistEmptyBody": "Star students in search.",
+    "preview": {
+      "notice": "This is how admissions committees see your profile.",
+      "hiddenNotice": "Committees can't see you right now. You can turn this on in settings.",
+      "empty": "Nothing to show yet.",
+      "emptyBody": "Reviewed works, hours and certificates show up here.",
+      "openSettings": "Open settings"
+    },
+    "searchPlaceholder": "Topic, skill or name",
+    "shortlistAdd": "Add to shortlist",
+    "downloadPdf": "Download PDF",
+    "hidden": "This student hid their profile from committees.",
+    "watermark": "Exported by {institution}, {date}",
+    "shortlistEmpty": "Your shortlist is empty.",
+    "findStudents": "Find students",
+    "moreTags": "{n} more",
+    "starNamed": "On the shortlist: {name}",
+    "added": "Added to your shortlist",
+    "removed": "Removed from your shortlist",
+    "open": "Open",
+    "openNamed": "Open: {name}",
+    "col": {
+      "student": "Student",
+      "directions": "Directions"
+    },
+    "tableCaption": "Students found",
+    "view": {
+      "label": "List view",
+      "table": "Table",
+      "cards": "Cards"
+    },
+    "glance": "Student at a glance",
+    "openNote": "Opening the portfolio is logged: the student sees your university's name.",
+    "limitedTitle": "Too many views this hour.",
+    "limitedBody": "Wait a little and open the portfolio again.",
+    "backToSearch": "Back to search",
+    "verifiedByNoName": "Verified · {school} · {date}",
+    "volunteerSummaryShort": "{hours} h · {n, plural, one {# action} other {# actions}}",
+    "noHours": "No confirmed hours yet.",
+    "noteFor": "Note: {name}",
+    "removeNamed": "Remove: {name}",
+    "signedOut": "You're signed out, and the note isn't saved. Copy the text and sign in again.",
+    "linksForSchool": "Only the school can see the links in this work."
   },
   "admin": {
-    "users": "Users",
     "byRole": {
       "student": "Students",
       "teacher": "Teachers",
@@ -1377,7 +1628,6 @@
     "nameHint": "2–160 characters.",
     "alreadyDecided": "Already decided. The list is updated."
   },
-  "launch": {},
   "scan": {
     "paused": "No network — scanner paused",
     "coordOnly": "The scanner is for coordinators only",
@@ -1420,9 +1670,34 @@
     "status": {
       "issued": "Valid",
       "revoked": "Revoked"
-    }
+    },
+    "seg": {
+      "all": "All",
+      "volunteer": "Volunteering",
+      "projects": "Projects",
+      "hackathons": "Hackathons"
+    },
+    "sheetTitle": {
+      "participation": "Certificate of participation",
+      "volunteer_hours": "Volunteer hours certificate",
+      "project_defense": "Project defence certificate",
+      "hackathon": "Hackathon certificate",
+      "award": "Award"
+    },
+    "issuedOn": "Issued {date}",
+    "hoursValue": "{hours} h",
+    "confirmedBy": "Confirmed by {school}",
+    "segEmpty": "Nothing in this section yet.",
+    "revokedNote": "This certificate is no longer valid. You can ask your school why.",
+    "code": "Code"
   },
-  "verify": {},
+  "verify": {
+    "title": "Verify a certificate",
+    "submit": "Verify",
+    "lead": "Enter the code from the certificate. It starts with QDM.",
+    "codeLabel": "Certificate code",
+    "wrongFormat": "Check the letters and digits."
+  },
   "notifications": {
     "signup_registered": {
       "body": "You're in: “{title}”, {date}.",
@@ -1539,9 +1814,28 @@
     "work_submitted": {
       "title": "Work to review",
       "body": "New work to review: “{title}”."
+    },
+    "work_reviewed": {
+      "title": "Your work was reviewed",
+      "body": "“{title}” was reviewed."
+    },
+    "work_needs_revision": {
+      "title": "Needs changes",
+      "body": "“{title}” needs changes."
+    },
+    "work_hidden": {
+      "title": "Work hidden",
+      "body": "“{title}” was hidden: {reason}."
+    },
+    "report_new": {
+      "title": "New report",
+      "body": "New report: {reason}."
+    },
+    "report_resolved": {
+      "title": "Report reviewed",
+      "body": "We've looked into it. Thank you."
     }
   },
-  "telegram": {},
   "settings": {
     "deletePendingTitle": "Your account will be deleted on {date}.",
     "deletePendingBody": "You can change your mind until then.",
@@ -1750,9 +2044,34 @@
     "consentMissing": "Not recorded",
     "consentRequested": "We asked your school.",
     "consentAlreadyRequested": "Already asked — your school will see the request.",
-    "needConsent": "A parent's consent is needed. Ask your school to record it."
+    "needConsent": "A parent's consent is needed. Ask your school to record it.",
+    "viewersEmpty": "Nobody has viewed it yet.",
+    "viewerAdmin": "{brand} administrator",
+    "viewers": "Who viewed my profile",
+    "preview": "How committees see me",
+    "viewersEmptyBody": "When an admissions committee opens your portfolio, the university and the date show up here."
   },
-  "search": {},
+  "search": {
+    "placeholder": "Actions, works, hackathons",
+    "recent": "Recent",
+    "minChars": "Type at least 2 characters.",
+    "found": "Found: {n}",
+    "sections": {
+      "all": "All",
+      "initiatives": "Volunteering",
+      "works": "Works",
+      "hackathons": "Hackathons",
+      "teams": "Teams",
+      "profiles": "People"
+    },
+    "empty": "Nothing found. Try another word.",
+    "placeholderStaff": "Actions, works, hackathons, people",
+    "emptyStaff": "Nothing found. Try another word.",
+    "recentNote": "Kept on this device only.",
+    "clearRecent": "Clear recent searches",
+    "sectionLabel": "Where to search",
+    "showMore": "Show more: {section}"
+  },
   "explore": {
     "title": "School showcase",
     "empty": "Works will appear here soon.",
@@ -1906,7 +2225,7 @@
     "adult_on_site_required": "Tick “An adult will be there” — this action is off campus.",
     "signup_already_confirmed": "The list is already confirmed — only the deputy principal can change hours now.",
     "too_many_applications": "You already have 5 applications waiting. Wait for an answer or withdraw one.",
-    "cannot_report_own": "You can't report your own content — you can edit it instead.",
+    "cannot_report_own": "You can't report your own content.",
     "email_domain_blocked": "Temporary inboxes aren't accepted. Sign in with Google or use your own email.",
     "live_data_exists": "Live coupons exist — you can't switch back to test mode.",
     "correction_window_closed": "A certificate can be corrected within 7 days of issue. Now only the admin can do it.",
@@ -1917,7 +2236,9 @@
     "pseudonym_banned": "That word isn't allowed in a pseudonym. Try another.",
     "team_frozen": "The team can't change after the hackathon starts.",
     "workUnavailable": "This work isn't available",
-    "fileUnavailable": "This file isn't available"
+    "fileUnavailable": "This file isn't available",
+    "work_changed": "The student has sent a new version. Read it and decide again.",
+    "pdf_unavailable": "PDF isn't available yet. Try again later."
   },
   "categories": {
     "ecology": "Ecology",
@@ -1933,8 +2254,95 @@
     "city": "City & community",
     "business": "Entrepreneurship"
   },
-  "stats": {},
-  "export": {},
+  "stats": {
+    "toDate": "Totals to date",
+    "activity": "Activity",
+    "queues": "Queues",
+    "title": "Statistics",
+    "students": "Students",
+    "teachers": "Teachers",
+    "participants": "Participants",
+    "volunteerHours": "Volunteer hours",
+    "initiatives": "Actions",
+    "projects": "Projects",
+    "research": "Research",
+    "certificates": "Certificates",
+    "hackathons": "Hackathons",
+    "works": "Works",
+    "dau": "Active today",
+    "wau": "Last 7 days",
+    "mau": "Last 30 days",
+    "pendingReviews": "Waiting for review",
+    "pendingTeachers": "Teachers waiting",
+    "unverifiedStudents": "Students waiting",
+    "pendingProposals": "Student proposals",
+    "openReports": "Open reports",
+    "usersByRole": "Users by role"
+  },
+  "export": {
+    "title": "Export",
+    "format": "Format",
+    "download": "Download",
+    "scope": {
+      "shortlist": "Shortlist — {n, plural, one {# student} other {# students}}",
+      "portfolio": "My portfolio",
+      "participants": "Participants: {title}"
+    },
+    "downloadList": "Download the list (XLSX)",
+    "preparing": "Preparing the file…",
+    "done": "File downloaded",
+    "footnote": "Verified data only, no contacts. Every export is logged.",
+    "pdf": {
+      "title": "Portfolio",
+      "generated": "Generated {date}",
+      "hours": "Volunteer hours",
+      "hoursYear": "This school year: {hours} h",
+      "hoursTotal": "Total: {hours} h",
+      "works": "Reviewed works",
+      "reviewedOn": "Reviewed {date}",
+      "defended": "Defended",
+      "certificates": "Certificates",
+      "verifyAt": "Verify: {url}",
+      "empty": "Nothing here yet.",
+      "page": "Page {n} of {total}"
+    },
+    "columns": {
+      "fullName": "Full name",
+      "grade": "Grade",
+      "school": "School",
+      "hours": "Hours",
+      "reviewedWorks": "Reviewed works",
+      "certificateCodes": "Certificate codes",
+      "note": "Note",
+      "status": "Status",
+      "attendance": "Attendance",
+      "title": "Title",
+      "date": "Date",
+      "type": "Type",
+      "code": "Code",
+      "kind": "Kind",
+      "subject": "Subject",
+      "verify": "Verification link"
+    },
+    "filename": {
+      "portfolio": "Portfolio",
+      "shortlist": "Shortlist",
+      "participants": "Participants"
+    },
+    "hint": {
+      "pdf": "For reading and printing",
+      "xlsx": "For Excel and Numbers",
+      "csv": "For other programs"
+    },
+    "failed": "Couldn't download the file.",
+    "shortlistLimit": "The file includes the first {n} students.",
+    "method": {
+      "qr": "by QR",
+      "manual": "by hand",
+      "walk_in": "walk-in"
+    },
+    "markedAt": "{time}, {method}"
+  },
   "profile": {
     "actions": "Actions",
     "works": "Works",

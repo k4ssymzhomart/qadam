@@ -1,35 +1,46 @@
 'use client'
 
+import { formatCertificateCode } from '@/features/certificates/code'
 import { cn } from '@/lib/cn'
+import { latinLetters } from '@/lib/code-letters'
 import { TextField, type TextFieldProps } from './text-field'
 
-/** P5 adds `certificate`, P6 `coupon` (docs/02 §5.5.3). */
-export type CodeMask = 'otp' | 'school' | 'invite'
+/** P6 adds `coupon` (docs/02 §5.5.3). */
+export type CodeMask = 'otp' | 'school' | 'invite' | 'certificate'
 
-const PREFIX = 'KOM'
-/** Codes are Latin: the Cyrillic letters that look the same are what a Russian or Kazakh keyboard types for them. */
-const LOOKALIKES: Record<string, string> = Object.fromEntries(
-  [...'\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0423\u0425\u0406'].map((c, i) => [
-    c,
-    'ABEKMHOPCTYXI'[i]!,
-  ]),
-)
-const latin = (code: string) => code.replace(/[\u0400-\u04ff]/g, (c) => LOOKALIKES[c] ?? c)
-
+/** What a code always begins with; the dash after it comes by itself. */
+const PREFIX: Partial<Record<CodeMask, string>> = { invite: 'KOM', certificate: 'QDM' }
 const FORMAT: Record<CodeMask, (raw: string) => string> = {
   otp: (raw) => raw.replace(/\D/g, '').slice(0, 6),
-  // No O→0 or I→1 swaps in either code: the server compares them exactly as they were handed out.
-  school: (raw) => latin(raw.replace(/\s+/g, '').toUpperCase()).slice(0, 6),
+  // No O→0 or I→1 swaps in these two: the server compares them exactly as they were handed out.
+  school: (raw) => latinLetters(raw.replace(/\s+/g, '')).slice(0, 6),
   invite: (raw) => {
-    const chars = latin(raw.toUpperCase()).replace(/[^\p{L}\p{N}]+/gu, '')
+    const prefix = PREFIX.invite!
+    const chars = latinLetters(raw).replace(/[^\p{L}\p{N}]+/gu, '')
     // The prefix itself, half typed or being deleted, stays as it is.
-    if (PREFIX.startsWith(chars)) return chars === PREFIX && raw.trimEnd().endsWith('-') ? `${PREFIX}-` : chars
-    const body = chars.startsWith(PREFIX) ? chars.slice(PREFIX.length) : chars
-    return [PREFIX, body.slice(0, 4), body.slice(4, 8)].filter(Boolean).join('-')
+    if (prefix.startsWith(chars)) return chars === prefix && raw.trimEnd().endsWith('-') ? `${prefix}-` : chars
+    const body = chars.startsWith(prefix) ? chars.slice(prefix.length) : chars
+    return [prefix, body.slice(0, 4), body.slice(4, 8)].filter(Boolean).join('-')
   },
+  certificate: formatCertificateCode,
 }
-const FULL_LENGTH: Record<CodeMask, number> = { otp: 6, school: 6, invite: 13 }
-const EXAMPLE: Partial<Record<CodeMask, string>> = { invite: `${PREFIX}-XXXX-XXXX` }
+const FULL_LENGTH: Record<CodeMask, number> = { otp: 6, school: 6, invite: 13, certificate: 13 }
+
+/** The text after an edit, and where the caret stands in it: `raw` and `caret` are what the browser made of `before`. */
+function edited(mask: CodeMask, before: string, raw: string, caret: number, forwards: boolean) {
+  const prefix = PREFIX[mask]
+  const start = prefix ? prefix.length + 1 : 0
+  const body = prefix && before.startsWith(prefix) ? before.slice(start) : ''
+  let next = FORMAT[mask](raw)
+  let at = Math.min(FORMAT[mask](raw.slice(0, caret)).length, next.length)
+  // Inside the prefix nothing can be typed or deleted while something stands behind it.
+  if (body && !raw.startsWith(prefix!) && raw.endsWith(body) && caret <= raw.length - body.length) {
+    next = before
+    at = raw.length < before.length ? caret : start
+  }
+  // «Delete» in front of a dash, which is back at once, goes past it.
+  return { next, at: forwards && next === before ? at + 1 : at }
+}
 
 type Own = {
   mask: CodeMask
@@ -52,7 +63,7 @@ export function CodeField({ mask, value, onValueChange, onComplete, locked, clas
       autoCorrect="off"
       spellCheck={false}
       enterKeyHint="go"
-      placeholder={EXAMPLE[mask]}
+      placeholder={PREFIX[mask] && `${PREFIX[mask]}-XXXX-XXXX`}
       {...rest}
       size="xl"
       inputMode={otp ? 'numeric' : 'text'}
@@ -61,7 +72,16 @@ export function CodeField({ mask, value, onValueChange, onComplete, locked, clas
       readOnly={locked}
       value={value}
       onChange={(e) => {
-        const next = FORMAT[mask](e.target.value)
+        const field = e.target
+        const raw = field.value
+        const forwards = (e.nativeEvent as InputEvent).inputType === 'deleteContentForward'
+        const { next, at } = edited(mask, value, raw, field.selectionStart ?? raw.length, forwards)
+        // A text that is written anew sends the caret to its end, also when React does it. Only in the field where somebody
+        // is typing: Safari would give it the focus.
+        if (next !== raw && field === document.activeElement) {
+          field.value = next
+          field.setSelectionRange(at, at)
+        }
         onValueChange(next)
         if (next !== value && next.length === FULL_LENGTH[mask]) onComplete?.(next)
       }}

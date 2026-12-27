@@ -10,6 +10,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
+const { CabinetsSection } = await import('@/app/dev/ui/_sections/cabinets')
 const { DisplaySection } = await import('@/app/dev/ui/_sections/display')
 const { FilesSection } = await import('@/app/dev/ui/_sections/files')
 const { FoundationSection } = await import('@/app/dev/ui/_sections/foundation')
@@ -29,6 +30,7 @@ it.each<[string, ComponentType]>([
   ['volunteer', VolunteerSection],
   ['works', WorksSection],
   ['files', FilesSection],
+  ['cabinets', CabinetsSection],
 ])('/dev/ui, %s: can be drawn by the server, which has no document', (_, Section) => {
   expect(renderToString(inIntl(<Section />))).toContain('data-testid="gallery-')
 })

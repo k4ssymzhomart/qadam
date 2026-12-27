@@ -6,6 +6,7 @@ import type { ArtName } from '@/config/art'
 import type { NavRole } from '@/config/nav'
 import { UnreadWatch } from './notification-bell'
 import { Rail } from './rail'
+import { SearchShortcut } from './search-entry'
 import { TabBar } from './tab-bar'
 
 type AppShellProps = {
@@ -29,13 +30,14 @@ export function AppShell({ role, profile, pathname, badges, children }: AppShell
       <SkipLink />
       <OfflineBanner />
       <UnreadWatch />
+      <SearchShortcut />
       <main
         id="main"
-        className="peer/main min-h-dvh pb-(--tabbar-h) has-data-focused-page:pb-0 md:pb-0 md:pl-rail md:has-data-focused-page:pl-0"
+        className="peer/main min-h-dvh pb-(--tabbar-h) has-data-focused-page:pb-0 has-data-focused-phone:pb-0 md:pb-0 md:pl-rail md:has-data-focused-page:pl-0"
       >
         {children}
       </main>
-      <div className="peer-has-data-focused-page/main:hidden">
+      <div className="peer-has-data-focused-page/main:hidden max-md:peer-has-data-focused-phone/main:hidden">
         <TabBar role={role} pathname={pathname} badges={badges} />
         <Rail role={role} profile={profile} pathname={pathname} badges={badges} />
       </div>

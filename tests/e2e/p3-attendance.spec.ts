@@ -627,7 +627,7 @@ test('A3 · the list is confirmed, and the students have their hours and certifi
   await expect(moment).toContainText('Твоя первая грамота!')
   await moment.getByRole('button', { name: 'Открыть' }).click()
   await expect(moment).toBeHidden()
-  const certificate = theirs.getByTestId('certificate-row')
+  const certificate = theirs.getByTestId('certificate-card')
   await expect(certificate).toHaveCount(1)
   await expect(certificate).toContainText(action.title)
   await expect(certificate).toContainText(code)

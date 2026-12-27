@@ -345,7 +345,7 @@ One row per docs/01 story (128): priority and owning phase as docs/01 states the
 
 | Story | Title | Priority | Phase | Prompt stories | Tests |
 |---|---|---|---|---|---|
-| US-CERT-01 | Get a certificate automatically | Must | P3, P5, P7 | P3-S17, 20 · P5-S4, 20 · P7-S1 | path A3 (`certificate-row`); `p5-teacher-review.spec.ts`; `p7/certificates.spec.ts` |
+| US-CERT-01 | Get a certificate automatically | Must | P3, P5, P7 | P3-S17, 20 · P5-S4, 20 · P7-S1 | path A3 (`certificate-card`); `p5-teacher-review.spec.ts`; `p7/certificates.spec.ts` |
 | US-CERT-02 | Download an official-looking PDF | Must | P7 | P7-S1 | `p7/certificates.spec.ts` (`certificate-pdf`); `pdf/certificate.test.ts`; `710` §2 |
 | US-CERT-03 | Verify a certificate | Must | P7 | P7-S2 | `p7/certificates.spec.ts` (`data-status`); `certificates/code.test.ts` |
 | US-CERT-04 | Revoke and correct a certificate | Should | P7 | P7-S6 | `p7/certificates.spec.ts` (revoke, PDF 410); `710` §4 |

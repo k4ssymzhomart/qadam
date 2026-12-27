@@ -1,14 +1,11 @@
 import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppHeader } from '@/components/shell/app-header'
-import { Art } from '@/components/ui/art'
 import { CelebrationScreen } from '@/components/ui/celebration-screen'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ListRow } from '@/components/ui/list-row'
-import { StatusPill } from '@/components/ui/status-pill'
-import type { ArtName } from '@/config/art'
 import { brand } from '@/config/brand'
-import { getMyCertificates, type MyCertificate } from '@/features/certificates/queries'
+import { CertificateList } from '@/features/certificates/components/certificate-list'
+import { getMyCertificates } from '@/features/certificates/queries'
 import type { Locale } from '@/i18n/locales'
 import { requireOnboarded } from '@/lib/auth/viewer'
 
@@ -16,16 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${(await getTranslations('certificates'))('title')} · ${brand.name}` }
 }
 
-/** docs/02 §4.6 */
-const ART: Record<MyCertificate['kind'], ArtName> = {
-  participation: 'medal-check',
-  volunteer_hours: 'medal-heart',
-  project_defense: 'medal-star',
-  hackathon: 'trophy',
-  award: 'rosette',
-}
-
-/** /me/certificates (docs/02 §7.15), the plain list of P3; the cards come with P5 and the PDF with P7. */
+/** /me/certificates (docs/02 §7.15): the cards; the PDF, the link and the QR come with P7. */
 export default async function CertificatesPage() {
   const viewer = await requireOnboarded()
   const locale = (await getLocale()) as Locale
@@ -35,40 +23,23 @@ export default async function CertificatesPage() {
     getMyCertificates(viewer, locale),
   ])
   return (
-    <div className="mx-auto max-w-reading pb-10" data-testid="certificates">
-      <AppHeader variant="pushed" title={t('title')} back="/me" />
-      {certificates.length === 0 ? (
-        <EmptyState
-          art="rosette"
-          title={t('empty')}
-          body={t('emptyBody')}
-          action={{ href: '/volunteer', children: tHome('cta.find') }}
-          className="px-page lg:px-page-lg pt-10"
-        />
-      ) : (
-        <ul className="px-page lg:px-page-lg pt-2" data-testid="certificates-list">
-          {certificates.map(({ id, code, kind, title, dateLabel, revoked }) => (
-            <ListRow
-              key={id}
-              as="li"
-              data-testid="certificate-row"
-              data-id={id}
-              leading={<Art name={ART[kind]} size={28} />}
-              label={title}
-              sublabel={
-                <>
-                  {t(`kind.${kind}`)} · {dateLabel}
-                  <span className="block tabular-nums tracking-code">{code}</span>
-                </>
-              }
-              trailing={revoked ? 'tag' : 'none'}
-              trailingContent={
-                revoked && <StatusPill kind="certificate_status" status="revoked" label={t('status.revoked')} />
-              }
+    <div className="lg:min-h-dvh lg:bg-mist" data-testid="certificates">
+      <div className="mx-auto max-w-app pb-10">
+        <AppHeader variant="pushed" onMist title={t('title')} back="/me" />
+        <div className="px-page pt-2 max-[359px]:px-page-sm lg:px-page-lg lg:pt-4">
+          {certificates.length === 0 ? (
+            <EmptyState
+              art="rosette"
+              title={t('empty')}
+              body={t('emptyBody')}
+              action={{ href: '/volunteer', children: tHome('cta.find') }}
+              className="pt-8"
             />
-          ))}
-        </ul>
-      )}
+          ) : (
+            <CertificateList certificates={certificates} />
+          )}
+        </div>
+      </div>
       {certificates.some((c) => !c.revoked) && (
         <CelebrationScreen
           art="rosette"

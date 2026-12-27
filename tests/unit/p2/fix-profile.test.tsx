@@ -91,6 +91,19 @@ describe('signature and pseudonym', () => {
   })
 })
 
+describe('the committee rows (P5-S19)', () => {
+  const ROWS = { 'settings-committee-preview': 'committee-preview', 'settings-profile-views': 'profile-views' }
+  it.each([9, 11])('grade %s has both, and each leads to its sheet', (grade) => {
+    privacySection({ grade })
+    for (const [testId, sheet] of Object.entries(ROWS))
+      expect(within(id(testId)).getByRole('link').getAttribute('href')).toBe(`/me?sheet=${sheet}`)
+  })
+  it.each([5, 8, null])('grade %s has neither', (grade) => {
+    privacySection({ grade })
+    for (const testId of Object.keys(ROWS)) expect(screen.queryByTestId(testId)).toBeNull()
+  })
+})
+
 describe('the committee switch', () => {
   it('keeps the focus while it saves and ignores a second tap', async () => {
     let settle: (result: Result) => void = () => {}

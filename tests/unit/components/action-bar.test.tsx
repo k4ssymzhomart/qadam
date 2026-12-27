@@ -33,7 +33,7 @@ describe('ActionBar', () => {
     vi.spyOn(screen.getByTestId('action-bar'), 'offsetHeight', 'get').mockReturnValue(171)
     resized()
     expect(root.getPropertyValue('--actionbar-h')).toBe('171px')
-    expect(room()).toBe('calc(max(var(--tabbar-h), var(--actionbar-h, 0px)) + 16px)')
+    expect(room()).toBe('calc(max(var(--tabbar-h), var(--actionbar-h, 0px)) + 20px)')
 
     // The phone is turned: the window is low, the bar is as high as before
     rerender(inIntl(bar('static')))

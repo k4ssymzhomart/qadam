@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import { createTranslator } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '@/components/ui/toast'
@@ -109,6 +109,45 @@ it('«Мои» shows a status instead of the author', async () => {
   const card = textOf(screen.getByTestId('work-card'))
   expect(card).toContain(ru.projects.status.needs_revision)
   expect(card).not.toMatch(/Проверено школой|Автор скрыт/)
+})
+
+describe('«Мои» from 1200 px (docs/02 §7.9)', () => {
+  const mine = [
+    work('a', { status: 'needs_revision', author: null, updated: '27 дек.' }),
+    work('b', { type: 'research', status: 'reviewed', author: null, updated: '3 дек.' }),
+  ]
+
+  it('is a table: title, type, status and when it last moved', async () => {
+    works.getWorksFeed.mockResolvedValue({ items: mine, more: false })
+    await show('chip=mine')
+    const table = within(screen.getByTestId('my-works-table'))
+    const t = ru.projects
+    expect(table.getByRole('table', { name: ru.home.myWorks })).not.toBeNull()
+    expect(table.getAllByRole('columnheader').map(textOf)).toEqual([
+      t.table.title,
+      t.table.type,
+      t.table.status,
+      t.table.updated,
+    ])
+    const rows = table.getAllByTestId('my-works-row')
+    expect(rows.map((row) => row.dataset.id)).toEqual(['a', 'b'])
+    expect(rows.map((row) => [...row.children].map(textOf))).toEqual([
+      ['Работа a', t.type.project, t.status.needs_revision, '27 дек.'],
+      ['Работа b', t.type.research, t.status.reviewed, '3 дек.'],
+    ])
+    expect(table.getByRole('link', { name: 'Работа a' }).getAttribute('href')).toBe('/projects/a')
+  })
+
+  it('stands in the place of the cards, never next to them; other lists stay cards', async () => {
+    works.getWorksFeed.mockResolvedValue({ items: mine, more: false })
+    await show('chip=mine')
+    expect(screen.getByTestId('my-works-table').className).toMatch(/(^| )hidden lg:block( |$)/)
+    expect(screen.getAllByTestId('work-card')[0]!.closest('ul')!.className).toContain('lg:hidden')
+    cleanup()
+    await show('chip=project')
+    expect(maybe('my-works-table')).toBeNull()
+    expect(screen.getAllByTestId('work-card')[0]!.closest('ul')!.className).not.toContain('lg:hidden')
+  })
 })
 
 describe('nothing to show: words of its own and one ink button', () => {

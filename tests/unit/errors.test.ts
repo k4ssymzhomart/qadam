@@ -19,9 +19,9 @@ describe('error mapping (docs/03 §3.8)', () => {
     expect(authError({ code: undefined })).toEqual({ key: 'auth.errors.generic' })
   })
 
-  it('lists every docs/03 §8.13 key (base and delta rows)', () => {
-    expect(DB_ERROR_KEYS.size).toBe(109)
-    for (const key of ['rate_limited', 'join_code_invalid', 'correction_window_closed'])
+  it('lists every docs/03 §8.13 key (base and delta rows) and work_changed of P5', () => {
+    expect(DB_ERROR_KEYS.size).toBe(110)
+    for (const key of ['rate_limited', 'join_code_invalid', 'correction_window_closed', 'work_changed'])
       expect(DB_ERROR_KEYS.has(key)).toBe(true)
   })
 })

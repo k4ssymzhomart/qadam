@@ -1,5 +1,5 @@
 // Small additions to the kit that /home, /me and the shell brought along in P3.
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ActivityStrip } from '@/components/ui/activity-strip'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -38,6 +38,19 @@ describe('AppHeader back', () => {
   })
 })
 
+describe('AppHeader with the title in the bar', () => {
+  const inBar = () => within(screen.getByTestId('app-header')).getByText('Проверка')
+
+  it('is read out where the page has another h1; beside its own h1 it only repeats that and stays silent', () => {
+    const { rerender } = renderWithIntl(<AppHeader variant="pushed" title="Проверка" hideTitle titleInBar />)
+    expect(inBar().getAttribute('aria-hidden')).toBeNull()
+    expect(screen.queryByRole('heading')).toBeNull()
+    rerender(inIntl(<AppHeader variant="pushed" title="Проверка" />))
+    expect(inBar().getAttribute('aria-hidden')).toBe('true')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Проверка')
+  })
+})
+
 describe('SummaryCard, SettingsSection, ActivityStrip, PicturePage', () => {
   const stats = [1, 2, 3].map((value) => ({ label: `n${value}`, value })) as never
 
@@ -56,6 +69,21 @@ describe('SummaryCard, SettingsSection, ActivityStrip, PicturePage', () => {
     const link = screen.getByRole('link', { name: ru.ui.all })
     expect(link.getAttribute('href')).toBe('/me?hours=all#hours')
     expect(document.getElementById(link.getAttribute('aria-describedby')!)?.textContent).toBe('Часы')
+  })
+
+  it('«Все» can open a sheet instead: a button with the same words and context (P5-S1)', () => {
+    const open = vi.fn()
+    renderWithIntl(
+      <SettingsSection title="Ученики" action={{ onClick: open }}>
+        <p>row</p>
+      </SettingsSection>,
+    )
+    expect(screen.queryByRole('link')).toBeNull()
+    const button = screen.getByRole('button', { name: ru.ui.all })
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog')
+    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toBe('Ученики')
+    fireEvent.click(button)
+    expect(open).toHaveBeenCalledTimes(1)
   })
 
   it('the pegs may shrink, so seven of them fit at 200 % text', () => {

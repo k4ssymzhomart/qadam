@@ -975,14 +975,14 @@ isOneToOne: false
                   ]
                 },"works": {
                   Row: {
-                    "author_display": Database["public"]['Enums']["author_display"],"author_id": string,"author_label": string | null,"body": string | null,"cover_path": string | null,"created_at": string,"defended_at": string | null,"hackathon_id": string | null,"id": string,"is_hidden": boolean,"last_grade": number | null,"links": NonNullable<Json>,"public_author_label": string | null,"reviewed_at": string | null,"reviewer_id": string | null,"revision_count": number,"school_id": string,"search_tsv": unknown,"status": Database["public"]['Enums']["work_status"],"subject": string | null,"submitted_at": string | null,"summary": string | null,"tags": (string)[],"team_id": string | null,"title": string,"type": Database["public"]['Enums']["work_type"],"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
+                    "author_display": Database["public"]['Enums']["author_display"],"author_id": string,"author_label": string | null,"body": string | null,"cover_path": string | null,"created_at": string,"defended_at": string | null,"hackathon_id": string | null,"hidden_reason": string | null,"id": string,"is_hidden": boolean,"last_grade": number | null,"links": NonNullable<Json>,"public_author_label": string | null,"public_hold": boolean,"reviewed_at": string | null,"reviewer_id": string | null,"revision_count": number,"school_id": string,"search_tsv": unknown,"status": Database["public"]['Enums']["work_status"],"subject": string | null,"submitted_at": string | null,"summary": string | null,"tags": (string)[],"team_id": string | null,"title": string,"type": Database["public"]['Enums']["work_type"],"updated_at": string,"visibility": Database["public"]['Enums']["visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_display": Database["public"]['Enums']["author_display"],"author_id": string,"author_label"?: string | null,"body"?: string | null,"cover_path"?: string | null,"created_at"?: string,"defended_at"?: string | null,"hackathon_id"?: string | null,"id"?: string,"is_hidden"?: boolean,"last_grade"?: number | null,"links"?: NonNullable<Json>,"public_author_label"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"revision_count"?: number,"school_id": string,"search_tsv"?: never,"status"?: Database["public"]['Enums']["work_status"],"subject"?: string | null,"submitted_at"?: string | null,"summary"?: string | null,"tags"?: (string)[],"team_id"?: string | null,"title": string,"type": Database["public"]['Enums']["work_type"],"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "author_display": Database["public"]['Enums']["author_display"],"author_id": string,"author_label"?: string | null,"body"?: string | null,"cover_path"?: string | null,"created_at"?: string,"defended_at"?: string | null,"hackathon_id"?: string | null,"hidden_reason"?: string | null,"id"?: string,"is_hidden"?: boolean,"last_grade"?: number | null,"links"?: NonNullable<Json>,"public_author_label"?: string | null,"public_hold"?: boolean,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"revision_count"?: number,"school_id": string,"search_tsv"?: never,"status"?: Database["public"]['Enums']["work_status"],"subject"?: string | null,"submitted_at"?: string | null,"summary"?: string | null,"tags"?: (string)[],"team_id"?: string | null,"title": string,"type": Database["public"]['Enums']["work_type"],"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Update: {
-                    "author_display"?: Database["public"]['Enums']["author_display"],"author_id"?: string,"author_label"?: string | null,"body"?: string | null,"cover_path"?: string | null,"created_at"?: string,"defended_at"?: string | null,"hackathon_id"?: string | null,"id"?: string,"is_hidden"?: boolean,"last_grade"?: number | null,"links"?: NonNullable<Json>,"public_author_label"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"revision_count"?: number,"school_id"?: string,"search_tsv"?: never,"status"?: Database["public"]['Enums']["work_status"],"subject"?: string | null,"submitted_at"?: string | null,"summary"?: string | null,"tags"?: (string)[],"team_id"?: string | null,"title"?: string,"type"?: Database["public"]['Enums']["work_type"],"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "author_display"?: Database["public"]['Enums']["author_display"],"author_id"?: string,"author_label"?: string | null,"body"?: string | null,"cover_path"?: string | null,"created_at"?: string,"defended_at"?: string | null,"hackathon_id"?: string | null,"hidden_reason"?: string | null,"id"?: string,"is_hidden"?: boolean,"last_grade"?: number | null,"links"?: NonNullable<Json>,"public_author_label"?: string | null,"public_hold"?: boolean,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"revision_count"?: number,"school_id"?: string,"search_tsv"?: never,"status"?: Database["public"]['Enums']["work_status"],"subject"?: string | null,"submitted_at"?: string | null,"summary"?: string | null,"tags"?: (string)[],"team_id"?: string | null,"title"?: string,"type"?: Database["public"]['Enums']["work_type"],"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Relationships: [
                     {
@@ -1101,6 +1101,11 @@ isOneToOne: false
 "committee_search":
 { Args: { "p_certificate_kinds"?: (Database["public"]['Enums']["certificate_kind"])[],"p_grade_max"?: number,"p_grade_min"?: number,"p_limit"?: number,"p_min_hours"?: number,"p_offset"?: number,"p_query"?: string,"p_school_id"?: string,"p_skills"?: (string)[],"p_topics"?: (string)[],"p_work_type"?: Database["public"]['Enums']["work_type"] }; Returns: {
               "avatar_preset": string,"certificates_count": number,"display_name": string,"grade": number,"hours_total": number,"interests": (string)[],"project_count": number,"rank": number,"research_count": number,"school": Json,"school_id": string,"skills": (string)[],"student_id": string
+            }[]
+                           },
+"committee_shortlist_detail":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "note": string,"student": Json
             }[]
                            },
 "committee_student_detail":
@@ -1243,7 +1248,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "review_work":
-{ Args: { "p_comment"?: string,"p_decision": Database["public"]['Enums']["work_status"],"p_defended"?: boolean,"p_grade"?: number,"p_work_id": string }; Returns: {
+{ Args: { "p_comment"?: string,"p_decision": Database["public"]['Enums']["work_status"],"p_defended"?: boolean,"p_defended_on"?: string,"p_expected"?: Database["public"]['Enums']["work_status"],"p_grade"?: number,"p_submitted_at"?: string,"p_work_id": string }; Returns: {
               "certificate_codes": (string)[],"review_id": string,"status": Database["public"]['Enums']["work_status"]
             }[]
                            },

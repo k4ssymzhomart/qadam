@@ -37,3 +37,20 @@ export function schoolYearStart(d: Date): Date {
   const w = wall(d)
   return midnight(w.getUTCMonth() >= 8 ? w.getUTCFullYear() : w.getUTCFullYear() - 1, 8, 1)
 }
+
+/** The day in Almaty as `<input type="date">` holds it, `YYYY-MM-DD`. In a browser it is only as right as the clock there. */
+export const almatyToday = (now: Date = new Date()): string => wall(now).toISOString().slice(0, 10)
+
+/** `YYYY-MM-DD`, and such a day exists: 30 February does not. */
+export function isDay(day: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
+  const ms = Date.parse(day)
+  return !Number.isNaN(ms) && new Date(ms).toISOString().startsWith(day)
+}
+
+/** That day from midnight to midnight, for the filters of a query. In UTC: an address turns the «+» of +05:00 into a space. */
+export function almatyDayRange(day: string): { from: string; to: string } {
+  if (!isDay(day)) throw new RangeError('almatyDayRange: no such day')
+  const from = Date.parse(day) - OFFSET
+  return { from: new Date(from).toISOString(), to: new Date(from + 24 * 3_600_000).toISOString() }
+}
