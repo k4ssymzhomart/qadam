@@ -1,4 +1,5 @@
 'use client'
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useOnline } from '@/components/pwa/use-online'
@@ -91,9 +92,11 @@ export function useCouponStatus(
           setHeard({ since: serverNow, status, redeemedAt, endsAt })
         return
       }
-      setUnanswered(!mine || mine.error !== null)
+      // While Auth is busy the phone has no valid token and asks like a guest, who sees no row: that says nothing either
+      if (!mine || isAuthRetryableFetchError((await supabase.auth.getSession()).error)) return setUnanswered(true)
+      setUnanswered(mine.error !== null)
       // The row is gone or no longer this person's: test coupons are deleted, somebody signed out in another tab
-      const gone = mine && (mine.error === null || mine.status === 401 || mine.status === 403)
+      const gone = mine.error === null || mine.status === 401 || mine.status === 403
       if (gone && readAgain.current !== serverNow) {
         readAgain.current = serverNow
         router.refresh()

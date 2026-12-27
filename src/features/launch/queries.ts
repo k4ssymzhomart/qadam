@@ -3,6 +3,7 @@
 import 'server-only'
 import { cache } from 'react'
 import type { Locale } from '@/i18n/locales'
+import { readClaims } from '@/lib/auth/claims'
 import type { Viewer } from '@/lib/auth/viewer'
 import { formatShortDateTime, formatTime, toAlmatyLocal } from '@/lib/dates'
 import { formatGrade } from '@/lib/grade'
@@ -94,8 +95,8 @@ const isGone = (error: { name: string; status?: number } | null) =>
 /** The visitor of `/go`. `getViewer` would read more, and most people come here signed out. */
 export async function getGoViewer(campaignId: string): Promise<GoViewer> {
   const supabase = await createClient()
-  const { data: auth } = await supabase.auth.getClaims()
-  const claims = auth?.claims
+  const claims = await readClaims(supabase)
+  if (claims === undefined) check('viewer', { code: 'auth_no_answer' })
   if (!claims) return { signedIn: false }
   const [fresh, profile, own, coupon] = await Promise.all([
     supabase.auth.getUser(), // the claims live on for an hour after the account has gone

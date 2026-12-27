@@ -2,7 +2,7 @@
 // The way to a coupon (prompt P6 §5.5): the form of `/go`, «Последний шаг» and the claim behind `ClaimNow`. The database decides
 // each time. A refusal is a state of the page (docs/04 §4.5) and never a toast. Nothing here logs a name, a code or a token.
 // Not in ./actions: the pages of a student would then carry the texts of the staff's forms (tests/unit/i18n/client-texts.test.ts).
-import { isAuthRetryableFetchError, type JwtPayload } from '@supabase/supabase-js'
+import type { JwtPayload } from '@supabase/supabase-js'
 import { refresh } from 'next/cache'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -10,6 +10,7 @@ import { after } from 'next/server'
 import { getLocale } from 'next-intl/server'
 import { PRIVACY_VERSION } from '@/config/legal'
 import { flushTelegram } from '@/features/notifications/telegram-fanout'
+import { readClaims } from '@/lib/auth/claims'
 import { createClient } from '@/lib/supabase/server'
 import { encodeLaunchCookie, LAUNCH_COOKIE, onboardStudent } from './complete-profile'
 import { LAUNCH_COOKIE_MAX_AGE_S } from './config'
@@ -38,12 +39,6 @@ const noCampaign = (slug: unknown) => refusal('not_found', isSlug(slug) ? slug :
 
 /** `undefined`: the network or the database did not answer, which says nothing about the campaign */
 const readCampaign = (slug: string) => getCampaignForGo(slug).catch(() => undefined)
-
-/** `null`: signed out. `undefined`: Auth did not answer, which says nothing about the person. */
-async function whoAsks(supabase: Client): Promise<JwtPayload | null | undefined> {
-  const { data, error } = await supabase.auth.getClaims()
-  return data?.claims ?? (isAuthRetryableFetchError(error) ? undefined : null)
-}
 
 /** The proof of who starts here belongs to one host, so Google must return to the host the visitor is on (§0 item 14). */
 export async function startLaunchGoogle(
@@ -128,7 +123,7 @@ export async function completeLaunchProfile(
   if (!parsed.success) return { values, error: launchProfileError(parsed.error) }
 
   const supabase = await createClient()
-  const claims = await whoAsks(supabase)
+  const claims = await readClaims(supabase)
   if (claims === undefined) return { values, retry: true }
   if (claims === null) redirect(goPath(slug))
   const [profile, campaign] = await Promise.all([
@@ -174,7 +169,7 @@ export async function completeLaunchProfile(
 export async function claimNow(slug: string): Promise<ClaimResult> {
   if (!isSlug(slug)) return { retry: false, ...(await noCampaign(slug)) }
   const supabase = await createClient()
-  const claims = await whoAsks(supabase)
+  const claims = await readClaims(supabase)
   if (claims === undefined) return { retry: true }
   if (claims === null) redirect(goPath(slug))
   const refused = await claim(supabase, slug, claims)

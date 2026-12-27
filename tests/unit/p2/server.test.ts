@@ -1,3 +1,4 @@
+import { AuthRetryableFetchError } from '@supabase/supabase-js'
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,6 +10,7 @@ const rpc = vi.fn<(name: string, args?: unknown) => Promise<{ error: Row }>>()
 const exchange = vi.fn<(code: string) => Promise<{ error: Row }>>()
 const verifyOtp = vi.fn<(args: unknown) => Promise<{ data: { user: Row }; error: Row }>>()
 let claims: Row = null
+let authError: Error | null = null
 let tables: Record<string, { data: unknown; error?: Row }> = {}
 const selected: Record<string, string> = {}
 
@@ -30,7 +32,7 @@ vi.mock('next/headers', () => ({
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: {
-      getClaims: async () => ({ data: claims ? { claims } : null, error: null }),
+      getClaims: async () => ({ data: claims ? { claims } : null, error: authError }),
       exchangeCodeForSession: exchange,
       verifyOtp,
     },
@@ -53,7 +55,9 @@ vi.mock('@/lib/supabase/server', () => ({
 const { decodeLaunchCookie, encodeLaunchCookie, LAUNCH_COOKIE } = await import('@/features/launch/complete-profile')
 const callback = await import('@/app/auth/callback/route')
 const confirm = await import('@/app/auth/confirm/route')
-const { getViewer, requireOnboarded, requireRole, requireViewer, staffGate } = await import('@/lib/auth/viewer')
+const { getViewer, requireOnboarded, requireRole, requireUserId, requireViewer, staffGate } =
+  await import('@/lib/auth/viewer')
+const { createClient } = await import('@/lib/supabase/server')
 
 const launch = {
   slug: 'binom',
@@ -71,6 +75,7 @@ const visit = async (path: string) => {
 beforeEach(() => {
   jar.clear()
   claims = null
+  authError = null
   tables = {}
   vi.clearAllMocks()
   exchange.mockResolvedValue({ error: null })
@@ -238,6 +243,13 @@ describe('viewer (docs/03 §5.13)', () => {
   it('is null when signed out, and requireViewer goes to /login', async () => {
     expect(await getViewer()).toBeNull()
     await expect(requireViewer()).rejects.toThrow('REDIRECT /login')
+  })
+
+  it('an Auth that does not answer signs nobody out: the page fails and can be asked again', async () => {
+    authError = new AuthRetryableFetchError('HTTP 503', 503)
+    await expect(getViewer()).rejects.toThrow('no answer from auth')
+    await expect(requireViewer()).rejects.toThrow('no answer from auth')
+    await expect(requireUserId(await createClient())).rejects.toThrow('no answer from auth')
   })
 
   it('describes a verified student', async () => {

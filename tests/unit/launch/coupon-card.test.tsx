@@ -1,3 +1,4 @@
+import { AuthRetryableFetchError } from '@supabase/supabase-js'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,9 +17,11 @@ const fake = vi.hoisted(() => ({
   timing: vi.fn(async () => ({ ok: true })),
   signOut: vi.fn(async () => {}),
   leave: vi.fn(() => new Promise(() => {})),
+  session: vi.fn<() => Promise<{ error: Error | null }>>(),
 }))
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
+    auth: { getSession: fake.session },
     from: (table: string) => {
       const asked: Asked = { table, columns: '', id: '' }
       let given: AbortSignal
@@ -153,6 +156,7 @@ beforeEach(() => {
   online = true
   for (const mock of [fake.answer, fake.refresh, fake.timing, fake.signOut, fake.leave, vibrate]) mock.mockClear()
   says(GOOD)
+  fake.session.mockResolvedValue({ error: null })
   vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
   Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => online })
   Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrate })
@@ -276,6 +280,22 @@ describe('asking the database (docs/04 §5.10 item 3)', () => {
     again(couponPage()) // the answer of the server to it: the row is still not there for the browser
     await pass(CARD_POLL_MS * 3)
     expect(fake.refresh).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('while Auth is busy and the phone gets no new token (docs/04 FM-19)', () => {
+  it('no row for a guest says nothing about the coupon: the code stays, and the phone asks on', async () => {
+    fake.session.mockResolvedValue({ error: new AuthRetryableFetchError('HTTP 503', 503) })
+    says(row(null))
+    await open()
+    await pass(CARD_POLL_MS * 5)
+    expect(fake.refresh).not.toHaveBeenCalled()
+    expect(status()).toBe('active')
+    expect(screen.getByTestId('coupon-offline-banner')).toBeTruthy()
+    fake.session.mockResolvedValue({ error: null })
+    says(GOOD)
+    await pass(CARD_POLL_MS)
+    expect(screen.queryByTestId('coupon-offline-banner')).toBeNull()
   })
 })
 

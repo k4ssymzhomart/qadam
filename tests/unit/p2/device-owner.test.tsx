@@ -11,15 +11,19 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async (namespace: never) => createTranslator({ locale: 'ru', messages: ru, namespace }),
 }))
 const DANA = { id: 'dana', role: 'student', onboarded: true, deletionRequestedAt: null as string | null }
-let viewer: typeof DANA | null
-vi.mock('@/lib/auth/viewer', () => ({ getViewer: async () => viewer, requireViewer: async () => viewer }))
+let viewer: typeof DANA | null | 'unread'
+const readViewer = async () => {
+  if (viewer === 'unread') throw new Error('no answer')
+  return viewer
+}
+vi.mock('@/lib/auth/viewer', () => ({ getViewer: readViewer, requireViewer: readViewer }))
 vi.mock('@/features/analytics/components/activity-ping', () => ({ ActivityPing: () => null }))
 vi.mock('@/features/privacy/components/deletion-pending-screen', () => ({
   DeletionPendingScreen: () => <p data-testid="deletion-pending" />,
 }))
 vi.mock('@/components/shell/public-top-bar', () => ({ PublicTopBar: () => null }))
 vi.mock('@/components/shell/language-switcher', () => ({ LanguageSwitcher: () => null }))
-const { default: SignedInLayout } = await import('@/app/(app)/layout')
+const { default: SignedInLayout, generateMetadata } = await import('@/app/(app)/layout')
 const { PublicShell } = await import('@/components/shell/public-shell')
 
 const QR = 'qadam:qr:v1'
@@ -46,6 +50,13 @@ it('so does the screen of an account that waits for its deletion', async () => {
   await signedIn()
   expect(screen.queryByTestId('deletion-pending')).not.toBeNull()
   expect(localStorage.getItem(QR)).toBeNull()
+})
+it('nobody knows who it is: the page below says so in its own place, and what is kept here stays', async () => {
+  viewer = 'unread'
+  expect(await generateMetadata()).toEqual({})
+  await signedIn()
+  expect(screen.queryByText('Страница')).not.toBeNull()
+  expect([localStorage.getItem(QR), localStorage.getItem('qadam:owner')]).toEqual(['x', 'aru'])
 })
 it('a guest on a public page changes nothing', async () => {
   viewer = null
