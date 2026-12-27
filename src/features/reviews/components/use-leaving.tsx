@@ -9,7 +9,25 @@ import { useSheet } from '@/lib/use-sheet'
 export const QUEUE = '/teacher/reviews'
 export const reviewHref = (id: string) => `${QUEUE}/${id}`
 
-type WithNavigation = Window & { navigation?: { canGoBack: boolean } }
+type WithNavigation = Window & {
+  navigation?: { currentEntry: { index: number } | null; entries: () => { url: string | null }[] }
+}
+
+/**
+ * How many steps back the last page lies that is no review; 0 when there is none, so nobody is led out of the app. A review
+ * can lie in between: the entry of the leave guard stays behind when the page is reloaded.
+ */
+function stepsBack(): number {
+  const { navigation, history } = window as WithNavigation
+  if (!navigation?.currentEntry) return history.length > 1 ? 1 : 0 // Safari before 26 only counts its pages
+  const { index } = navigation.currentEntry
+  const isReview = ({ url }: { url: string | null }) => url !== null && new URL(url).pathname.startsWith(`${QUEUE}/`)
+  const last = navigation
+    .entries()
+    .slice(0, index)
+    .findLastIndex((entry) => !isReview(entry))
+  return last < 0 ? 0 : index - last
+}
 
 /** A click that takes this tab to another page of the app: also in the rail, which stays beside a review */
 function pageOf(event: MouseEvent): string | null {
@@ -40,8 +58,8 @@ export function useLeaving(dirty: boolean) {
     setGone(true)
     await release()
     if (to) return to.startsWith(`${QUEUE}/`) ? router.replace(to) : router.push(to)
-    const { navigation } = window as WithNavigation
-    if (navigation ? navigation.canGoBack : window.history.length > 1) router.back()
+    const steps = stepsBack()
+    if (steps) window.history.go(-steps)
     else router.push(QUEUE)
   }
 

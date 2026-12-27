@@ -24,7 +24,7 @@ vi.mock('@/lib/supabase/client', () => ({
       ? signedInClient().createClient()
       : { auth: { getSession: async () => ({ data: { session: null }, error: null }) } },
 }))
-const router = { push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }
+const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }
 vi.mock('next/navigation', async (original) => ({
   ...(await original<object>()),
   useRouter: () => router,
@@ -220,9 +220,35 @@ describe('a review: the decision', () => {
     expect(router.replace).toHaveBeenCalledExactlyOnceWith(`/teacher/reviews/${NEXT}`)
   })
 
+  it.each([
+    ['a phone', false],
+    ['a desktop', true],
+  ])('%s: the answer is here before the new page, and nothing old is left to press meanwhile', async (_, desktop) => {
+    // While the work was read, a colleague has taken the one that was next
+    const other = '50000000-0000-4000-a000-000000000003'
+    reviewWork.mockResolvedValue({ ok: true, data: { ...SAVED.data, nextWorkId: other } })
+    const { refresh } = show({}, { desktop })
+    if (!desktop) await press(at('review-accept'))
+    await press(at('review-mark-4'))
+    await press(at('review-submit'))
+    none('review-panel', 'review-return', 'review-accept')
+    expect(at('review-next').getAttribute('href')).toBe(`/teacher/reviews/${other}`)
+
+    refresh({ status: 'reviewed' })
+    await press(at('review-record-defence'))
+    await press(at('review-submit'))
+    none('review-panel', 'review-reopen', 'review-record-defence')
+
+    refresh({ status: 'reviewed', defendedOn: '27 дек. 2026 г.' })
+    expect(has('review-reopen')).toBe(true)
+    expect(at('review-next').getAttribute('href')).toBe(`/teacher/reviews/${NEXT}`)
+  })
+
   it('was the last one: no way on, and the title takes the focus', async () => {
+    reviewWork.mockResolvedValue({ ok: true, data: { ...SAVED.data, nextWorkId: null } })
     const { refresh } = show({ nextId: null })
     await sendBack()
+    none('review-next')
     refresh({ status: 'needs_revision', nextId: null }, { queue: [] })
     none('review-next')
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
@@ -342,6 +368,7 @@ describe('a review: from work to work', () => {
     ['a key', () => key({ key: 'j', code: 'KeyJ' })],
     ['a link in the rail', () => press(screen.getByRole('link', { name: 'rail' }))],
   ])('with something filled in %s asks first, and «Продолжить» keeps all of it', async (_, leave) => {
+    const goBack = vi.spyOn(window.history, 'go')
     show({}, { desktop: true })
     await press(at('review-mark-4'))
     await leave()
@@ -350,7 +377,7 @@ describe('a review: from work to work', () => {
     await settled()
     none('review-discard')
     expect((at('review-mark-4') as HTMLInputElement).checked).toBe(true)
-    expect([router.replace, router.push, router.back].some((go) => go.mock.calls.length > 0)).toBe(false)
+    for (const way of [router.replace, router.push, goBack]) expect(way).not.toHaveBeenCalled()
   })
 
   it('«Выйти» goes where the teacher wanted to go', async () => {
@@ -365,33 +392,50 @@ describe('a review: from work to work', () => {
 
 describe('a review: the arrow in the header', () => {
   const arrow = () => screen.getByRole('button', { name: ru.ui.back })
+  const steps = vi.fn()
+  beforeEach(() => void vi.spyOn(window.history, 'go').mockImplementation(steps))
   afterEach(() => vi.unstubAllGlobals())
+  /** The pages of this tab, the review on the screen last; null: a page that keeps its address to itself */
+  const cameFrom = (...paths: (string | null)[]) => {
+    const entries = [...paths, `/teacher/reviews/${WORK}`].map((path) => ({
+      url: path && new URL(path, window.location.origin).href,
+    }))
+    vi.stubGlobal('navigation', { currentEntry: { index: entries.length - 1 }, entries: () => entries })
+  }
 
-  it('leads back to where the teacher came from, with the filters of the list', async () => {
-    vi.stubGlobal('navigation', { canGoBack: true })
+  it.each([
+    ['the list with its filters', ['/teacher', '/teacher/reviews?type=project'], -1],
+    ['past a review that a reload has left behind', ['/teacher/reviews?type=project', `/teacher/reviews/${NEXT}`], -2],
+    ['a page without an address', [null], -1],
+  ])('leads back to %s', async (_, paths, by) => {
+    cameFrom(...paths)
     show()
     await press(arrow())
-    expect(router.back).toHaveBeenCalledOnce()
+    expect(steps).toHaveBeenCalledExactlyOnceWith(by)
     expect(router.push).not.toHaveBeenCalled()
   })
 
-  it('opened from a link there is nothing to go back to: it leads to the queue and never out of the app', async () => {
-    vi.stubGlobal('navigation', { canGoBack: false })
+  it.each([
+    ['opened from a link', []],
+    ['opened from a link and reloaded', [`/teacher/reviews/${WORK}`]],
+  ])('%s there is nothing to go back to: it leads to the queue and never out of the app', async (_, paths) => {
+    cameFrom(...paths)
     show()
     await press(arrow())
     expect(router.push).toHaveBeenCalledExactlyOnceWith('/teacher/reviews')
-    expect(router.back).not.toHaveBeenCalled()
+    expect(steps).not.toHaveBeenCalled()
   })
 
   it.each([
-    [1, 'push'],
-    [2, 'back'],
-  ] as const)('a browser that only counts its pages (Safari before 26): %i → %s', async (pages, way) => {
+    [1, 0],
+    [2, 1],
+  ])('a browser that only counts its pages (Safari before 26): %i pages, %i step back', async (pages, back) => {
     vi.stubGlobal('navigation', undefined)
     vi.spyOn(window.history, 'length', 'get').mockReturnValue(pages)
     show()
     await press(arrow())
-    expect(router[way]).toHaveBeenCalledOnce()
+    expect(steps.mock.calls).toEqual(back ? [[-back]] : [])
+    expect(router.push).toHaveBeenCalledTimes(back ? 0 : 1)
   })
 })
 

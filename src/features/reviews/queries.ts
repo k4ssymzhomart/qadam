@@ -88,7 +88,7 @@ const isWaiting = (work: { status: string }) => work.status === 'submitted'
 
 /** The oldest other work that waits: «Следующая работа». Without an answer there is no link, which is no reason to fail. */
 export async function nextWaitingWork(supabase: Client, schoolId: string, workId: string): Promise<string | null> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('works')
     .select('id')
     .eq('school_id', schoolId)
@@ -98,6 +98,7 @@ export async function nextWaitingWork(supabase: Client, schoolId: string, workId
     .order('id')
     .limit(1)
     .maybeSingle()
+  if (error) console.error({ scope: 'reviews.next', code: error.code }) // only the link «Следующая работа →» is missing
   return data?.id ?? null
 }
 

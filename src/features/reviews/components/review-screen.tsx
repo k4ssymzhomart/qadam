@@ -54,7 +54,10 @@ export function ReviewScreen({ work, queue, viewerId, canModerate }: ReviewScree
   const draft = useReviewDraft()
   const panel = useSheet<ReviewMode>()
   const [conflict, setConflict] = useState<Conflict | null>(null)
-  const [saved, setSaved] = useState(false)
+  /** What the last decision was about, and where to go on */
+  const [saved, setSaved] = useState<{ work: ReviewWork; nextId: string | null } | null>(null)
+  // The answer is here before the page with the new state, on a slow line long before: nothing old stays to be pressed
+  const settling = saved?.work === work
   // A colleague was faster, or the work is gone: from now on there is only something to read
   const over = conflict !== null && conflict.kind !== 'changed'
   const dirty = draft.dirty && !over
@@ -92,9 +95,9 @@ export function ReviewScreen({ work, queue, viewerId, canModerate }: ReviewScree
   const shared = {
     draft,
     action: send,
-    onSaved: () => {
+    onSaved: ({ nextWorkId }: ReviewSaved) => {
       answered.current = work
-      setSaved(true)
+      setSaved({ work, nextId: nextWorkId })
       setConflict(null)
       settle()
     },
@@ -109,8 +112,9 @@ export function ReviewScreen({ work, queue, viewerId, canModerate }: ReviewScree
     panel.show(mode)
   }
 
-  const { status, defendedOn, nextId } = work
-  const waits = status === 'submitted' && !over
+  const { status, defendedOn } = work
+  const nextId = settling ? saved.nextId : work.nextId
+  const waits = status === 'submitted' && !over && !settling
   const buttons = waits ? (
     <div className="grid grid-cols-2 gap-3 @max-[20rem]:grid-cols-1">
       <Button
@@ -126,7 +130,7 @@ export function ReviewScreen({ work, queue, viewerId, canModerate }: ReviewScree
         {t('accept')}
       </Button>
     </div>
-  ) : status === 'reviewed' && !over ? (
+  ) : status === 'reviewed' && !over && !settling ? (
     <div className={cn('grid gap-3', !defendedOn && 'grid-cols-2 @max-[20rem]:grid-cols-1')}>
       <Button variant="soft" block className={NARROW} onClick={open('reopen')} data-testid="review-reopen">
         {t('reopen')}

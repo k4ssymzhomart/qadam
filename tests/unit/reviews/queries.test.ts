@@ -768,6 +768,14 @@ describe('getReviewWork', () => {
     expect(JSON.stringify(found)).not.toContain('secret')
   })
 
+  it('the next one cannot be found: the page only lacks the link, and the log says why', async () => {
+    database(row())
+    const usual = db.reply.getMockImplementation()!
+    db.reply.mockImplementation((call) => (call.query.id?.startsWith('neq') ? refused('slow', '57014') : usual(call)))
+    expect(await read()).toMatchObject({ id: id(1), nextId: null })
+    expect(vi.mocked(console.error).mock.calls).toEqual([[{ scope: 'reviews.next', code: '57014' }]])
+  })
+
   it('reads the text after the version: what is on the screen is never older than what the decision is about', async () => {
     database(row())
     const answer = db.hold()
