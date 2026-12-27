@@ -32,6 +32,7 @@ import {
   afterStep3,
   completeStep,
   firstUnanswered,
+  isUnasked,
   lastStep,
   leftAfterSave,
   parseDraft,
@@ -85,10 +86,10 @@ const clearDevice = () => {
   clearInvite()
 }
 
-const trackCompleted = (openedAt: number, skipped: boolean) =>
+const trackCompleted = (variant: 'full' | 'launch', openedAt: number, skipped: boolean) =>
   void trackClientEvent(
     'onboarding_completed',
-    { variant: 'full', skipped_steps: skipped ? 1 : 0, duration_bucket: durationBucket(Date.now() - openedAt) },
+    { variant, skipped_steps: skipped ? 1 : 0, duration_bucket: durationBucket(Date.now() - openedAt) },
     window.matchMedia('(display-mode: standalone)').matches,
   ).catch(() => {})
 
@@ -104,10 +105,16 @@ export function OnboardingFlow(props: OnboardingFlowProps) {
   return <Flow {...props} />
 }
 
+/** A launch account without interests has been asked nothing yet, whatever the device says */
+const withoutInterests = (saved: SavedStudent | null) => Boolean(saved?.launch && saved.interests.length === 0)
+
 /** Reads the device once, when the flow opens. */
 function initialState({ roleHint, schools, prefill, saved }: OnboardingFlowProps) {
-  const draft = parseDraft(readDraft())
-  const remaining = saved && leftAfterSave(draft, saved)
+  const raw = readDraft()
+  const draft = parseDraft(raw)
+  const fromLaunch = withoutInterests(saved)
+  const left = saved && leftAfterSave(draft, saved)
+  const remaining = left ?? (saved && isUnasked(raw, fromLaunch) ? afterStep3(saved.grade) : null)
   const own = !saved && draft && !('phase' in draft) && (!roleHint || draft.role === roleHint) ? draft : null
   const role = saved ? 'student' : (roleHint ?? own?.role ?? null)
   const step = saved
@@ -119,6 +126,7 @@ function initialState({ roleHint, schools, prefill, saved }: OnboardingFlowProps
         : 0
   return {
     saved: Boolean(saved),
+    fromLaunch,
     role,
     step,
     remaining,
@@ -209,7 +217,8 @@ function Flow(props: OnboardingFlowProps) {
   const [rules, setRules] = useState(false)
 
   useEffect(() => {
-    if (initial.saved) writeDraft(initial.remaining) // drops the answers of steps 1–3 whose reply was lost
+    // drops the answers of steps 1–3 whose reply was lost
+    if (initial.saved) writeDraft(initial.remaining, initial.fromLaunch)
   }, [initial])
   useEffect(() => {
     if (step === LEAVE) router.replace(takeNext())
@@ -290,10 +299,10 @@ function Flow(props: OnboardingFlowProps) {
   const finishStep = (done: number) => {
     const left = remaining && completeStep(remaining, done)
     setRemaining(left)
-    writeDraft(left)
+    writeDraft(left, withoutInterests(saved))
     if (grade !== undefined && done < lastStep(grade)) return open(done + 1)
     open(FINISH)
-    trackCompleted(openedAt, skipped)
+    trackCompleted(saved?.launch ? 'launch' : 'full', openedAt, skipped)
   }
 
   const total = role === 'student' ? (grade === undefined ? 6 : lastStep(grade)) : role === 'teacher' ? 5 : 4

@@ -8,10 +8,11 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { EventCard } from '@/components/volunteer/event-card'
 import { WorkCard } from '@/components/works/work-card'
 import { brand } from '@/config/brand'
+import { getActiveCoupon, getScanCampaigns } from '@/features/launch/queries'
 import { ConfirmSchoolButton, ConfirmSchoolCard } from '@/features/onboarding/components/confirm-school'
 import { FinishProfileCard } from '@/features/onboarding/components/finish-profile-card'
 import { HoursCard } from '@/features/profile/components/hours-card'
-import { findEventSoon, hasCampaignGrant, pickHomePill } from '@/features/profile/home-pill'
+import { findEventSoon, pickHomePill } from '@/features/profile/home-pill'
 import { getHoursSummary, getLiveScanTargets } from '@/features/profile/hours-queries'
 import { getTeamCallsForMe } from '@/features/teams/queries'
 import { FirstJoinCelebration } from '@/features/volunteer/components/first-join'
@@ -29,6 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const TITLE = {
   scanner: 'title.scanner',
+  coupon: 'title.coupon',
   confirmSchool: 'title.confirmSchool',
   findAction: 'title.findAction',
   eventQr: 'pill.soonTitle',
@@ -38,6 +40,7 @@ const TITLE = {
 } as const
 const CTA = {
   scanner: 'cta.scanner',
+  coupon: 'cta.coupon',
   confirmSchool: 'cta.verifySchool',
   findAction: 'cta.find',
   eventQr: 'cta.qr',
@@ -57,23 +60,31 @@ export default async function HomePage() {
   const locale = (await getLocale()) as Locale
   const now = new Date()
   const supabase = await createClient()
-  const [t, tNav, own, lists, hours, scanTargets, steps, teamCalls, myWorks] = await Promise.all([
-    getTranslations('home'),
-    getTranslations('nav'),
-    supabase.from('profile_private').select('first_name').eq('user_id', viewer.id).maybeSingle(),
-    getHomeLists(viewer, locale, now),
-    getHoursSummary(viewer, now),
-    getLiveScanTargets(viewer, locale, now),
-    getWorkSteps(viewer),
-    getTeamCallsForMe(viewer, FEW),
-    getMyWorks(viewer, locale, FEW),
-  ])
+  const [t, tNav, own, lists, hours, scanTargets, campaigns, activeCoupon, steps, teamCalls, myWorks] =
+    await Promise.all([
+      getTranslations('home'),
+      getTranslations('nav'),
+      supabase
+        .from('profile_private')
+        .select('first_name, signup_campaign_id, profiles!profile_private_user_id_fkey(interests)')
+        .eq('user_id', viewer.id)
+        .maybeSingle(),
+      getHomeLists(viewer, locale, now),
+      getHoursSummary(viewer, now),
+      getLiveScanTargets(viewer, locale, now),
+      getScanCampaigns(viewer),
+      getActiveCoupon(viewer),
+      getWorkSteps(viewer),
+      getTeamCallsForMe(viewer, FEW),
+      getMyWorks(viewer, locale, FEW),
+    ])
   if (own.error) throw new Error(`home: ${own.error.code}`)
 
   const unconfirmed = !viewer.isStudentMember
   const pill = pickHomePill({
-    liveGrantToday: hasCampaignGrant(viewer.liveGrants),
+    liveCampaignGrant: campaigns.length > 0,
     scanTargets,
+    activeCoupon,
     eventSoon: findEventSoon(lists.registered, now),
     membershipUnconfirmed: unconfirmed,
     needsRevision: steps.needsRevision,
@@ -113,7 +124,9 @@ export default async function HomePage() {
         href={MY_ACTIONS}
       />
       <HoursCard hours={hours} works={steps.reviewed} hint data-testid="home-hours-card" />
-      <FinishProfileCard />
+      <FinishProfileCard
+        fromLaunch={Boolean(own.data?.signup_campaign_id) && own.data?.profiles.interests.length === 0}
+      />
       {lists.soon.length > 0 && (
         <section data-testid="home-soon">
           <SectionHeader title={t('soon')} action={{ href: MY_ACTIONS }} className="mt-2" />

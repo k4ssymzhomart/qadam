@@ -1,12 +1,12 @@
-// The one ink action of /home (docs/02 §7.5, order: docs/01 §4.2.1). Rule 2, the coupon, comes with P6.
+// The one ink action of /home (docs/02 §7.5, order: docs/01 §4.2.1).
 import type { ArtName } from '@/config/art'
 import { categories, type Category } from '@/config/categories'
 import type { SignupStatus } from '@/features/volunteer/types'
 import { toMs, type Instant } from '@/lib/almaty'
-import type { Database } from '@/lib/supabase/types'
 
 export type HomePill =
   | { kind: 'scanner'; href: '/scan' | `/scan?initiative=${string}`; art: ArtName }
+  | { kind: 'coupon'; href: `/me/coupon?c=${string}`; art: ArtName } // «Твой купон в буфет готов»
   | { kind: 'eventQr'; href: '/me/qr'; art: ArtName; title: string } // «Скоро: {title}»
   | { kind: 'confirmSchool'; art: ArtName } // opens ConfirmSchoolSheet
   | { kind: 'reviseWork'; href: `/projects/${string}`; art: ArtName } // «Учитель вернул работу»: the page with the feedback
@@ -15,8 +15,10 @@ export type HomePill =
   | { kind: 'nextAction'; href: '/volunteer'; art: ArtName } // «Что дальше?»
 
 export type HomePillInput = {
-  /** A live campaign grant (`hasCampaignGrant`); P6 narrows it to campaigns that are open. */
-  liveGrantToday: boolean
+  /** A grant for a campaign that is live: `getScanCampaigns()` has one */
+  liveCampaignGrant?: boolean
+  /** `getActiveCoupon()`: a coupon that can still be used in a live campaign */
+  activeCoupon?: { slug: string } | null
   membershipUnconfirmed: boolean
   /** `getLiveScanTargets()`: a school or initiative grant alone, on a day without actions, opens no scanner. */
   scanTargets?: readonly { id: string }[]
@@ -32,11 +34,12 @@ export type HomePillInput = {
 
 export function pickHomePill(input: HomePillInput): HomePill {
   const targets = input.scanTargets ?? []
-  if (input.liveGrantToday || targets.length > 0) {
-    // With a campaign grant /scan decides itself (P3 §0 item 7).
-    const only = !input.liveGrantToday && targets.length === 1 ? targets[0] : undefined
+  if (input.liveCampaignGrant || targets.length > 0) {
+    // One action to mark is what a coordinator is needed for now; everything else /scan decides itself (P6 §1).
+    const only = targets.length === 1 ? targets[0] : undefined
     return { kind: 'scanner', href: only ? `/scan?initiative=${only.id}` : '/scan', art: 'pegboard' }
   }
+  if (input.activeCoupon) return { kind: 'coupon', href: `/me/coupon?c=${input.activeCoupon.slug}`, art: 'gift' }
   if (input.eventSoon) {
     const { title, category } = input.eventSoon
     return { kind: 'eventQr', href: '/me/qr', art: categories.find((c) => c.key === category)?.art ?? 'nametag', title }
@@ -48,10 +51,6 @@ export function pickHomePill(input: HomePillInput): HomePill {
   if (input.hasSignups) return { kind: 'nextAction', href: '/volunteer', art: 'stairs' }
   return { kind: 'findAction', href: '/volunteer', art: 'compass' }
 }
-
-export const hasCampaignGrant = (
-  grants: readonly { scope: Database['public']['Enums']['coordinator_scope'] }[],
-): boolean => grants.some((grant) => grant.scope === 'campaign')
 
 const THREE_HOURS = 3 * 3_600_000
 

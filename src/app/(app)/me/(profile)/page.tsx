@@ -16,6 +16,7 @@ import type { ArtName } from '@/config/art'
 import { brand } from '@/config/brand'
 import type { Subject } from '@/config/subjects'
 import { SignOutRow } from '@/features/auth/components/sign-out-rows'
+import { coordinatorLines } from '@/features/launch/components/coordinator-lines'
 import { AvatarPicker } from '@/features/profile/components/avatar-picker'
 import { CommitteeRows } from '@/features/profile/components/committee-rows'
 import { CommitteePreview, ProfileViews } from '@/features/profile/components/committee-sheets'
@@ -211,7 +212,13 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
               />
             )}
             {coordinator && (
-              <ListRow {...row('pegboard')} label={tHome('scanner')} href="/scan" data-testid="me-scanner-row" />
+              <ListRow
+                {...row('pegboard')}
+                label={tHome('scanner')}
+                sublabel={await coordinatorLines(viewer, locale)}
+                href="/scan"
+                data-testid="me-scanner-row"
+              />
             )}
             {senior && (
               <CommitteeRows sheet={sheet}>

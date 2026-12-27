@@ -9,6 +9,8 @@ export type SavedStudent = {
   interests: Category[]
   signature: Signature
   committees: boolean
+  /** The account was made on /go (P6), which asks none of the optional questions */
+  launch?: boolean
 }
 
 /** An active school with its name in the page's language. */

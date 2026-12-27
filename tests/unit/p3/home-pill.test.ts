@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { findEventSoon, hasCampaignGrant, pickHomePill } from '@/features/profile/home-pill'
+import { findEventSoon, pickHomePill } from '@/features/profile/home-pill'
 
-const nothing = { liveGrantToday: false, membershipUnconfirmed: false, scanTargets: [], eventSoon: null }
+const nothing = { membershipUnconfirmed: false, scanTargets: [], eventSoon: null }
 const eventSoon = { title: 'Субботник', category: 'ecology' as const }
 
 describe('pickHomePill, rule 1 (a scanner today)', () => {
@@ -12,15 +12,6 @@ describe('pickHomePill, rule 1 (a scanner today)', () => {
       art: 'pegboard',
     })
     expect(pickHomePill({ ...nothing, scanTargets: [{ id: 'a1' }, { id: 'a2' }] })).toMatchObject({ href: '/scan' })
-  })
-  it('needs an action today: a grant for the school alone is not enough', () => {
-    const grants = [{ scope: 'school' }, { scope: 'initiative' }] as const
-    expect(pickHomePill({ ...nothing, liveGrantToday: hasCampaignGrant(grants) }).kind).toBe('findAction')
-  })
-  it('keeps the rule of P2 for a campaign grant, whose scanner comes first', () => {
-    const liveGrantToday = hasCampaignGrant([{ scope: 'school' }, { scope: 'campaign' }])
-    expect(pickHomePill({ ...nothing, liveGrantToday })).toMatchObject({ kind: 'scanner', href: '/scan' })
-    expect(pickHomePill({ ...nothing, liveGrantToday, scanTargets: [{ id: 'a1' }] })).toMatchObject({ href: '/scan' })
   })
 })
 
