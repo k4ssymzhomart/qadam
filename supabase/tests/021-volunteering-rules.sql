@@ -1,6 +1,6 @@
 -- P3 §9.2 · Δ3 volunteering rules and gaps G1–G5 [F2.1, F2.2, F2.3, F1.2, ROLE5, N6, N9]
 begin;
-select plan(91);
+select plan(92);
 
 -- Pin I6 and I7 to "now" so the file passes at any time after `supabase db reset`.
 update public.initiatives set starts_at = now() - interval '30 minutes', ends_at = now() + interval '2 hours'
@@ -185,6 +185,9 @@ select tests.authenticate_as('teacher');
 select throws_ok($$ select public.adjust_hours(current_setting('t.aru_i3')::uuid, 3, 'По заявлению ученицы') $$,
                  '42501', null, 'a teacher cannot adjust confirmed hours');
 select tests.authenticate_as('zavuch');
+select throws_ok($$ select public.adjust_hours(current_setting('t.aru_i3')::uuid, 3, 'По заявлению ученицы') $$,
+                 'P0001', 'invalid_transition', 'beside a valid certificate the hours do not change alone (P7 G11)');
+select public.revoke_certificate(c.code, 'Часы указаны неверно') from public.certificates c where c.signup_id = current_setting('t.aru_i3')::uuid;
 select lives_ok($$ select public.adjust_hours(current_setting('t.aru_i3')::uuid, 3, 'По заявлению ученицы') $$,
                 'the school admin can, within seven days');
 select tests.authenticate_as_service_role();
@@ -343,6 +346,7 @@ select i, '10000000-0000-4000-a000-000000000015'::uuid, 'attended', now(), 'manu
 from unnest(array['20000000-0000-4000-a000-0000000000f3', '20000000-0000-4000-a000-0000000000f4']::uuid[]) i;
 select tests.authenticate_as('zavuch');
 select results_eq($$ select hours from public.confirm_attendance('20000000-0000-4000-a000-0000000000f3') $$, array[8.0], 'eight hours');
+select public.revoke_certificate(c.code, 'Ушёл раньше') from public.certificates c where c.initiative_id = '20000000-0000-4000-a000-0000000000f3';
 select public.adjust_hours(s.id, 2, 'Ушёл раньше') from public.initiative_signups s where s.initiative_id = '20000000-0000-4000-a000-0000000000f3';
 select results_eq($$ select hours from public.confirm_attendance('20000000-0000-4000-a000-0000000000f4') $$, array[3.0],
                   'corrected to two leave room for the second action of the day');

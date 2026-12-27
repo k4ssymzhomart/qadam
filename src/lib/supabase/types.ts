@@ -1098,6 +1098,9 @@ isOneToOne: false
             "adjust_hours":
 { Args: { "p_hours": number,"p_note": string,"p_signup_id": string }; Returns: undefined
                            },
+"admin_health":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_reset_campaign_test_data":
 { Args: { "p_campaign_id": string }; Returns: Json
                            },
@@ -1115,6 +1118,14 @@ isOneToOne: false
                            },
 "check_committee_invite":
 { Args: { "p_invite_code": string }; Returns: string
+                           },
+"claim_job":
+{ Args: { "p_every": string,"p_task": string }; Returns: boolean
+                           },
+"claim_telegram_batch":
+{ Args: { "p_limit"?: number }; Returns: {
+              "chat_id": number,"kind": string,"link": string,"locale": string,"notification_id": string,"payload": Json,"role": Database["public"]['Enums']["app_role"],"user_id": string
+            }[]
                            },
 "committee_search":
 { Args: { "p_certificate_kinds"?: (Database["public"]['Enums']["certificate_kind"])[],"p_grade_max"?: number,"p_grade_min"?: number,"p_limit"?: number,"p_min_hours"?: number,"p_offset"?: number,"p_query"?: string,"p_school_id"?: string,"p_skills"?: (string)[],"p_topics"?: (string)[],"p_work_type"?: Database["public"]['Enums']["work_type"] }; Returns: {
@@ -1189,8 +1200,14 @@ isOneToOne: false
 "email_domain_allowed":
 { Args: { "p_email": string }; Returns: boolean
                            },
+"enqueue_notifications":
+{ Args: { "p_kind": string,"p_link": string,"p_payload": Json,"p_user_ids": (string)[] }; Returns: number
+                           },
 "export_my_data":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"finish_hackathon":
+{ Args: { "p_hackathon_id": string,"p_places": Json }; Returns: Json
                            },
 "get_my_participant_token":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -1262,6 +1279,9 @@ isOneToOne: false
 "register_hackathon_team":
 { Args: { "p_hackathon_id": string,"p_team_id": string }; Returns: string
                            },
+"reissue_certificate":
+{ Args: { "p_code": string,"p_hours"?: number,"p_reason": string,"p_title"?: string }; Returns: string
+                           },
 "report_scan_latency":
 { Args: { "p_ms": number,"p_scan_ref": number }; Returns: undefined
                            },
@@ -1331,7 +1351,7 @@ isOneToOne: false
                            },
 "showcase_hackathons":
 { Args: { "p_limit"?: number }; Returns: {
-              "cover_path": string,"ends_at": string,"id": string,"partner": Json,"registration_closes_at": string,"school": Json,"starts_at": string,"status": Database["public"]['Enums']["hackathon_status"],"summary": string,"teams_count": number,"title": string
+              "cover_path": string,"ends_at": string,"id": string,"max_team_size": number,"min_team_size": number,"partner": Json,"registration_closes_at": string,"results": Json,"school": Json,"starts_at": string,"status": Database["public"]['Enums']["hackathon_status"],"summary": string,"teams_count": number,"title": string
             }[]
                            },
 "showcase_initiative":
@@ -1373,6 +1393,11 @@ isOneToOne: false
                            },
 "stats":
 { Args: { "p_school_id"?: string }; Returns: Json
+                           },
+"student_guardian":
+{ Args: { "p_user_id": string }; Returns: {
+              "guardian_contact": string,"guardian_name": string
+            }[]
                            },
 "submit_hackathon_materials":
 { Args: { "p_hackathon_id": string,"p_team_id": string,"p_work_id": string }; Returns: undefined
