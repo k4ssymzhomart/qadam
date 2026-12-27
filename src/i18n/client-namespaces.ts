@@ -48,11 +48,8 @@ export const exploreTexts = ['explore', 'hackathons', 'volunteer', 'projects'] a
 /** The samples under /dev: dev/layout.tsx. */
 export const devTexts = [...appTexts, 'portal', 'verify', 'launch'] as const
 
-/** The check of a certificate, with a committee's tabs around it and its last checks: (verify)/layout.tsx. */
-export const verifyTexts = ['verify', 'nav', 'certificates.status'] as const
-
-/** «Проверить грамоту» in a portfolio: (committee)/committee/students/[id]/page.tsx. */
-export const portfolioTexts = ['verify'] as const
+/** The check of a certificate, with a committee's tabs around it: (verify)/layout.tsx. */
+export const verifyTexts = ['verify', 'nav'] as const
 
 /** What the poster of a launch leads to: (public)/go/[slug]/page.tsx. */
 export const goTexts = [
