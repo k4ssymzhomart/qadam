@@ -158,7 +158,25 @@ export function PresenterScreen({ presenter, words: first }: PresenterScreenProp
           {words.sub[state] && <p className="text-lead text-muted">{words.sub[state]}</p>}
         </div>
         {numbers && <Numbers stats={stats} stale={stale} redeemed={words.redeemed} />}
-        <div className="flex items-center justify-between gap-6">
+        <div className="relative flex items-center justify-between gap-6">
+          {/* Over the last line and not on it: at the busiest hour they come one after another, and it says until when and where */}
+          <ul
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-full mb-3 flex flex-wrap-reverse justify-end gap-2"
+          >
+            {toasts.map(({ id, kind }) => (
+              <li
+                key={id}
+                data-testid={`presenter-toast-${kind}`}
+                className={cn(
+                  'animate-fade-in rounded-full px-6 py-3 text-heading',
+                  kind === 'redeemed' ? 'bg-ink text-white' : 'bg-danger-soft text-danger-ink',
+                )}
+              >
+                {t(kind === 'redeemed' ? 'toastRedeemed' : 'toastBlocked')}
+              </li>
+            ))}
+          </ul>
           <p className="text-lead text-muted">{words.footer}</p>
           <LanguageSwitcher
             variant="compact"
@@ -171,21 +189,6 @@ export function PresenterScreen({ presenter, words: first }: PresenterScreenProp
           />
         </div>
       </div>
-
-      <ul aria-hidden="true" className="pointer-events-none fixed right-8 bottom-8 flex flex-col items-end gap-2">
-        {toasts.map(({ id, kind }) => (
-          <li
-            key={id}
-            data-testid={`presenter-toast-${kind}`}
-            className={cn(
-              'animate-fade-in rounded-full px-6 py-3 text-heading',
-              kind === 'redeemed' ? 'bg-ink text-white' : 'bg-danger-soft text-danger-ink',
-            )}
-          >
-            {t(kind === 'redeemed' ? 'toastRedeemed' : 'toastBlocked')}
-          </li>
-        ))}
-      </ul>
     </Surface>
   )
 }

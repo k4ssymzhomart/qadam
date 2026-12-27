@@ -196,6 +196,14 @@ describe('«+1 погашен»', () => {
     expect(toasts()).toHaveLength(3)
   })
 
+  it('over the last line and not on it: until when and where stays readable', async () => {
+    await open()
+    await nextAnswer({ redeemed: 91 })
+    const list = screen.getByTestId('presenter-toast-redeemed').closest('ul')!
+    expect(list.className.split(' ')).toEqual(expect.arrayContaining(['absolute', 'bottom-full']))
+    expect(list.nextElementSibling!.textContent).toMatch(/^Купоны действуют до/)
+  })
+
   it('numbers that were set back are no news, nor is the first answer or another mode', async () => {
     await open()
     expect(toasts()).toEqual([])
