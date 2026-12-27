@@ -51,7 +51,11 @@ export default async function AdminPage() {
     <div className="lg:min-h-dvh lg:bg-mist">
       <AppHeader variant="root" title={tNav('overview')} />
       <BentoGrid className="lg:pt-6">
-        <BentoCard span={8} title={tStats('usersByRole')} className="@container md:col-span-2">
+        <BentoCard
+          span={8}
+          title={<span className="@max-[16rem]:hyphens-auto">{tStats('usersByRole')}</span>}
+          className="@container md:col-span-2"
+        >
           {/* one row as soon as there is room; no column narrower than its number or its longest word */}
           <div
             className={cn(STAT_GRID, '@min-[36rem]:grid-cols-[repeat(5,auto)] @min-[36rem]:*:min-w-auto')}

@@ -6,6 +6,7 @@ import { Chip } from '@/components/ui/chip'
 import { ChipGroup } from '@/components/ui/chip-group'
 import { CodeField } from '@/components/ui/code-field'
 import { ConfirmSheet } from '@/components/ui/confirm-sheet'
+import { FilterBar } from '@/components/ui/filter-bar'
 import { FormSheet } from '@/components/ui/form-sheet'
 import { ListRow } from '@/components/ui/list-row'
 import { OptionRow } from '@/components/ui/option-row'
@@ -538,6 +539,19 @@ describe('chips', () => {
       </ChipGroup>,
     )
     expect(screen.getByTestId('row').firstElementChild!.scrollLeft).toBe(313)
+    vi.restoreAllMocks()
+  })
+  it('of the filters it does not: «Фильтры · 1», the first chip, has to stay in sight', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const [left, right] = this.getAttribute('aria-pressed') === 'true' ? [313, 457] : [0, 390]
+      return { left, right } as DOMRect
+    })
+    const soon = { key: 'soon', label: 'Скоро', selected: true, onToggle: () => {} }
+    renderWithIntl(
+      <FilterBar legend="Фильтры" onOpenFilters={() => {}} activeCount={1} toggles={[soon]} data-testid="bar" />,
+    )
+    expect(screen.getByRole('button', { name: 'Скоро' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('bar').querySelector('fieldset > div, [role=group] > div')!.scrollLeft).toBe(0)
     vi.restoreAllMocks()
   })
 })

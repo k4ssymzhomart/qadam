@@ -1,7 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Art } from '@/components/ui/art'
 import { Button } from '@/components/ui/button'
 import { FormSheet } from '@/components/ui/form-sheet'
@@ -13,7 +13,7 @@ import { TextField } from '@/components/ui/text-field'
 import { useToast } from '@/components/ui/toast'
 import { Toggle } from '@/components/ui/toggle'
 import type { Signature } from '@/features/onboarding/components/steps'
-import { hasCommittee, meSheetHref } from '@/features/profile/me-sheets'
+import { hasCommittee, meSheetHref, type MeSheet } from '@/features/profile/me-sheets'
 import { useAct } from '@/lib/use-act'
 import { useSheet, type SheetState } from '@/lib/use-sheet'
 import { requestGuardianConsent, savePseudonym, saveSignature, setCommitteeVisibility } from '../actions'
@@ -28,12 +28,26 @@ type PrivacySectionProps = {
   consentDate: string | null
 }
 
+/** The entry of the history on the screen; undefined in a Safari that does not know it yet */
+const entryNow = () =>
+  (window as { navigation?: { currentEntry: { key: string } | null } }).navigation?.currentEntry?.key
+
+/** The row that has led to a sheet on /me, and from which entry. Closing the sheet comes back to that very entry. */
+let left: { sheet: MeSheet; entry?: string } | null = null
+
 /** «Приватность» of a student (docs/02 §7.31) [N5, N9]. The database decides about the committee switch. */
 export function PrivacySection(props: PrivacySectionProps) {
   const t = useTranslations('settings')
   const tPrivacy = useTranslations('privacy')
   const tSignature = useTranslations('privacy.signature')
   const { value: editing, show, sheet } = useSheet<'signature' | 'pseudonym'>()
+
+  // A closed sheet gives the focus back to what has opened it (docs/02 §9); here that is on another page
+  useEffect(() => {
+    const back = left?.entry !== undefined && left.entry === entryNow() ? meSheetHref(left.sheet) : null
+    left = null
+    if (back) document.querySelector<HTMLElement>(`#privacy a[href="${back}"]`)?.focus({ preventScroll: true })
+  }, [])
   const senior = hasCommittee(props.grade)
   const label = { name: props.displayName, pseudonym: tSignature('pseudonym'), anonymous: tSignature('anonymous') }
   return (
@@ -66,6 +80,7 @@ export function PrivacySection(props: PrivacySectionProps) {
             label={tPrivacy('preview')}
             href={meSheetHref('committee-preview')}
             prefetch={false} // opening it counts as a look at it
+            onClickCapture={() => (left = { sheet: 'committee-preview', entry: entryNow() })}
             data-testid="settings-committee-preview"
           />
           <ListRow
@@ -73,6 +88,7 @@ export function PrivacySection(props: PrivacySectionProps) {
             label={tPrivacy('viewers')}
             href={meSheetHref('profile-views')}
             prefetch={false}
+            onClickCapture={() => (left = { sheet: 'profile-views', entry: entryNow() })}
             data-testid="settings-profile-views"
           />
         </>

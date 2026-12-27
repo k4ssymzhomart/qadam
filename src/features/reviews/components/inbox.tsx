@@ -12,6 +12,7 @@ import { SettingsSection } from '@/components/ui/settings-section'
 import { StatTile } from '@/components/ui/stat-tile'
 import { Tag } from '@/components/ui/tag'
 import type { ArtName } from '@/config/art'
+import { STAT_GRID } from '@/features/stats/components/stat-grid'
 import type { Locale } from '@/i18n/locales'
 import { cn } from '@/lib/cn'
 import { formatNumber } from '@/lib/dates'
@@ -288,13 +289,16 @@ function Numbers({ stats, isSchoolAdmin, className }: NumbersProps) {
   const t = useTranslations('stats')
   const locale = useLocale() as Locale
   return (
-    <section className={cn('mt-8 rounded-card bg-mist p-6 lg:mt-0 lg:bg-white', className)} data-testid="inbox-stats">
+    <section
+      className={cn('@container mt-8 rounded-card bg-mist p-6 lg:mt-0 lg:bg-white', className)}
+      data-testid="inbox-stats"
+    >
       <SectionHeader
         title={t('title')}
         action={isSchoolAdmin ? { href: `${HUB}?view=stats` } : undefined}
-        className="mt-0"
+        className="mt-0 @max-[16rem]:hyphens-auto"
       />
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-4 gap-y-5">
+      <div className={cn(STAT_GRID, 'gap-x-4 gap-y-5')}>
         <StatTile value={formatNumber(stats.participants, locale)} label={t('participants')} />
         <StatTile value={formatNumber(stats.works, locale)} label={t('works')} />
         <StatTile value={formatNumber(stats.hours, locale)} label={t('volunteerHours')} />

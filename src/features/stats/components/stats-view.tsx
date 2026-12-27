@@ -27,7 +27,7 @@ export function StatsView({ stats: { totals, active, queues } }: { stats: School
     />
   )
   const group = (title: ReactNode, className: string, grid: string, tiles: ReactNode) => (
-    <SettingsSection card title={title} className={className}>
+    <SettingsSection card title={title} className={cn('@container', className)}>
       <div className={cn(STAT_GRID, grid)}>{tiles}</div>
     </SettingsSection>
   )

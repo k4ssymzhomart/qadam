@@ -42,6 +42,7 @@ export function useSearch(viewerId: string, q: string, onAnswer: (answer: Search
     const ask = async () => {
       await before
       if (over) return // somebody has typed on: this one is never sent
+      setFailed(null) // the same word may have failed before
       const question = searchAll({ q: wanted, section: 'all' })
         .catch((error: unknown) => {
           try {

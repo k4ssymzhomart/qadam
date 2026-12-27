@@ -427,7 +427,14 @@ function Paper({ name, linkTo }: { name: string; linkTo: LinkTo }) {
     <>
       <div className="relative flex min-h-0 flex-1">
         {(!shown || failed) && <Waiting failed={failed} onRetry={retry} className="absolute inset-0 justify-center" />}
-        {url && <iframe src={url} title={name} onLoad={() => setShown(true)} className="relative size-full border-0" />}
+        {url && (
+          <iframe
+            src={`${url}#navpanes=0`} // Chrome's column of small pages would take half of the place
+            title={name}
+            onLoad={() => setShown(true)}
+            className="relative size-full border-0"
+          />
+        )}
       </div>
       {button && <Bar>{button}</Bar>}
     </>

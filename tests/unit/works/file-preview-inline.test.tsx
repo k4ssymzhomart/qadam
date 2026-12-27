@@ -57,7 +57,7 @@ const viewer = () => screen.getByTestId('file-preview')
 const picture = () => viewer().querySelector('img')
 /** The PDF is on the screen: its address has come */
 const reads = (id: string) =>
-  waitFor(() => expect(viewer().querySelector('iframe')?.src).toBe(`https://storage.test/${id}`))
+  waitFor(() => expect(viewer().querySelector('iframe')?.src).toBe(`https://storage.test/${id}#navpanes=0`))
 
 beforeEach(() => {
   saved.length = 0

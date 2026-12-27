@@ -48,9 +48,10 @@ function nativeProps<T extends object>(props: T): Omit<T, OwnKey> {
   return native as Omit<T, OwnKey>
 }
 
+// `py`: two lines keep clear of the round edge; one line stands in the minimum height
 const SHAPE = cn(
   HIT_AREA,
-  'inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 rounded-full px-3.5 text-center text-label select-none',
+  'inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-center text-label select-none',
   'transition-[background-color,color,scale] duration-(--dur-fast) ease-standard motion-safe:active:scale-[.98]',
   'disabled:pointer-events-none disabled:opacity-40',
 )

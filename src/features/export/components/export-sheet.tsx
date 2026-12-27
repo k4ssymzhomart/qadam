@@ -1,6 +1,6 @@
 'use client'
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ArtName } from '@/config/art'
 import { Button } from '@/components/ui/button'
@@ -54,9 +54,15 @@ function ExportForm({ open, onClose, onAfterClose, scope, formats, footnote = fa
   const hints: Record<ExportFormat, string> = { pdf: t('hint.pdf'), xlsx: t('hint.xlsx'), csv: t('hint.csv') }
   const [format, setFormat] = useState(formats[0]?.value)
   const { busy, error, start, cancel } = useExportDownload(onClose)
+  const button = useRef<HTMLDivElement>(null)
   const download = () => {
     const chosen = formats.find(({ value }) => value === format)
     if (chosen && open) void start(chosen.url)
+  }
+  const retry = () => {
+    // «Повторить» goes with the notice; the button carries on
+    button.current?.querySelector('button')?.focus({ preventScroll: true })
+    download()
   }
   // However the sheet closes, the file is no longer wanted.
   useEffect(() => (open ? cancel : undefined), [open, cancel])
@@ -72,9 +78,11 @@ function ExportForm({ open, onClose, onAfterClose, scope, formats, footnote = fa
       footer={
         <>
           {/* Not `loading`: its small ring would turn under the large one. It keeps the focus, and a second tap is idle. */}
-          <Button block aria-disabled={busy || undefined} onClick={download} data-testid="export-download">
-            {t('download')}
-          </Button>
+          <div ref={button} className="contents">
+            <Button block aria-disabled={busy || undefined} onClick={download} data-testid="export-download">
+              {t('download')}
+            </Button>
+          </div>
           <Button variant="ghost" block onClick={onClose} data-testid="export-cancel">
             {ui('cancel')}
           </Button>
@@ -119,7 +127,7 @@ function ExportForm({ open, onClose, onAfterClose, scope, formats, footnote = fa
           )}
         </div>
       </div>
-      {error && <ExportProblem error={error} onRetry={download} />}
+      {error && <ExportProblem error={error} onRetry={retry} />}
     </Sheet>
   )
 }

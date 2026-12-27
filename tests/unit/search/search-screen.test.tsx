@@ -152,6 +152,19 @@ describe('asking', () => {
     expect(screen.queryByTestId('search-failed')).toBeNull()
   })
 
+  it('a word that failed once is asked again, and says nothing of the failure before', async () => {
+    searchAll.mockResolvedValueOnce({ ok: false, error: { key: 'errors.load' } })
+    await open()
+    await search('вода')
+    expect(screen.getByTestId('search-failed')).toBeTruthy()
+    await search('во')
+    const again = later()
+    await search('вода')
+    expect(screen.queryByTestId('search-failed')).toBeNull()
+    await again(found(works('вода')))
+    expect(titles()).toEqual(['вода'])
+  })
+
   it('one that nobody answers holds up no other word for longer than ten seconds', async () => {
     await open()
     const never = later()

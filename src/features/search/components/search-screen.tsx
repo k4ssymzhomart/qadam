@@ -220,7 +220,13 @@ export function SearchScreen({ viewerId, sections, student, home }: SearchScreen
         <p id={hintId} role="status" className="px-page text-small text-muted max-[359px]:px-page-sm">
           {tooShort && <span className="block px-4 pt-2">{t('minChars')}</span>}
         </p>
-        <ChipGroup selection="single" layout="scroll" legend={t('sectionLabel')} className="mt-2">
+        <ChipGroup
+          selection="single"
+          layout="scroll"
+          legend={t('sectionLabel')}
+          // A mouse cannot push the row aside, and in Kazakh it is longer than the column
+          className="mt-2 md:[&>div]:flex-wrap md:[&>div]:mask-none"
+        >
           {(['all', ...sections] as const).map((chip) => (
             <Chip
               key={chip}

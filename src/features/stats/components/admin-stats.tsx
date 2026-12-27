@@ -26,7 +26,7 @@ function SchoolNumbers({ school: { id, name, stats } }: { school: AdminSchoolSta
   const { totals, queues } = stats
   const number = (value: number) => formatNumber(value, locale)
   return (
-    <li className="flex flex-col gap-4" data-testid="admin-stats-school" data-id={id}>
+    <li className="@container flex flex-col gap-4" data-testid="admin-stats-school" data-id={id}>
       <h3 className="text-body-strong wrap-anywhere">{name}</h3>
       <div className={STAT_GRID}>
         <StatTile value={number(totals.participants)} label={t('participants')} data-testid="stat-tile-participants" />

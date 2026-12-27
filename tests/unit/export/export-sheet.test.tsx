@@ -120,8 +120,10 @@ describe('ExportSheet (docs/02 §7.23)', () => {
     expect(by('export-error').textContent).toBe(`${t.failed}${ru.errors.rate_limited}${ru.ui.retry}`)
     expect(isOpen()).toBe(true)
     const file = later()
+    by('export-retry').focus()
     await press('export-retry')
     expect(gone('export-error')).toBe(true)
+    expect(document.activeElement).toBe(by('export-download')) // «Повторить» is gone; the keyboard is not
     expect(asked()).toEqual(['/api/export/shortlist?format=csv', '/api/export/shortlist?format=csv'])
     await file.answer(OK)
     await waitFor(() => expect(isOpen()).toBe(false))

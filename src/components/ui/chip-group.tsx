@@ -7,6 +7,8 @@ type Own = {
   selection: 'single' | 'multi' | 'none'
   /** scroll: one row with scroll-snap and 24 px edge fades; place it full-bleed (its padding lines chips up with the page). */
   layout?: 'wrap' | 'scroll'
+  /** scroll: false when the first chip has to stay in sight, however far away the chosen ones are */
+  follows?: boolean
   /** Names the group; visually hidden. */
   legend: string
   children: ReactNode
@@ -38,11 +40,19 @@ function reveal(row: HTMLElement, chip: Element) {
 }
 
 /** A row of chips (docs/02 §5.5.14), gap 8, with a visually hidden legend. */
-export function ChipGroup({ selection, layout = 'wrap', legend, children, className, ...rest }: ChipGroupProps) {
+export function ChipGroup({
+  selection,
+  layout = 'wrap',
+  follows = true,
+  legend,
+  children,
+  className,
+  ...rest
+}: ChipGroupProps) {
   const ref = useRef<HTMLDivElement>(null)
   const shown = useRef<Element | null>(null)
   useEffect(() => {
-    if (layout !== 'scroll' || !ref.current) return
+    if (layout !== 'scroll' || !follows || !ref.current) return
     const chosen = ref.current.querySelector('[aria-current], [aria-pressed="true"], input:checked')
     if (chosen && chosen !== shown.current) reveal(ref.current, chosen)
     shown.current = chosen

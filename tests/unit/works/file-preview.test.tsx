@@ -98,7 +98,7 @@ describe('a PDF', () => {
     expect(dialog.getAttribute('aria-label')).toBe('report.pdf')
     expect(document.activeElement).toBe(screen.getByTestId('file-preview-close'))
     const frame = await within(dialog).findByTitle('report.pdf')
-    expect(frame.getAttribute('src')).toBe('https://storage.test/report?1')
+    expect(frame.getAttribute('src')).toBe('https://storage.test/report?1#navpanes=0') // the page itself, without Chrome's column of small ones
     const link = screen.getByTestId('file-preview-new-tab')
     expect(textOf(link)).toContain(t.openNewTab)
     expect([link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')]).toEqual([
@@ -121,7 +121,7 @@ describe('a PDF', () => {
     const dialog = await openFile('report.pdf')
     await act(() => vi.advanceTimersByTimeAsync(10 * 60_000))
     expect(screen.getByTestId('file-preview-new-tab').getAttribute('href')).toBe('https://storage.test/report?2')
-    expect(dialog.querySelector('iframe')!.getAttribute('src')).toBe('https://storage.test/report?1')
+    expect(dialog.querySelector('iframe')!.getAttribute('src')).toBe('https://storage.test/report?1#navpanes=0')
   })
 })
 
