@@ -23,17 +23,22 @@ const refusedWith = (key: string) => ({ ok: false, error: { key } })
 const deputy = { id: me, role: 'school_admin', schoolId: 'binom', isStaff: true, isSchoolAdmin: true, isAdmin: false }
 
 /** How the reports of the item stand */
-const OPEN = { status: 'open', resolution_note: null, resolved_by: null, resolved_at: null }
+const OPEN = { status: 'open', resolved_by: null, resolved_at: null }
 const decided = (change: object = {}) => ({
   status: 'resolved',
-  resolution_note: 'Личные данные в файле',
   resolved_by: me,
   resolved_at: '2026-12-20T08:59:00+00:00',
   ...change,
 })
-/** `closed`: how many reports the update has closed */
-function database(given: { stand?: object | null; closed?: number | Reply; moderate?: Reply; works?: object | null }) {
-  const { stand = OPEN, closed = 1, moderate, works } = given
+/** `closed`: how many reports the update has closed; `told`: the reason the author has got last */
+function database(given: {
+  stand?: object | null
+  closed?: number | Reply
+  moderate?: Reply
+  works?: object | null
+  told?: string | null
+}) {
+  const { stand = OPEN, closed = 1, moderate, works, told = 'Личные данные в файле' } = given
   db.answers({
     reports: ({ method }) => {
       if (method === 'HEAD') return { count: stand === OPEN ? 2 : 0 }
@@ -41,6 +46,7 @@ function database(given: { stand?: object | null; closed?: number | Reply; moder
       return typeof closed === 'number' ? { rows: Array.from({ length: closed }, (_, n) => ({ id: n })) } : closed
     },
     works: { rows: works ? [works] : [] },
+    audit_log: { rows: told ? [{ reason: told }] : [] },
     'rpc/moderate_work': moderate ?? { rows: null },
   })
 }
@@ -80,7 +86,7 @@ describe.each([
 describe('hideReportedWork', () => {
   const hide = (reason = ' Личные данные  в файле ') => hideReportedWork({ workId: work, reason })
 
-  it('hides the work, tells the author why, and answers everybody who has reported it', async () => {
+  it('hides the work, tells the author why, and answers everybody who has reported it, without the reason', async () => {
     database({ closed: 3 })
     expect(await hide()).toEqual(DONE)
     expect(db.writes()).toMatchObject([
@@ -88,10 +94,12 @@ describe('hideReportedWork', () => {
       {
         to: 'reports',
         method: 'PATCH',
-        body: { status: 'resolved', resolution_note: 'Личные данные в файле' },
+        body: { status: 'resolved' },
         query: { target_type: 'eq.work', target_id: `eq.${work}`, status: 'eq.open' },
       },
     ])
+    // Whoever has complained reads their own report, and the reason may name somebody
+    expect(db.writes()[1]!.body).toEqual({ status: 'resolved' })
     expect(flushTelegram).toHaveBeenCalledOnce()
     expect(refresh).toHaveBeenCalledOnce()
   })
@@ -102,14 +110,15 @@ describe('hideReportedWork', () => {
   })
 
   it('a colleague has decided: nothing is hidden, the author hears nothing, and the queue is read again', async () => {
-    for (const stand of [
-      decided({ status: 'dismissed', resolution_note: null, resolved_by: 'colleague' }),
-      decided({ resolved_by: 'colleague' }),
-      decided({ resolution_note: 'Другая причина' }),
-      decided({ resolved_at: '2026-12-20T08:00:00+00:00' }),
+    for (const given of [
+      { stand: decided({ status: 'dismissed', resolved_by: 'colleague' }) },
+      { stand: decided({ resolved_by: 'colleague' }) },
+      { stand: decided(), told: 'Другая причина' }, // mine, but the author reads something else
+      { stand: decided(), told: null },
+      { stand: decided({ resolved_at: '2026-12-20T08:00:00+00:00' }) },
     ]) {
       vi.clearAllMocks()
-      database({ stand })
+      database(given)
       expect(await hide()).toEqual(refusedWith('admin.alreadyDecided'))
       expect(refresh).toHaveBeenCalledOnce()
     }
@@ -177,7 +186,7 @@ describe('keepReportedItem', () => {
   })
 
   it('no row: decided by a colleague, by me a minute ago, or never reported', async () => {
-    const mine = decided({ status: 'dismissed', resolution_note: null })
+    const mine = decided({ status: 'dismissed' })
     database({ closed: 0, stand: { ...mine, resolved_by: 'colleague' } })
     expect(await keep()).toEqual(refusedWith('admin.alreadyDecided'))
     database({ closed: 0, stand: decided() }) // hidden in another tab

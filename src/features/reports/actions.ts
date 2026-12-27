@@ -87,7 +87,7 @@ type Target = { type: string; id: string }
 const standOf = (supabase: Client, target: Target) =>
   supabase
     .from('reports')
-    .select('status, resolution_note, resolved_by, resolved_at')
+    .select('status, resolved_by, resolved_at')
     .eq('target_type', target.type)
     .eq('target_id', target.id)
     .order('resolved_at', { ascending: false, nullsFirst: true })
@@ -95,15 +95,33 @@ const standOf = (supabase: Client, target: Target) =>
     .maybeSingle()
 type Stand = NonNullable<Awaited<ReturnType<typeof standOf>>['data']>
 
+/** I have decided this a few minutes ago. */
+const isMine = (last: Stand, viewer: Viewer, status: 'resolved' | 'dismissed') =>
+  last.status === status && last.resolved_by === viewer.id && Date.parse(last.resolved_at ?? '') > Date.now() - LOST_FOR
+
 /** Nothing is open any more, so the page was old. My own decision may be there, and only its answer got lost. */
-function settled(last: Stand, viewer: Viewer, status: 'resolved' | 'dismissed', note: string | null): ActionResult {
+function settled(mine: boolean): ActionResult {
   refresh()
-  const isMine = last.status === status && last.resolved_by === viewer.id && last.resolution_note === note
-  const isFresh = Date.parse(last.resolved_at ?? '') > Date.now() - LOST_FOR
-  return isMine && isFresh ? DONE : refuse('admin.alreadyDecided')
+  return mine ? DONE : refuse('admin.alreadyDecided')
 }
 
-/** «Скрыть»: the author gets the reason, and everybody who has reported the work gets an answer. */
+/** What the author has read last about a hidden work. The audit log keeps it for the school. */
+async function toldAuthor(supabase: Client, workId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from('audit_log')
+    .select('reason:details->>reason')
+    .eq('action', 'work.hide')
+    .eq('target_id', workId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  return data?.reason ?? null
+}
+
+/**
+ * «Скрыть»: the author gets the reason, and everybody who has reported the work gets an answer. The reason does not go into
+ * the reports: whoever has complained reads their own one, and it may name somebody.
+ */
 export async function hideReportedWork(input: unknown): Promise<ActionResult> {
   const { stop, v, viewer, supabase } = await open(hideWorkSchema, input)
   if (stop) return stop
@@ -111,7 +129,8 @@ export async function hideReportedWork(input: unknown): Promise<ActionResult> {
   const { data: last, error: unread } = await standOf(supabase, { type: 'work', id: v.workId })
   if (unread) return failed('hide.read', unread)
   if (!last) return refuse('errors.forbidden')
-  if (last.status !== 'open') return settled(last, viewer, 'resolved', v.reason)
+  if (last.status !== 'open')
+    return settled(isMine(last, viewer, 'resolved') && (await toldAuthor(supabase, v.workId)) === v.reason)
 
   const { error } = await supabase.rpc('moderate_work', { p_work_id: v.workId, p_hidden: true, p_reason: v.reason })
   if (error) return failed('hide', error)
@@ -120,7 +139,7 @@ export async function hideReportedWork(input: unknown): Promise<ActionResult> {
   // No row is fine here: a colleague has closed them in this very moment, and the work is hidden
   const { error: unclosed } = await supabase
     .from('reports')
-    .update({ status: 'resolved', resolution_note: v.reason })
+    .update({ status: 'resolved' })
     .eq('target_type', 'work')
     .eq('target_id', v.workId)
     .eq('status', 'open')
@@ -150,7 +169,7 @@ export async function keepReportedItem(input: unknown): Promise<ActionResult> {
   if (data.length === 0) {
     const { data: last, error: unread } = await standOf(supabase, { type: v.targetType, id: v.targetId })
     if (unread) return failed('keep.read', unread)
-    return last ? settled(last, viewer, 'dismissed', null) : refuse('errors.forbidden')
+    return last ? settled(isMine(last, viewer, 'dismissed')) : refuse('errors.forbidden')
   }
   after(flushTelegram)
   refresh()
