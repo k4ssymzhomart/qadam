@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Viewer } from '@/lib/auth/viewer'
 import { mockDb, refused } from '../teams/mock-db'
 
-// My certificates (P5 §6.2.12): the segments, the words of the day of issue, and nothing of whoever has signed.
+// My certificates (P5 §6.2.12): the words of the day of issue, and nothing of whoever has signed.
 const db = mockDb()
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => db.client }))
 const { getMyCertificates } = await import('@/features/certificates/queries')
@@ -49,24 +49,14 @@ beforeEach(() => {
 describe('getMyCertificates', () => {
   it('are my own, newest first, although the staff may read those of the school', async () => {
     holds()
-    expect(await getMyCertificates(me, 'all', 'ru')).toEqual([])
+    expect(await getMyCertificates(me, 'ru')).toEqual([])
     expect(db.queries).toMatchObject([{ table: 'certificates', filters: { recipient_id: 'me' } }])
     expect(db.queries[0]!.columns).not.toMatch(/recipient_name|grade|\*/)
   })
 
-  it('puts every kind under its segment, and an award only under «Все»', async () => {
-    holds(...['award', 'volunteer_hours', 'project_defense', 'participation', 'hackathon'].map((kind) => row(kind)))
-    const kinds = async (segment: 'all' | 'volunteering' | 'projects' | 'hackathons') =>
-      (await getMyCertificates(me, segment, 'ru')).map((certificate) => certificate.kind)
-    expect(await kinds('all')).toHaveLength(5)
-    expect(await kinds('volunteering')).toEqual(['volunteer_hours', 'participation'])
-    expect(await kinds('projects')).toEqual(['project_defense'])
-    expect(await kinds('hackathons')).toEqual(['hackathon'])
-  })
-
   it('says what the card and the sheet show, and never who has signed', async () => {
     holds(row('volunteer_hours', { hours: 2.5, status: 'revoked' }))
-    const items = await getMyCertificates(me, 'all', 'kk')
+    const items = await getMyCertificates(me, 'kk')
     expect(items).toEqual([
       {
         id: 'volunteer_hours',
@@ -85,31 +75,15 @@ describe('getMyCertificates', () => {
 
   it('falls back to Russian for a name that was not translated, and survives a snapshot without one', async () => {
     holds(row('award'), row('hackathon', { snapshot: {} }), row('participation', { snapshot: null }))
-    expect((await getMyCertificates(me, 'all', 'en')).map(({ school, partners }) => [school, partners])).toEqual([
+    expect((await getMyCertificates(me, 'en')).map(({ school, partners }) => [school, partners])).toEqual([
       ['BINOM School', ['Партнёр 1', 'Партнёр 2']],
       ['', []],
       ['', []],
     ])
   })
 
-  it('still answers the page of phase 3', async () => {
-    holds(row('volunteer_hours', { hours: 2.5 }), row('award'))
-    expect(await getMyCertificates(me, 'ru')).toEqual([
-      {
-        id: 'volunteer_hours',
-        code: 'QDM-AAAA-1111',
-        kind: 'volunteer_hours',
-        title: '«volunteer_hours»',
-        dateLabel: '19 декабря 2026 г.',
-        hoursLabel: '2,5',
-        revoked: false,
-      },
-      expect.objectContaining({ id: 'award', hoursLabel: null }),
-    ])
-  })
-
   it('is an error screen when the list cannot be read, not an empty list', async () => {
     db.answer.mockReturnValue(refused('permission denied', '42501'))
-    await expect(getMyCertificates(me, 'all', 'ru')).rejects.toThrow('certificates: 42501')
+    await expect(getMyCertificates(me, 'ru')).rejects.toThrow('certificates: 42501')
   })
 })

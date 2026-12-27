@@ -22,6 +22,13 @@ describe('the recent searches', () => {
     expect(readRecent()).toEqual(['ЕСИЛЬ', 'вода'])
   })
 
+  it('take a longer word instead of its beginning, and leave the same letters of an earlier search', () => {
+    for (const q of ['вода', 'ес']) rememberSearch(q)
+    expect(rememberSearch('есиль', 'ес')).toEqual(['есиль', 'вода'])
+    expect(rememberSearch('во', undefined)).toEqual(['во', 'есиль', 'вода'])
+    expect(rememberSearch('я', 'есиль')).toEqual(['во', 'есиль', 'вода']) // nothing to search for takes nothing away
+  })
+
   it('are eight at most', () => {
     for (let i = 1; i <= 10; i++) rememberSearch(`запрос ${i}`)
     expect(readRecent()).toHaveLength(8)

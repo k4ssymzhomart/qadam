@@ -1,23 +1,14 @@
 // The reader's own certificates (P5 §6.2.12). The PDF, the link and the public page come in P7. The snapshot also holds the
 // legal name of whoever signed: only the school and the names of the partners leave the server.
 import 'server-only'
-import { cache } from 'react'
 import type { Locale } from '@/i18n/locales'
 import type { Viewer } from '@/lib/auth/viewer'
-import { formatDateWithYear, formatNumber } from '@/lib/dates'
+import { formatDateWithYear } from '@/lib/dates'
 import { createClient } from '@/lib/supabase/server'
 import type { Json } from '@/lib/supabase/types'
-import type { CertificateItem, CertificateKind, CertificateSegment } from './types'
+import type { CertificateItem } from './types'
 
-/** `award` stands only under «Все» (P5 §6.2.12). */
-const SEGMENTS: Record<Exclude<CertificateSegment, 'all'>, readonly CertificateKind[]> = {
-  volunteering: ['participation', 'volunteer_hours'],
-  projects: ['project_defense'],
-  hackathons: ['hackathon'],
-}
-
-/** Once per request: a page that shows a segment also asks whether there is any certificate at all. */
-const readMine = cache(async (id: string) => {
+async function readMine(id: string) {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('certificates')
@@ -29,7 +20,7 @@ const readMine = cache(async (id: string) => {
     .limit(1000)
   if (error) throw new Error(`certificates: ${error.code}`)
   return data
-})
+}
 type Row = Awaited<ReturnType<typeof readMine>>[number]
 
 type Names = { [name: string]: Json | undefined }
@@ -60,45 +51,7 @@ function toItem(row: Row, locale: Locale): CertificateItem {
   }
 }
 
-/** The plain list of phase 3 */
-export type MyCertificate = {
-  id: string
-  /** `QDM-XXXX-XXXX` */
-  code: string
-  kind: CertificateKind
-  title: string
-  /** «19 декабря 2026 г.» */
-  dateLabel: string
-  hoursLabel: string | null
-  revoked: boolean
-}
-
-/** Newest first, revoked ones too. `getMyCertificates(viewer, 'all', locale)` next to a segment costs no second query. */
-export async function getMyCertificates(
-  viewer: Viewer,
-  segment: CertificateSegment,
-  locale: Locale,
-): Promise<CertificateItem[]>
-/** The call of phase 3's page. Whoever puts the cards on /me/certificates removes it, together with `MyCertificate`. */
-export async function getMyCertificates(viewer: Viewer, locale: Locale): Promise<MyCertificate[]>
-export async function getMyCertificates(
-  viewer: Viewer,
-  second: CertificateSegment | Locale,
-  third?: Locale,
-): Promise<CertificateItem[] | MyCertificate[]> {
-  const rows = await readMine(viewer.id)
-  if (third) {
-    const kinds = second === 'all' ? null : SEGMENTS[second as keyof typeof SEGMENTS]
-    return rows.filter((row) => !kinds || kinds.includes(row.kind)).map((row) => toItem(row, third))
-  }
-  const locale = second as Locale
-  return rows.map((row) => ({
-    id: row.id,
-    code: row.code,
-    kind: row.kind,
-    title: row.title,
-    dateLabel: formatDateWithYear(row.issued_at, locale),
-    hoursLabel: row.hours ? formatNumber(row.hours, locale) : null,
-    revoked: row.status === 'revoked',
-  }))
+/** Newest first, revoked ones too. The segments of the page are cut from it in the browser (`SEGMENT_KINDS`). */
+export async function getMyCertificates(viewer: Viewer, locale: Locale): Promise<CertificateItem[]> {
+  return (await readMine(viewer.id)).map((row) => toItem(row, locale))
 }

@@ -23,11 +23,14 @@ export function readRecent(): string[] {
   }
 }
 
-/** Puts a search at the top; answers the new list, which the screen can show even when the device keeps nothing. */
-export function rememberSearch(typed: string): string[] {
-  const before = readRecent()
+/**
+ * Puts a search at the top; answers the new list, which the screen can show even when the device keeps nothing.
+ * `insteadOf`: the same search a few letters earlier.
+ */
+export function rememberSearch(typed: string, insteadOf?: string): string[] {
   const q = tidySearch(typed)
-  if (!isSearchable(q)) return before
+  if (!isSearchable(q)) return readRecent()
+  const before = readRecent().filter((one) => one !== insteadOf)
   const recent = distinct([q, ...before])
   try {
     window.localStorage.setItem(KEY, JSON.stringify(recent))

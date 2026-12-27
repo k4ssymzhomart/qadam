@@ -13,6 +13,7 @@ import { TextField } from '@/components/ui/text-field'
 import { useToast } from '@/components/ui/toast'
 import { Toggle } from '@/components/ui/toggle'
 import type { Signature } from '@/features/onboarding/components/steps'
+import { hasCommittee, meSheetHref } from '@/features/profile/me-sheets'
 import { useAct } from '@/lib/use-act'
 import { useSheet, type SheetState } from '@/lib/use-sheet'
 import { requestGuardianConsent, savePseudonym, saveSignature, setCommitteeVisibility } from '../actions'
@@ -33,7 +34,7 @@ export function PrivacySection(props: PrivacySectionProps) {
   const tPrivacy = useTranslations('privacy')
   const tSignature = useTranslations('privacy.signature')
   const { value: editing, show, sheet } = useSheet<'signature' | 'pseudonym'>()
-  const senior = props.grade !== null && props.grade >= 9
+  const senior = hasCommittee(props.grade)
   const label = { name: props.displayName, pseudonym: tSignature('pseudonym'), anonymous: tSignature('anonymous') }
   return (
     <SettingsSection
@@ -57,7 +58,25 @@ export function PrivacySection(props: PrivacySectionProps) {
         onClick={() => show('pseudonym')}
         data-testid="settings-pseudonym"
       />
-      {senior && <CommitteeSwitch initial={props.committeeVisible} />}
+      {senior && (
+        <>
+          <CommitteeSwitch initial={props.committeeVisible} />
+          <ListRow
+            leading={<Art name="document" size={28} />}
+            label={tPrivacy('preview')}
+            href={meSheetHref('committee-preview')}
+            prefetch={false} // opening it counts as a look at it
+            data-testid="settings-committee-preview"
+          />
+          <ListRow
+            leading={<Art name="shield" size={28} />}
+            label={tPrivacy('viewers')}
+            href={meSheetHref('profile-views')}
+            prefetch={false}
+            data-testid="settings-profile-views"
+          />
+        </>
+      )}
       <ListRow
         leading={<Art name="scales" size={28} />}
         label={tPrivacy('guardianConsent')}

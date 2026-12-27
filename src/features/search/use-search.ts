@@ -1,0 +1,71 @@
+'use client'
+import { unstable_rethrow } from 'next/navigation'
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from 'react'
+import { useOnline } from '@/components/pwa/use-online'
+import { searchAll } from './actions'
+import { isSearchable } from './state'
+import type { SearchGroup } from './types'
+
+/** Every section at once, so the chips answer without asking again */
+export type SearchAnswer = { q: string; groups: SearchGroup[] }
+
+/** For whoever comes back from a result: the list is there at once, and the page finds its place again. */
+let last: SearchAnswer | null = null
+
+/**
+ * Asks for `q` when there is enough of it. One question is on its way at a time and only the newest waits, because Next
+ * sends Server Actions one after another: on a slow network every word on the way would otherwise hold up the last one.
+ */
+export function useSearch(q: string, onAnswer: (answer: SearchAnswer) => void) {
+  const online = useOnline()
+  const [answer, setAnswer] = useState(() => (last?.q === q ? last : null))
+  const [failed, setFailed] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const turn = useRef(Promise.resolve())
+  const answered = useEffectEvent(onAnswer)
+  const [, start] = useTransition()
+
+  const wanted = isSearchable(q) ? q : null
+  const open = wanted !== null && answer?.q !== wanted
+  useEffect(() => {
+    if (!wanted || !open || !online) return
+    let over = false
+    const before = turn.current
+    const ask = async () => {
+      await before
+      if (over) return // somebody has typed on: this one is never sent
+      const result = await searchAll({ q: wanted, section: 'all' }).catch((error: unknown) => {
+        try {
+          unstable_rethrow(error)
+        } catch (navigation) {
+          // Signed out meanwhile: thrown where React hears it, the router opens the sign-in page
+          start(() => {
+            throw navigation
+          })
+        }
+        return null
+      })
+      if (over) return // an older answer never replaces a newer one
+      if (!result?.ok) return setFailed(wanted)
+      last = { q: wanted, groups: result.data }
+      setAnswer(last)
+      answered(last)
+    }
+    turn.current = ask()
+    return () => {
+      over = true
+    }
+  }, [wanted, open, online, attempt])
+
+  const lost = open && (!online || failed === wanted)
+  return {
+    /** The last answer; its `q` says to what */
+    answer,
+    asking: open && !lost,
+    failed: lost,
+    retry: () => {
+      setFailed(null)
+      setAttempt(attempt + 1)
+    },
+  }
+}

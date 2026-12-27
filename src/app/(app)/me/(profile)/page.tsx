@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { InstallPrompt } from '@/components/pwa/install-prompt'
 import { AppHeader } from '@/components/shell/app-header'
 import { Art } from '@/components/ui/art'
 import { ListRow } from '@/components/ui/list-row'
 import { RepsPattern } from '@/components/ui/reps-pattern'
+import { Skeleton } from '@/components/ui/skeleton'
 import { SettingsSection } from '@/components/ui/settings-section'
 import { StatTile } from '@/components/ui/stat-tile'
 import { StatusPill } from '@/components/ui/status-pill'
@@ -16,12 +17,17 @@ import { brand } from '@/config/brand'
 import type { Subject } from '@/config/subjects'
 import { SignOutRow } from '@/features/auth/components/sign-out-rows'
 import { AvatarPicker } from '@/features/profile/components/avatar-picker'
+import { CommitteeRows } from '@/features/profile/components/committee-rows'
+import { CommitteePreview, ProfileViews } from '@/features/profile/components/committee-sheets'
 import { HoursCard } from '@/features/profile/components/hours-card'
 import { HoursList } from '@/features/profile/components/hours-list'
+import { PortfolioDownload } from '@/features/profile/components/portfolio-download'
 import { SheetRow } from '@/features/profile/components/sheet-row'
 import { SkillsEditor } from '@/features/profile/components/skills-editor'
 import { getHoursHistory, getHoursSummary } from '@/features/profile/hours-queries'
+import { hasCommittee, ME_SHEETS } from '@/features/profile/me-sheets'
 import { getMyProfile } from '@/features/profile/queries'
+import { first, oneOf } from '@/features/works/feed-state'
 import { getMyWorks, getWorkSteps } from '@/features/works/queries'
 import type { Locale } from '@/i18n/locales'
 import { requireOnboarded } from '@/lib/auth/viewer'
@@ -41,22 +47,26 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
   const viewer = await requireOnboarded()
   const locale = (await getLocale()) as Locale
   const student = viewer.role === 'student'
-  const [{ hours: view }, me, hours, history, reviewed, works, t, tHome, tSettings, tCommon, tNav] = await Promise.all([
-    searchParams,
-    getMyProfile(viewer, locale),
-    student ? getHoursSummary(viewer) : null,
-    student ? getHoursHistory(viewer, locale) : [],
-    student ? getWorkSteps(viewer).then((steps) => steps.reviewed) : 0,
-    student ? getMyWorks(viewer, locale, WORKS) : [],
-    getTranslations('profile'),
-    getTranslations('home'),
-    getTranslations('settings'),
-    getTranslations('common'),
-    getTranslations('nav'),
-  ])
+  const [{ hours: view, sheet: asked }, me, hours, history, reviewed, works, t, tHome, tSettings, tCommon, tNav] =
+    await Promise.all([
+      searchParams,
+      getMyProfile(viewer, locale),
+      student ? getHoursSummary(viewer) : null,
+      student ? getHoursHistory(viewer, locale) : [],
+      student ? getWorkSteps(viewer).then((steps) => steps.reviewed) : 0,
+      student ? getMyWorks(viewer, locale, WORKS) : [],
+      getTranslations('profile'),
+      getTranslations('home'),
+      getTranslations('settings'),
+      getTranslations('common'),
+      getTranslations('nav'),
+    ])
   const teacher = viewer.role === 'teacher' || viewer.role === 'school_admin'
   const coordinator = student && viewer.liveGrants.length > 0
   const allHours = view === 'all' || history.length <= LAST
+  // The address may be typed by anybody, so the sheets are decided here and not only by the rows.
+  const senior = student && hasCommittee(viewer.grade)
+  const sheet = (senior && oneOf(ME_SHEETS, first(asked))) || null
 
   const place = {
     student: [viewer.grade && formatGrade(viewer.grade, locale), me.school].filter(Boolean).join(' · '),
@@ -95,9 +105,9 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
               <AvatarPicker name={viewer.displayName} preset={viewer.avatarPreset} />
             </div>
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-2 px-page pt-6 wrap-anywhere max-lg:mx-auto max-lg:max-w-column lg:p-0">
-            <h1 className="text-title lg:text-title-xl">{viewer.displayName}</h1>
-            <p className="text-body text-muted lg:text-white">{place}</p>
+          <div className="flex min-w-0 flex-1 flex-col gap-2 px-page pt-6 max-lg:mx-auto max-lg:max-w-column lg:p-0">
+            <h1 className="text-title wrap-anywhere lg:text-title-xl">{viewer.displayName}</h1>
+            <p className="text-body wrap-anywhere text-muted lg:text-white">{place}</p>
             {(coordinator || teacher) && (
               <div className="flex flex-wrap gap-2 pt-1">
                 {coordinator && <Tag label={t('coordinator')} data-testid="me-coordinator" />}
@@ -109,6 +119,13 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
                   />
                 )}
               </div>
+            )}
+            {hours && (
+              <>
+                <HoursCard hours={hours} works={reviewed} className="mt-4 lg:hidden" />
+                {/* On violet the one action of a screen is white (docs/02 §1.2) */}
+                <PortfolioDownload className="mt-2 lg:w-fit lg:bg-white lg:text-ink lg:[--focus:var(--color-white)] lg:hover:bg-lilac lg:active:bg-lilac" />
+              </>
             )}
           </div>
           {hours && (
@@ -128,7 +145,6 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
         <div className="px-page pb-10 max-lg:mx-auto max-lg:max-w-column lg:contents">
           {hours && (
             <>
-              <HoursCard hours={hours} works={reviewed} className="mt-6 lg:hidden" />
               <SettingsSection
                 card
                 title={tHome('hours.title')}
@@ -196,6 +212,23 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
             )}
             {coordinator && (
               <ListRow {...row('pegboard')} label={tHome('scanner')} href="/scan" data-testid="me-scanner-row" />
+            )}
+            {senior && (
+              <CommitteeRows sheet={sheet}>
+                {sheet && (
+                  <Suspense fallback={<Skeleton variant="row" count={4} />}>
+                    {sheet === 'committee-preview' ? (
+                      <CommitteePreview
+                        viewer={viewer}
+                        visible={me.committeeVisible && viewer.isStudentMember}
+                        locale={locale}
+                      />
+                    ) : (
+                      <ProfileViews locale={locale} />
+                    )}
+                  </Suspense>
+                )}
+              </CommitteeRows>
             )}
             {viewer.isSchoolAdmin && (
               <ListRow {...row('gradcap')} label={tNav('school')} href="/teacher/school" data-testid="me-school" />

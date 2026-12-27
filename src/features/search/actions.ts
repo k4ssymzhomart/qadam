@@ -11,12 +11,11 @@ import { formatGrade } from '@/lib/grade'
 import { createClient } from '@/lib/supabase/server'
 import { resultHref } from './result-href'
 import { searchSchema } from './schemas'
+import { seesPeople } from './sections'
 import { SEARCH_SECTIONS, type SearchGroup, type SearchHit, type SearchSection } from './types'
 
 const PER_SECTION = 10
 
-/** «Люди» are for those who work with students, never for students (N9). */
-const seesPeople = (viewer: Viewer) => viewer.isStaff || viewer.isCommittee || viewer.isAdmin
 /** A teacher whom the school has not confirmed has no staff screens yet and finds only what is public: they open it there. */
 const readsAs = (viewer: Viewer): Viewer['role'] =>
   (viewer.role === 'teacher' || viewer.role === 'school_admin') && !viewer.isStaff ? 'committee' : viewer.role
