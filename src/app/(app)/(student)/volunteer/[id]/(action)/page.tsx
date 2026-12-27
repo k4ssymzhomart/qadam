@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getLocale, getTranslations } from 'next-intl/server'
+import { getTranslations } from 'next-intl/server'
 import { DetailLayout } from '@/components/shell/detail-layout'
 import { HeroBlock } from '@/components/ui/hero-block'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -13,10 +13,7 @@ import { DetailMenu } from '@/features/volunteer/components/detail-menu'
 import { FirstJoinCelebration } from '@/features/volunteer/components/first-join'
 import { JoinPanel } from '@/features/volunteer/components/join-panel'
 import { RefreshOnReturn } from '@/features/volunteer/components/refresh-on-return'
-import { getInitiativeDetail } from '@/features/volunteer/queries'
-import { InitiativeId } from '@/features/volunteer/schemas'
-import type { Locale } from '@/i18n/locales'
-import { requireOnboarded } from '@/lib/auth/viewer'
+import { readAction } from './read-action'
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: `${(await getTranslations('volunteer.detail'))('title')} · ${brand.name}` }
@@ -24,16 +21,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** `/volunteer/[id]` (docs/02 §7.7): everything about one action before joining it [F2.1, F2.2]. */
 export default async function InitiativePage({ params }: PageProps<'/volunteer/[id]'>) {
-  const viewer = await requireOnboarded({ roleHint: 'student' })
-  const [{ id }, locale, t, tNav] = await Promise.all([
-    params,
-    getLocale() as Promise<Locale>,
+  const [detail, t, tNav] = await Promise.all([
+    readAction((await params).id),
     getTranslations('volunteer.detail'),
     getTranslations('nav'),
   ])
-  // Anything else in the address would reach the database as an error instead of «not found»
-  if (!InitiativeId.safeParse({ initiativeId: id }).success) notFound()
-  const detail = await getInitiativeDetail(id, viewer, locale)
   if (!detail) notFound()
 
   const { state, title, category, startsAt, endsAt, location, capacity, taken, waitlistEnabled } = detail
