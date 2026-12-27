@@ -7,6 +7,8 @@ import type { WorkFileItem } from '@/features/works/types'
 
 export const HOURS_STEPS = [10, 25, 50] as const
 export const COMMITTEE_GRADES = [9, 10, 11] as const
+/** «Заметка» on the shortlist */
+export const NOTE_MAX = 200
 /** The filters as the address holds them */
 export type CommitteeQuery = {
   q: string
@@ -35,6 +37,14 @@ export type StudentCardItem = {
   saved: boolean
   /** My own note, only in the shortlist */
   note: string | null
+}
+
+export type StudentsPage = {
+  items: StudentCardItem[]
+  /** Rows before these: the table reads «{offset + 1}–{offset + items.length}» */
+  offset: number
+  /** Where «Показать ещё» goes on; null after the last student. How many match in all nobody knows: «20+ учеников». */
+  next: number | null
 }
 
 export type PortfolioWork = {

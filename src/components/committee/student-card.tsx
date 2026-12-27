@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { Avatar } from '@/components/ui/avatar'
@@ -11,6 +10,7 @@ import type { StudentCardItem } from '@/features/committee/types'
 import { cn } from '@/lib/cn'
 import { ShortlistToggle, type ShortlistAction } from './shortlist-toggle'
 import { StudentCounts } from './student-counts'
+import { StudentLink } from './student-link'
 
 type StudentCardProps = {
   student: StudentCardItem
@@ -32,8 +32,7 @@ const SOFT =
 
 /**
  * One student of the search or the shortlist (docs/02 §5.7.5): the display name and what the school has confirmed. No
- * legal name, mark or contact has a place here [N6]. The name leads to the portfolio, and opening that writes a line
- * into the audit log: so the link never prefetches.
+ * legal name, mark or contact has a place here [N6]. The name leads to the portfolio (`StudentLink`).
  */
 export function StudentCard({ student, star, onStar, actions, titleAs: Title = 'h3', as }: StudentCardProps) {
   const t = useTranslations('committee')
@@ -54,9 +53,9 @@ export function StudentCard({ student, star, onStar, actions, titleAs: Title = '
         <Avatar name={name} preset={avatar ?? undefined} size={56} decorative className="@max-[6rem]:size-10" />
         <div className="flex min-w-0 flex-col gap-0.5 self-center @max-[14rem]:col-span-2 @max-[14rem]:row-start-2">
           <Title className="text-body-strong wrap-anywhere">
-            <Link href={`/committee/students/${id}`} prefetch={false} className={CARD_LINK}>
+            <StudentLink studentId={id} className={cn(CARD_LINK, 'aria-busy:opacity-60')}>
               {name}
-            </Link>
+            </StudentLink>
           </Title>
           <p className="text-small text-muted wrap-break-word">{line}</p>
         </div>

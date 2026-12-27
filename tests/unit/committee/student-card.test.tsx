@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { ShortlistToggle, type ShortlistAction } from '@/components/committee/shortlist-toggle'
+import { keepStar, StarsOwner } from '@/components/committee/stars'
 import { StudentCard } from '@/components/committee/student-card'
 import { ToastProvider, Toaster } from '@/components/ui/toast'
 import type { StudentCardItem } from '@/features/committee/types'
@@ -17,6 +18,8 @@ vi.mock('next/link', () => ({
     return <a {...props} />
   },
 }))
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 const t = ru.committee
 const student: StudentCardItem = {
@@ -49,7 +52,9 @@ const starOf = () => screen.getByTestId('student-card-shortlist')
 const tap = (element: HTMLElement) => act(async () => void fireEvent.click(element))
 const pressed = () => starOf().getAttribute('aria-pressed')
 
+let viewers = 0
 beforeEach(() => {
+  renderWithIntl(<StarsOwner viewerId={`viewer-${(viewers += 1)}`} />).unmount() // the stars of the last test
   links.prefetch.length = 0
   action.mockReset().mockImplementation(async ({ on }) => ({ ok: true, data: { on } }))
 })
@@ -158,6 +163,37 @@ describe('ShortlistToggle', () => {
     expect(pressed()).toBe('false')
     rerender(inIntl(page({ student: { ...student, saved: true } })))
     expect(pressed()).toBe('true')
+  })
+
+  it('Back brings the list of before, and the star that was given since: here, or on the page of the student', async () => {
+    const before = show()
+    await tap(starOf())
+    before.unmount()
+    const list = show() // the same list, which knows nothing of it
+    expect(pressed()).toBe('true')
+    act(() => keepStar('s1', false)) // taken off again elsewhere
+    expect(pressed()).toBe('false')
+    list.unmount()
+    show({ student: { ...student, saved: true } })
+    expect(pressed()).toBe('false')
+  })
+
+  it('a refused tap is not remembered', async () => {
+    action.mockResolvedValue(REFUSED)
+    const before = show()
+    await tap(starOf())
+    before.unmount()
+    show()
+    expect(pressed()).toBe('false')
+  })
+
+  it('the next person on this device starts with their own list', async () => {
+    const before = show()
+    await tap(starOf())
+    before.unmount()
+    renderWithIntl(<StarsOwner viewerId="somebody-else" />)
+    show()
+    expect(pressed()).toBe('false')
   })
 
   it('as a button its words change, so it is no switch, and a toast says what has happened', async () => {

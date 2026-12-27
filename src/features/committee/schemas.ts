@@ -5,9 +5,7 @@ import { categoryKeys } from '@/config/categories'
 import { addErrors, errorsOf } from '@/features/works/field-errors'
 import { tidyText } from '@/features/works/text'
 import { ACHIEVEMENTS, normalizeCommitteeQuery } from './filters'
-import { COMMITTEE_GRADES, HOURS_STEPS } from './types'
-
-export const NOTE_MAX = 200
+import { COMMITTEE_GRADES, HOURS_STEPS, NOTE_MAX } from './types'
 
 const studentId = z.uuid()
 

@@ -169,7 +169,7 @@ export function PortfolioView(props: PortfolioViewProps) {
             'max-md:-mb-(--tabbar-h) max-md:pb-[calc(1rem+var(--tabbar-h))] max-[359px]:px-page-sm',
             'md:max-lg:mx-auto md:max-lg:w-full md:max-lg:max-w-column md:max-lg:px-page',
             // From 1200 px a white leaf on the violet card
-            'lg:relative lg:z-(--z-sticky) lg:col-start-2 lg:row-start-1 lg:mr-8 lg:w-72 lg:self-center lg:rounded-option lg:p-4 lg:*:grid-cols-1',
+            'lg:relative lg:z-(--z-sticky) lg:col-start-2 lg:row-start-1 lg:my-8 lg:mr-8 lg:w-72 lg:self-center lg:rounded-option lg:p-4 lg:*:grid-cols-1',
           )}
         />
 

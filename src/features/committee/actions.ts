@@ -1,7 +1,6 @@
 'use server'
 // The star, the private note and the two calls of the search that a page cannot make by itself (P5 §5.6). Only a live seat
 // gets an answer; RLS and `committee_search` ask for it once more.
-import { refresh } from 'next/cache'
 import { getLocale } from 'next-intl/server'
 import type { z } from 'zod'
 import { formError } from '@/features/works/field-errors'
@@ -10,8 +9,9 @@ import { requireViewer } from '@/lib/auth/viewer'
 import { dbError, type ActionResult, type AppError } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/supabase/types'
-import { countStudents, readStudents, type StudentsPage } from './queries'
+import { countStudents, readStudents } from './queries'
 import { countStudentsSchema, moreStudentsSchema, shortlistNoteSchema, shortlistSchema } from './schemas'
+import type { StudentsPage } from './types'
 
 type Star = Database['public']['Tables']['shortlists']['Insert']
 type Refused = { ok: false; error: AppError }
@@ -34,7 +34,7 @@ async function open<T extends z.ZodType>(schema: T, input: unknown) {
  * «В шортлист» and back. It is told what the list shall hold, so a second tap, or one whose answer was lost, finds it done.
  *
  * It never calls `refresh()`: on the page of a student that would read the portfolio again, and the student would see one more
- * view for every star. The button keeps its own state; a list that must lose the card calls `router.refresh()`.
+ * view for every star. The button and the list keep their own state.
  */
 export async function toggleShortlist(input: unknown): Promise<ActionResult<{ on: boolean }>> {
   const { stop, v, viewer } = await open(shortlistSchema, input)
@@ -51,7 +51,7 @@ export async function toggleShortlist(input: unknown): Promise<ActionResult<{ on
   return { ok: true, data: { on: v.on } }
 }
 
-/** «Заметка» on /committee/shortlist, only there: `refresh()` shows the list as it is now. */
+/** «Заметка» on /committee/shortlist. No `refresh()` here either: Back while it is saving may lead to the page of a student. */
 export async function saveShortlistNote(input: unknown): Promise<ActionResult<{ note: string | null }>> {
   const { stop, v, viewer } = await open(shortlistNoteSchema, input)
   if (stop) return stop
@@ -64,7 +64,6 @@ export async function saveShortlistNote(input: unknown): Promise<ActionResult<{ 
     .eq('student_id', v.studentId)
     .select('id')
   if (error) return failed('note', error)
-  refresh()
   // Whoever closes the profile leaves every list at once, and the note goes with them.
   if (data.length === 0) return refuse('errors.student_not_found')
   return { ok: true, data: { note: v.note } }

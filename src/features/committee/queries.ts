@@ -26,7 +26,7 @@ import { formatGrade } from '@/lib/grade'
 import { createClient } from '@/lib/supabase/server'
 import { COMMITTEE_PAGE, toRpcArgs } from './filters'
 import { fromCommitteeDetail, type PortfolioFormat } from './portfolio'
-import type { CommitteeQuery, Portfolio, PortfolioWork, ProfileView, StudentCardItem } from './types'
+import type { CommitteeQuery, Portfolio, PortfolioWork, ProfileView, StudentCardItem, StudentsPage } from './types'
 
 /** What `committee_search` returns at most in one call */
 const SEARCH_MAX = 50
@@ -74,14 +74,6 @@ async function search(supabase: Client, query: CommitteeQuery, p_limit: number, 
   })
   check('committee.search', error)
   return data!
-}
-
-export type StudentsPage = {
-  items: StudentCardItem[]
-  /** Rows before these: the table reads «{offset + 1}–{offset + items.length}» */
-  offset: number
-  /** Where «Показать ещё» goes on; null after the last student. How many match in all nobody knows: «20+ учеников». */
-  next: number | null
 }
 
 /** One page of cards from `offset` on. The order is that of the database, there is no other one (docs/02 §7.21). */

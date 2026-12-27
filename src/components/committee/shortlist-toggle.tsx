@@ -6,6 +6,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { cn } from '@/lib/cn'
 import type { ActionResult } from '@/lib/errors'
 import { useAct } from '@/lib/use-act'
+import { keepStar, useKeptStar } from './stars'
 
 /** `toggleShortlist` itself: a Server Action can be passed on from a page as well as from a client list. */
 export type ShortlistAction = (input: { studentId: string; on: boolean }) => Promise<ActionResult<{ on: boolean }>>
@@ -37,8 +38,12 @@ export function ShortlistToggle({
 }: ShortlistToggleProps) {
   const t = useTranslations('committee')
   const [pending, act] = useAct()
-  const [state, setState] = useState({ saved, on: saved })
-  if (state.saved !== saved) setState({ saved, on: saved }) // the list knows better, e.g. after a refresh
+  // Another star of this student may have been tapped since: beside the list, on the page of the student, before Back
+  const kept = useKeptStar(studentId)
+  const [state, setState] = useState({ saved, kept, on: kept?.on ?? saved })
+  if (state.saved !== saved)
+    setState({ saved, kept, on: saved }) // the list knows better, e.g. after a refresh
+  else if (state.kept !== kept) setState({ saved, kept, on: kept?.on ?? saved })
   const [on, show] = useOptimistic(state.on)
 
   const press = () => {
@@ -53,7 +58,7 @@ export function ShortlistToggle({
         // The star says it by itself; the words of the button change without a sound
         done: variant === 'button' ? t(next ? 'added' : 'removed') : undefined,
         onOk: () => {
-          setState((s) => ({ ...s, on: next }))
+          keepStar(studentId, next)
           onSaved?.(next)
         },
       },

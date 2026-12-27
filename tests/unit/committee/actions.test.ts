@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { StudentsPage } from '@/features/committee/queries'
+import type { StudentsPage } from '@/features/committee/types'
 import { mockDb, refused, type Answer, type Query } from '../teams/mock-db'
 
 // The Server Actions of the committee (P5 §5.6): the star and the note are written once and only on my own list, the search
@@ -26,7 +26,7 @@ const refresh = vi.fn()
 const countStudents = vi.fn<(query: unknown) => Promise<{ n: number; more: boolean }>>()
 const readStudents = vi.fn<(query: unknown, offset: number, locale: string) => Promise<StudentsPage>>()
 
-vi.mock('next/cache', () => ({ refresh }))
+vi.mock('next/cache', () => ({ refresh, revalidatePath: refresh, revalidateTag: refresh, updateTag: refresh }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'kk' }))
 vi.mock('@/lib/auth/viewer', () => ({ requireViewer: async () => viewer }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => client }))
@@ -98,7 +98,8 @@ describe('saveShortlistNote', () => {
       { op: 'update', values: { note: 'Грант' }, filters: { owner_id: committee.id, student_id: student } },
       { op: 'update', values: { note: null } },
     ])
-    expect(refresh).toHaveBeenCalledTimes(2)
+    // Back while it is saving may lead to a portfolio: see the star
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('takes 200 characters and not one more', async () => {
@@ -110,12 +111,11 @@ describe('saveShortlistNote', () => {
     expect(db.writes()).toHaveLength(1)
   })
 
-  it('for somebody who has left the list says so and shows the list without them', async () => {
+  it('for somebody who has left the list says so', async () => {
     database({ 'shortlists update': { data: [] } })
     expect(errorOf(await a.saveShortlistNote({ studentId: student, note: 'Поздно' }))).toEqual({
       key: 'errors.student_not_found',
     })
-    expect(refresh).toHaveBeenCalledOnce()
   })
 })
 
