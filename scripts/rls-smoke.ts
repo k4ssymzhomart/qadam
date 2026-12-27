@@ -74,6 +74,12 @@ const scans = await Promise.all(range(20).map((i) => vols[i % 5]!.rpc('redeem_co
 const res = scans.map((s) => s.data?.[0]?.result)
 assert.equal(res.filter((r) => r === 'redeemed').length, 1, 'exactly one green screen (L4)')
 assert.equal(res.filter((r) => r === 'already_used').length, 19, 'all other scans red (L5)')
+const winner = res.indexOf('redeemed') % 5
+const repeat = (n: number) => vols[n % 5]!.rpc('redeem_coupon', { p_token: [...tokens][0]! })
+const [mine, theirs] = [(await repeat(winner)).data?.[0], (await repeat(winner + 1)).data?.[0]]
+assert.deepEqual([mine?.result, mine?.redeemed_by_me], ['already_used', true], 'the coordinator who gave it is told so (Δ6)')
+assert.deepEqual([theirs?.result, theirs?.redeemed_by_me], ['already_used', false], 'another coordinator is not')
+await signUps()
 
 // 5. P2 (Δ2 and the identity gaps): the same walls through the Data API
 const DANA = '10000000-0000-4000-a000-000000000007', ERASYL = '10000000-0000-4000-a000-000000000008'
@@ -153,5 +159,20 @@ export async function teams([lead, ...others]: SupabaseClient[]) {
   for (const column of ['submission_work_id', 'submitted_at'])
     assert.equal(await rows(others[5]!.from('hackathon_teams').select(`team_id, ${column}`).eq('hackathon_id', hackathon.id)), 'error:42501', `what a team handed in and when is not in the table grant (N5): ${column}`)
   assert.equal(await rows(others[5]!.rpc('hackathon_submissions', { p_hackathon_id: hackathon.id })), 0, 'other students see no submissions')
+}
+
+/** Ten people come back from the sign-in page at the same moment: each of them is registered and has the coupon at once (P6 G2). */
+export async function signUps() {
+  const people = await Promise.all(range(10).map(async (i) => {
+    const email = `signup${i}-${Date.now()}@binom.test`
+    const { error } = await admin.auth.admin.createUser({ email, password: PW, email_confirm: true, user_metadata: { first_name: 'Launch', last_name: `N${i}` } })
+    if (error) throw error
+    return as(email)
+  }))
+  const answers = await Promise.all(people.map((c, i) => c.rpc('complete_onboarding', { p_role: 'student', p_first_name: 'Launch',
+    p_last_name: `N${i}`, p_school_id: BINOM, p_grade: 9, p_accept_terms: true, p_campaign_slug: 'launch' })))
+  assert.deepEqual(answers.map((a) => a.error?.message ?? null), range(10).map(() => null), 'ten sign-ups at once all succeed')
+  assert.deepEqual(await Promise.all(people.map((c) => rows(c.from('coupons').select('id')))), range(10).map(() => 1),
+    'everybody who signs up at the same moment has the coupon right away (L2)')
 }
 main().catch((e) => { console.error(e); process.exit(1) })
