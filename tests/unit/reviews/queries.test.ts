@@ -275,9 +275,9 @@ describe('getTeacherInbox', () => {
       initiatives: actions({
         today: {
           rows: [
-            action(1, today),
+            action(1, { ...today, capacity: 10, registered_count: 3 }),
             action(2, { ...today, created_by: id(902) }),
-            action(3, { ...today, location: null }),
+            action(3, { ...today, location: null, capacity: null, registered_count: 4 }),
           ],
         },
       }),
@@ -288,6 +288,8 @@ describe('getTeacherInbox', () => {
       allHref: null,
       rows: [{ meta: '15:00–17:30 · Парк' }, { meta: '15:00–17:30' }],
     })
+    // Places only where there is a limit
+    expect((await section('today'))!.rows.map(({ places }) => places)).toEqual([{ taken: 3, capacity: 10 }, undefined])
     expect(db.to('initiatives').find(({ query }) => query.starts_at)!.query).toMatchObject({
       school_id: 'eq.binom',
       status: 'eq.published',

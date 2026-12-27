@@ -206,7 +206,7 @@ export async function getTeacherInbox(viewer: Viewer, locale: Locale, now = new 
       everyRow('inbox.today', (from, to) =>
         supabase
           .from('initiatives')
-          .select('id, title, starts_at, ends_at, location, created_by, approved_by')
+          .select('id, title, starts_at, ends_at, location, capacity, registered_count, created_by, approved_by')
           .eq('school_id', school)
           .eq('status', 'published')
           .gte('starts_at', day.from)
@@ -310,6 +310,7 @@ export async function getTeacherInbox(viewer: Viewer, locale: Locale, now = new 
         meta: join(`${formatTime(one.starts_at, locale)}–${formatTime(one.ends_at, locale)}`, one.location),
         href: `/teacher/initiatives/${one.id}`,
         round: null,
+        ...(one.capacity && { places: { taken: one.registered_count, capacity: one.capacity } }),
       })),
       allHref: today.length > SHOWN ? '/teacher/initiatives' : null,
     },

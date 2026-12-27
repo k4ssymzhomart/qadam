@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { SettingsSection } from '@/components/ui/settings-section'
-import { verifyStudent } from '../actions'
+import { decideStudent } from '@/features/reviews/decide-student'
 import type { StudentQueue } from '../queries'
 import type { StudentPage } from '../types'
 import { ActionButton } from './action-button'
@@ -38,13 +38,13 @@ export function StudentsView({ waiting, consent, all }: StudentsViewProps) {
                       <ActionButton
                         variant="soft"
                         label={t('confirm')}
-                        action={verifyStudent.bind(null, { userId: s.id, verified: true })}
+                        action={decideStudent.bind(null, { userId: s.id, verified: true })}
                         done={t('studentConfirmed')}
                         data-testid="school-student-confirm"
                       />
                       <ActionButton
                         label={t('notOurs')}
-                        action={verifyStudent.bind(null, { userId: s.id, verified: false })}
+                        action={decideStudent.bind(null, { userId: s.id, verified: false })}
                         done={tUi('done')}
                         confirm={{ art: 'search-speech', title: t('notOursTitle'), body: t('notOursBody') }}
                         data-testid="school-student-not-ours"

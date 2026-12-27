@@ -60,6 +60,7 @@ const modules = {
   'src/features/reviews/actions.ts': await import('@/features/reviews/actions'),
   'src/features/search/actions.ts': await import('@/features/search/actions'),
   'src/features/teams/actions.ts': await import('@/features/teams/actions'),
+  'src/features/reviews/decide-student.ts': await import('@/features/reviews/decide-student'),
   'src/features/volunteer/actions.ts': await import('@/features/volunteer/actions'),
   'src/features/works/actions.ts': await import('@/features/works/actions'),
 }
@@ -172,6 +173,7 @@ const INPUT: Record<string, unknown> = {
     registrationOpensAt: '',
     registrationClosesAt: '',
     startsAt: '2030-01-01T10:00',
+  decideStudent: { userId: id, verified: true },
     endsAt: '2030-01-02T10:00',
     submissionDeadline: '',
     minTeamSize: 2,

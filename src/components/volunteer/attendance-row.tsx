@@ -12,7 +12,7 @@ import { isArtName } from '@/config/art'
 import type { AttendanceRowData } from '@/features/attendance/types'
 import { cn } from '@/lib/cn'
 
-type AttendanceRowProps = {
+export type AttendanceRowProps = {
   row: AttendanceRowData
   /** The chip was pressed: `true` = mark as present, `false` = take the mark back */
   onToggle?: (present: boolean) => void
@@ -31,7 +31,112 @@ type AttendanceRowProps = {
 }
 
 /** «2.5» from the database, «2,5» on the screen */
-const hoursText = (hours: number, locale: string) => (locale === 'en' ? `${hours}` : `${hours}`.replace('.', ','))
+export const hoursText = (hours: number, locale: string) =>
+  locale === 'en' ? `${hours}` : `${hours}`.replace('.', ',')
+
+type Shared = Pick<AttendanceRowProps, 'row' | 'disabled'> & {
+  /** Of the chip: the keyboard goes on there when the menu has gone */
+  markId: string
+}
+
+/** The chip that marks somebody, or a pill once that is decided */
+export function AttendanceMark({
+  row: { name, status, confirmed },
+  markId,
+  onToggle,
+  pending = false,
+  disabled = false,
+  describedBy,
+}: Shared & Pick<AttendanceRowProps, 'onToggle' | 'pending' | 'describedBy'>) {
+  const t = useTranslations('attendance.board')
+  const tVolunteer = useTranslations('volunteer')
+  const present = status === 'attended'
+  const locked = disabled || !onToggle
+  const label = t(present ? 'marked' : 'mark')
+  if (confirmed || status === 'no_show')
+    return (
+      <StatusPill
+        kind="signup_status"
+        status={present ? 'attended' : 'no_show'}
+        confirmed={present}
+        label={present ? tVolunteer('confirmed') : tVolunteer('status.no_show')}
+      />
+    )
+  return (
+    <Chip
+      id={markId}
+      label={label}
+      selected={present}
+      glyph={present ? 'check' : undefined}
+      // «Отметить» alone would be the same button on every row (WCAG 2.5.3: the visible word comes first)
+      aria-label={`${label}: ${name}`}
+      aria-busy={pending || undefined}
+      aria-disabled={locked || undefined}
+      aria-describedby={describedBy || undefined}
+      onClick={() => {
+        if (!pending && !locked) onToggle?.(!present)
+      }}
+      className={cn(locked && 'opacity-40')}
+      data-testid="attendance-toggle"
+    />
+  )
+}
+
+type AttendanceMenuProps = Shared & Pick<AttendanceRowProps, 'onChangeHours' | 'onUnmark'> & { className?: string }
+
+/** «···» of a participant who is marked: the hours, and the way back. Nothing where there is nothing to choose. */
+export function AttendanceMenu({
+  row: { name, status, confirmed },
+  markId,
+  onChangeHours,
+  onUnmark,
+  disabled = false,
+  className,
+}: AttendanceMenuProps) {
+  const t = useTranslations('attendance.board')
+  const tUi = useTranslations('ui')
+  const present = status === 'attended'
+
+  // «Убрать отметку» takes the menu away with the focus on it: the keyboard goes on from the chip
+  const focusWasOnMenu = useRef(false)
+  useLayoutEffect(() => {
+    if (!focusWasOnMenu.current || present) return
+    focusWasOnMenu.current = false
+    if (document.activeElement === document.body) document.getElementById(markId)?.focus({ preventScroll: true })
+  }, [present, markId])
+
+  const items: MenuItem[] = []
+  if (onChangeHours && present) items.push({ key: 'hours', label: t('changeHours'), onSelect: onChangeHours })
+  if (onUnmark && present && !confirmed && !disabled)
+    items.push({ key: 'unmark', label: t('unmark'), onSelect: onUnmark })
+  if (items.length === 0) return null
+  return (
+    <Menu
+      label={tUi('actionsFor', { name })}
+      items={items}
+      className={className}
+      onFocus={() => (focusWasOnMenu.current = true)}
+      onBlur={() => (focusWasOnMenu.current = false)}
+      trigger={(props) => (
+        <IconButton {...props} glyph="more" label={tUi('actionsFor', { name })} data-testid="attendance-row-menu" />
+      )}
+    />
+  )
+}
+
+/** What the student wrote about the hours, for curators */
+export function AttendanceDispute({ message }: { message: string }) {
+  const t = useTranslations('attendance.board')
+  return (
+    <Notice tone="warning" live="status">
+      {t('dispute', { message })}
+    </Notice>
+  )
+}
+
+export function AttendanceAvatar({ row: { name, avatarPreset } }: Pick<AttendanceRowProps, 'row'>) {
+  return <Avatar name={name} preset={isArtName(avatarPreset) ? avatarPreset : undefined} size={40} decorative />
+}
 
 /**
  * One participant on the attendance list (docs/02 §5.7.17). It only shows and asks: the list keeps the state, marks
@@ -48,29 +153,13 @@ export function AttendanceRow({
   describedBy,
   as: Root = 'li',
 }: AttendanceRowProps) {
-  const t = useTranslations('attendance.board')
   const tVolunteer = useTranslations('volunteer')
-  const tUi = useTranslations('ui')
   const locale = useLocale()
   const helperId = useId()
-  const chipId = useId()
-  const { name, gradeLabel, avatarPreset, status, markedAtLabel, hours, hoursChanged, confirmed, dispute } = row
+  const markId = useId()
+  const { name, gradeLabel, status, markedAtLabel, hours, hoursChanged, dispute } = row
   const present = status === 'attended'
-  const locked = disabled || !onToggle
-  const label = t(present ? 'marked' : 'mark')
-
-  // «Убрать отметку» takes the menu away with the focus on it: the keyboard goes on from the chip
-  const focusWasOnMenu = useRef(false)
-  useLayoutEffect(() => {
-    if (!focusWasOnMenu.current || present) return
-    focusWasOnMenu.current = false
-    if (document.activeElement === document.body) document.getElementById(chipId)?.focus({ preventScroll: true })
-  }, [present, chipId])
-
-  const items: MenuItem[] = []
-  if (onChangeHours && present) items.push({ key: 'hours', label: t('changeHours'), onSelect: onChangeHours })
-  if (onUnmark && present && !confirmed && !disabled)
-    items.push({ key: 'unmark', label: t('unmark'), onSelect: onUnmark })
+  const shared = { row, markId, disabled }
 
   const meta = [gradeLabel, hoursChanged && present && tVolunteer('hours', { n: hoursText(hours, locale) })]
   return (
@@ -82,7 +171,7 @@ export function AttendanceRow({
     >
       {/* 14rem: with text at 200 % the words take the whole width, under the picture and the menu */}
       <div className="flex items-center @max-[14rem]:flex-wrap @max-[14rem]:gap-y-1">
-        <Avatar name={name} preset={isArtName(avatarPreset) ? avatarPreset : undefined} size={40} decorative />
+        <AttendanceAvatar row={row} />
         {/* the mark goes under a name it does not fit beside: `w-min` is the longest word, which must not break for it */}
         <div className="ml-3.5 flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-2 @max-[14rem]:order-last @max-[14rem]:ml-0 @max-[14rem]:basis-full">
           <div className="flex w-min min-w-28 grow flex-col gap-0.5">
@@ -90,31 +179,12 @@ export function AttendanceRow({
             <p className="text-small text-muted empty:hidden">{meta.filter(Boolean).join(' · ')}</p>
           </div>
           <div className="flex max-w-full min-w-0 flex-col items-center gap-0.5">
-            {confirmed || status === 'no_show' ? (
-              <StatusPill
-                kind="signup_status"
-                status={present ? 'attended' : 'no_show'}
-                confirmed={present}
-                label={present ? tVolunteer('confirmed') : tVolunteer('status.no_show')}
-              />
-            ) : (
-              <Chip
-                id={chipId}
-                label={label}
-                selected={present}
-                glyph={present ? 'check' : undefined}
-                // «Отметить» alone would be the same button on every row (WCAG 2.5.3: the visible word comes first)
-                aria-label={`${label}: ${name}`}
-                aria-busy={pending || undefined}
-                aria-disabled={locked || undefined}
-                aria-describedby={cn(helper && helperId, describedBy) || undefined}
-                onClick={() => {
-                  if (!pending && !locked) onToggle?.(!present)
-                }}
-                className={cn(locked && 'opacity-40')}
-                data-testid="attendance-toggle"
-              />
-            )}
+            <AttendanceMark
+              {...shared}
+              onToggle={onToggle}
+              pending={pending}
+              describedBy={cn(helper && helperId, describedBy)}
+            />
             {pending ? (
               <Spinner size={20} decorative />
             ) : (
@@ -122,34 +192,19 @@ export function AttendanceRow({
             )}
           </div>
         </div>
-        {items.length > 0 && (
-          <Menu
-            label={tUi('actionsFor', { name })}
-            items={items}
-            className="-mr-2.5 ml-0.5 shrink-0 @max-[14rem]:ml-auto"
-            onFocus={() => (focusWasOnMenu.current = true)}
-            onBlur={() => (focusWasOnMenu.current = false)}
-            trigger={(props) => (
-              <IconButton
-                {...props}
-                glyph="more"
-                label={tUi('actionsFor', { name })}
-                data-testid="attendance-row-menu"
-              />
-            )}
-          />
-        )}
+        <AttendanceMenu
+          {...shared}
+          onChangeHours={onChangeHours}
+          onUnmark={onUnmark}
+          className="-mr-2.5 ml-0.5 shrink-0 @max-[14rem]:ml-auto"
+        />
       </div>
       {helper && (
         <p id={helperId} className="text-small text-muted">
           {helper}
         </p>
       )}
-      {dispute && (
-        <Notice tone="warning" live="status">
-          {t('dispute', { message: dispute })}
-        </Notice>
-      )}
+      {dispute && <AttendanceDispute message={dispute} />}
     </Root>
   )
 }

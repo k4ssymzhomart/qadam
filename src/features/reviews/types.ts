@@ -15,6 +15,8 @@ export type InboxRow = {
   href: string | null
   /** From 2: «Раунд 2» */
   round: number | null
+  /** «Сегодня», for actions with a limit: how many have signed up */
+  places?: { taken: number; capacity: number }
 }
 export type InboxSection = {
   key: InboxSectionKey

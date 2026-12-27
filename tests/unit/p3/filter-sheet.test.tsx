@@ -67,6 +67,12 @@ describe('FilterSheet (docs/02 §5.7.14)', () => {
     expect(onShow).toHaveBeenCalledTimes(1)
   })
 
+  it('says it in the words of the screen when the count is no total', () => {
+    sheet({ count: 50, labels: { ...labels, show: (n) => `Показать ${n}+`, found: (n) => `${n}+ учеников` } })
+    expect(textOf(screen.getByRole('status'))).toBe('50+ учеников')
+    expect(textOf(screen.getByTestId('show'))).toBe('Показать 50+')
+  })
+
   it('says the count politely, also when it is zero', () => {
     sheet({ count: 0 })
     expect(textOf(screen.getByRole('status'))).toBe('Найдено: 0')

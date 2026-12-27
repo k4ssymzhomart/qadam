@@ -43,6 +43,10 @@ export function ActionButton({
         close()
         onDone?.()
       },
+      // Somebody else was first: the row goes, and the question with it. Said on the page, the message stays
+      onError: ({ key }) => {
+        if (key === 'admin.alreadyDecided') close()
+      },
     })
   return (
     <>

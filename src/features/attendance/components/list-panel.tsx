@@ -1,7 +1,7 @@
 'use client'
 import { useTranslations } from 'next-intl'
 import { useState, type Ref } from 'react'
-import { AttendanceRow } from '@/components/volunteer/attendance-row'
+import { AttendanceRow, type AttendanceRowProps } from '@/components/volunteer/attendance-row'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -11,7 +11,9 @@ import { SearchField } from '@/components/ui/search-field'
 import { useToast } from '@/components/ui/toast'
 import { isArtName } from '@/config/art'
 import { searchWords } from '@/lib/search-words'
+import { useDesktop } from '@/lib/use-desktop'
 import type { AttendanceBoardData, AttendanceRowData } from '../types'
+import { AttendanceTable } from './attendance-table'
 
 /** «ё» and «е» are one letter to whoever types a name in a hurry. */
 const plain = (text: string) => text.toLocaleLowerCase().normalize('NFD').replaceAll('\u0308', '')
@@ -48,7 +50,18 @@ export function ListPanel({
   const tUi = useTranslations('ui')
   const [query, setQuery] = useState('')
   const words = searchWords(plain(query))
-  const found = rows.filter(({ name }) => words.every((word) => plain(name).includes(word)))
+  const found = rows
+    .filter(({ name }) => words.every((word) => plain(name).includes(word)))
+    .map((row): AttendanceRowProps => ({
+      row,
+      pending: isPending(row.signupId),
+      disabled: !onToggle,
+      describedBy: locked && 'attendance-locked',
+      onToggle: onToggle && ((present) => onToggle(row, present)),
+      onChangeHours: canChangeHours?.(row) ? () => onChangeHours(row) : undefined,
+      onUnmark: onUnmark && (() => onUnmark(row)),
+    }))
+  const inColumns = useDesktop() // one of the two: every chip exists once
   return (
     <div className="flex flex-col gap-3">
       <SearchField
@@ -65,20 +78,15 @@ export function ListPanel({
           {locked}
         </Notice>
       )}
-      <ul aria-label={t('list')}>
-        {found.map((row) => (
-          <AttendanceRow
-            key={row.signupId}
-            row={row}
-            pending={isPending(row.signupId)}
-            disabled={!onToggle}
-            describedBy={locked && 'attendance-locked'}
-            onToggle={onToggle && ((present) => onToggle(row, present))}
-            onChangeHours={canChangeHours?.(row) ? () => onChangeHours(row) : undefined}
-            onUnmark={onUnmark && (() => onUnmark(row))}
-          />
-        ))}
-      </ul>
+      {inColumns && found.length > 0 ? (
+        <AttendanceTable rows={found} />
+      ) : (
+        <ul aria-label={t('list')}>
+          {found.map((one) => (
+            <AttendanceRow key={one.row.signupId} {...one} />
+          ))}
+        </ul>
+      )}
       {found.length === 0 && <p className="py-4 text-body text-muted">{tUi('nothingFound')}</p>}
       {(onAdd || onMarkAll) && (
         <div className="flex flex-col items-stretch gap-2 md:flex-row">
