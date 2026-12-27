@@ -56,7 +56,7 @@ export default async function WorkScreen({ params }: PageProps<'/projects/[id]'>
   const form = own && (await getWorkForm(viewer, { id }, locale))
   const art = ART[type]
   const typeLabel = type === 'project' ? t('type.project') : t('type.research')
-  const onShowcase = status === 'reviewed' && work.visibility === 'public' && !own?.hidden
+  const onShowcase = status === 'reviewed' && work.visibility === 'public' && !own?.hidden && !work.held
   const shareHref = onShowcase ? `/explore/works/${id}` : `/projects/${id}`
   // What the team collects for a hackathon now belongs to all of them, whoever has opened it first
   const collecting = own?.team && own.hackathon?.open
@@ -128,7 +128,7 @@ export default async function WorkScreen({ params }: PageProps<'/projects/[id]'>
                   }}
                   draft={form && status === 'draft' ? checkDraft(form) : null}
                 >
-                  {own.hidden && <HiddenNotice id={id} own={own} status={status} />}
+                  {own.hidden && <HiddenNotice id={id} hidden={own.hidden} canEdit={own.canEdit} status={status} />}
                   {own.feedback && <FeedbackCard feedback={own.feedback} />}
                 </WorkActions>
                 {form && (
@@ -227,17 +227,34 @@ export default async function WorkScreen({ params }: PageProps<'/projects/[id]'>
   )
 }
 
-/** Why the school has hidden the work (P4-S4). A checked one can only be changed after a teacher has returned it. */
-function HiddenNotice({ id, own, status }: { id: string; own: OwnWork; status: WorkStatus }) {
+type HiddenNoticeProps = {
+  id: string
+  hidden: NonNullable<OwnWork['hidden']>
+  canEdit: boolean
+  status: WorkStatus
+}
+
+/**
+ * Why nobody sees the work: it was reported, and the school has not decided yet (§6.2.15); or the school has hidden it
+ * and says why (P4-S4). A checked one can only be changed after a teacher has returned it.
+ */
+function HiddenNotice({ id, hidden, canEdit, status }: HiddenNoticeProps) {
   const t = useTranslations('projects')
+  if (hidden === 'reports') {
+    return (
+      <Notice tone="warning" data-testid="work-hidden">
+        {t('hidden.reports')}
+      </Notice>
+    )
+  }
   // The sentence brings its own full stop
-  const reason = own.hidden?.reason?.replace(/[\s.]+$/, '')
+  const reason = hidden.reason?.replace(/[\s.]+$/, '')
   return (
     <Notice
       tone="warning"
       title={t('hiddenTitle')}
       action={
-        own.canEdit && (
+        canEdit && (
           <Button variant="white" size="sm" href={`/projects/${id}/edit`} data-testid="work-hidden-fix">
             {t('hiddenFix')}
           </Button>

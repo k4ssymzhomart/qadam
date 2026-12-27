@@ -9,6 +9,10 @@ import { Logo } from '@/components/ui/logo'
 import { Notice } from '@/components/ui/notice'
 import { PortalViewed } from '@/features/analytics/components/portal-viewed'
 import { PortalAuth } from '@/features/auth/components/portal-auth'
+import { PortalCounters } from '@/features/stats/components/portal-counters'
+import { getPortalCounters } from '@/features/stats/queries'
+import { portalTexts } from '@/i18n/client-namespaces'
+import { MoreTexts } from '@/i18n/more-texts'
 import { roleHome } from '@/lib/auth/routes'
 import { getViewer } from '@/lib/auth/viewer'
 
@@ -18,46 +22,52 @@ export const metadata: Metadata = { robots: { index: true, follow: true } }
 export default async function PortalPage() {
   const viewer = await getViewer()
   if (viewer) redirect(roleHome(viewer))
-  const t = await getTranslations('portal')
-  const tAuth = await getTranslations('auth')
+  const [t, tAuth, counters] = await Promise.all([
+    getTranslations('portal'),
+    getTranslations('auth'),
+    getPortalCounters(),
+  ])
   return (
-    <PublicShell topBar="fromTablet" cta="none">
-      <SplitLayout
-        art="stairs"
-        supports={['gradcap', 'medal-check']}
-        panel="half"
-        belowTopBar
-        hero={
-          <div className="md:px-page md:pt-6">
-            <HeroBlock
-              art="stairs"
-              size="compact"
-              data-testid="portal-hero"
-              className="md:mx-auto md:max-w-column"
-              header={
-                <div className="flex min-h-header items-center justify-between gap-2 px-page pt-(--safe-top) md:hidden">
-                  <Logo tone="light" size="sm" />
-                  <LanguageSwitcher variant="inline" tone="onViolet" className="justify-end" />
-                </div>
-              }
-            />
+    <MoreTexts names={portalTexts}>
+      <PublicShell topBar="fromTablet" cta="none">
+        <SplitLayout
+          art="stairs"
+          supports={['gradcap', 'medal-check']}
+          panel="half"
+          belowTopBar
+          panelFooter={counters && <PortalCounters counters={counters} />}
+          hero={
+            <div className="md:px-page md:pt-6">
+              <HeroBlock
+                art="stairs"
+                size="compact"
+                data-testid="portal-hero"
+                className="md:mx-auto md:max-w-column"
+                header={
+                  <div className="flex min-h-header items-center justify-between gap-2 px-page pt-(--safe-top) md:hidden">
+                    <Logo tone="light" size="sm" />
+                    <LanguageSwitcher variant="inline" tone="onViolet" className="justify-end" />
+                  </div>
+                }
+              />
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-3">
+              <h1 data-testid="portal-headline" className="text-title lg:text-title-xl">
+                {t('headline')}
+              </h1>
+              <p className="text-body text-muted">{t('lead')}</p>
+            </div>
+            <Notice tone="info" data-testid="portal-installed-notice" className="hidden standalone:flex">
+              {tAuth('installedSignIn')}
+            </Notice>
+            <PortalAuth />
+            <PortalViewed />
           </div>
-        }
-      >
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <h1 data-testid="portal-headline" className="text-title lg:text-title-xl">
-              {t('headline')}
-            </h1>
-            <p className="text-body text-muted">{t('lead')}</p>
-          </div>
-          <Notice tone="info" data-testid="portal-installed-notice" className="hidden standalone:flex">
-            {tAuth('installedSignIn')}
-          </Notice>
-          <PortalAuth />
-          <PortalViewed />
-        </div>
-      </SplitLayout>
-    </PublicShell>
+        </SplitLayout>
+      </PublicShell>
+    </MoreTexts>
   )
 }

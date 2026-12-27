@@ -64,6 +64,19 @@ function Page({ start, total }: { start: string; total: number }) {
               </h2>
             </article>
           ))}
+          {state.chip === 'mine' && (
+            <table>
+              <tbody>
+                {Array.from({ length: shown }, (_, i) => (
+                  <tr key={i}>
+                    <th scope="row">
+                      <a href={`/projects/${i + 1}`}>{`Строка ${i + 1}`}</a>
+                    </th>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           <ShowMoreWorks shown={shown} more={more} />
         </>
       )}
@@ -225,6 +238,12 @@ describe('«Показать ещё»', () => {
     expect(textOf(document.activeElement)).toBe('Работа 7')
     expect(maybe('projects-more')).toBeNull()
     expect(screen.getByText(ru.ui.end)).not.toBeNull()
+  })
+
+  it('«Мои» as a table: the keyboard goes on at the first new row', () => {
+    show('/projects?chip=mine', 8)
+    tap('projects-more')
+    expect(textOf(document.activeElement)).toBe('Строка 4')
   })
 
   it('ends at the last page that an address may ask for', () => {

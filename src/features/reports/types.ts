@@ -15,8 +15,8 @@ export type ReportGroup = {
   seen: string
   /** The oldest open report: since then the item waits. An ISO string */
   since: string
-  /** A work: out of the showcase, or out of the school's feed as well */
-  hold: 'public' | 'school' | null
+  /** A work: out of the showcase, out of the school's feed as well, or hidden by the school before this report came */
+  hold: 'public' | 'school' | 'moderation' | null
   /** The item's own screen, when staff have one */
   href: string | null
 }

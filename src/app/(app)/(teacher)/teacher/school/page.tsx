@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { AppHeader } from '@/components/shell/app-header'
 import { NoAccess } from '@/components/shell/no-access-screen'
 import { Chip } from '@/components/ui/chip'
@@ -16,33 +16,42 @@ import {
   getTeachers,
   getWaitingCounts,
 } from '@/features/admin/queries'
-import { requireOnboarded, staffGate } from '@/lib/auth/viewer'
+import { ReportsView } from '@/features/reports/components/reports-view'
+import { countReported, getReportQueue } from '@/features/reports/queries'
+import { StatsView } from '@/features/stats/components/stats-view'
+import { getSchoolStats } from '@/features/stats/queries'
+import type { Locale } from '@/i18n/locales'
+import { requireOnboarded, staffGate, type Viewer } from '@/lib/auth/viewer'
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: `${(await getTranslations('nav'))('school')} · ${brand.name}` }
 }
 
-// «Жалобы» and «Статистика» arrive with P4 and P5
-const VIEWS = ['teachers', 'students', 'coordinators'] as const
+const VIEWS = ['teachers', 'students', 'coordinators', 'reports', 'stats'] as const
 type View = (typeof VIEWS)[number]
+/** Without `?view=`: the first of these with somebody or something that waits */
+const WAITING_FIRST = ['students', 'teachers', 'reports'] as const satisfies View[]
 
-/** /teacher/school (docs/02 §7.34): the desk of the school's deputy head [ROLE3, ROLE5, N9]. */
+/** /teacher/school (docs/02 §7.34): the desk of the school's deputy head [ROLE3, ROLE5, N9, F5.3]. */
 export default async function SchoolPage({ searchParams }: PageProps<'/teacher/school'>) {
   const viewer = await requireOnboarded({ roleHint: 'teacher' })
   const gate = staffGate(viewer)
   if (gate) return <NoAccess viewer={viewer} reason={gate} />
   if (!viewer.isSchoolAdmin || !viewer.schoolId) return <NoAccess viewer={viewer} reason="schoolAdminOnly" />
 
-  const [{ view: asked }, waiting, t, tNav] = await Promise.all([
+  const [{ view: asked }, waiting, reports, t, tNav] = await Promise.all([
     searchParams,
     getWaitingCounts(viewer.schoolId),
+    countReported(viewer),
     getTranslations('teacher.school'),
     getTranslations('nav'),
   ])
-  const students = waiting.students + waiting.consent
-  const first: View = students === 0 && waiting.teachers > 0 ? 'teachers' : 'students'
-  const view = VIEWS.find((v) => v === asked) ?? first
-  const count = { teachers: waiting.teachers, students, coordinators: 0 }
+  const count: Partial<Record<View, number>> = {
+    teachers: waiting.teachers,
+    students: waiting.students + waiting.consent,
+    reports,
+  }
+  const view = VIEWS.find((v) => v === asked) ?? WAITING_FIRST.find((v) => count[v]) ?? 'students'
 
   return (
     <div className="lg:min-h-dvh lg:bg-mist" data-testid="school-hub">
@@ -62,14 +71,16 @@ export default async function SchoolPage({ searchParams }: PageProps<'/teacher/s
         ))}
       </ChipGroup>
       <div className="px-page pb-10 lg:max-w-app lg:px-page-lg lg:pt-6">
-        <Panel view={view} schoolId={viewer.schoolId} selfId={viewer.id} />
+        <Panel view={view} viewer={viewer} schoolId={viewer.schoolId} />
       </div>
     </div>
   )
 }
 
-async function Panel({ view, schoolId, selfId }: { view: View; schoolId: string; selfId: string }) {
-  if (view === 'teachers') return <TeachersView teachers={await getTeachers(schoolId)} selfId={selfId} />
+async function Panel({ view, viewer, schoolId }: { view: View; viewer: Viewer; schoolId: string }) {
+  if (view === 'reports') return <ReportsView groups={await getReportQueue(viewer, (await getLocale()) as Locale)} />
+  if (view === 'stats') return <StatsView stats={await getSchoolStats(schoolId)} />
+  if (view === 'teachers') return <TeachersView teachers={await getTeachers(schoolId)} selfId={viewer.id} />
   if (view === 'coordinators') {
     const [grants, options] = await Promise.all([getGrants(schoolId), getGrantOptions(schoolId)])
     return <CoordinatorsView grants={grants} options={options} />

@@ -400,6 +400,8 @@ describe('Мои', () => {
       ['returned', 'needs_revision', '1 файл · 10 дек.', null, '/projects/returned'],
       ['draft', 'draft', '2 файла · 5 дек.', null, '/projects/draft'],
     ])
+    // The table of the desktop has a column for the day alone
+    expect(items.map((item) => item.updated)).toEqual(items.map((item) => item.meta!.split(' · ').at(-1)))
   })
 
   it('take one question for all of them, page by page and by subject', async () => {
@@ -688,6 +690,18 @@ describe('getWorkPage', () => {
     expect((await page(committee, masked()))!.school).toBe('')
   })
 
+  it('knows that a report keeps the work out of the showcase: its row says so, or the showcase has no such page', async () => {
+    const open = masked({ visibility: 'public' })
+    const row = (public_hold: boolean) => ({ works: { data: stored({ public_hold }) } })
+    const there = { showcase_work: { data: { school: { ru: 'Другая школа', kk: 'Басқа мектеп', en: null } } } }
+    expect((await page(teacher, open, row(true)))!.held).toBe(true)
+    expect(await page(teacher, open, row(false))).not.toHaveProperty('held')
+    expect((await page(student, open, {}, { showcase_work: { data: null } }))!.held).toBe(true)
+    expect(await page(student, open, {}, there)).not.toHaveProperty('held')
+    // A work for the school alone was never there
+    expect(await page(student, masked())).not.toHaveProperty('held')
+  })
+
   // The card in the list has said «Ищут: …» (US-WORK-08: «so that I get ideas and find teams»)
   describe('the place in its team', () => {
     const signed = masked({ author_display: 'name', author_label: 'Аружан С.', team_id: 'team' })
@@ -806,6 +820,14 @@ describe('the part of the author and the team', () => {
     expect((await ownPage({}, { is_hidden: true }, notified({ work_id: id, reason: null }))).hidden).toEqual({
       reason: null,
     })
+  })
+
+  it('hidden by reports until the school decides: that is all it says, and an old reason is not looked for', async () => {
+    expect((await ownPage({}, { is_hidden: true, hidden_reason: 'reports' })).hidden).toBe('reports')
+    expect(asked('notifications')).toEqual([])
+    expect((await ownPage({}, { is_hidden: true, hidden_reason: 'moderation' })).hidden).toEqual({ reason: null })
+    // Out of the showcase alone, the school still sees it
+    expect((await ownPage({}, { public_hold: true })).hidden).toBeNull()
   })
 
   it('lists the team, the owner first, and counts those whose name nobody may read', async () => {

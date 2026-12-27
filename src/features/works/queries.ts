@@ -92,7 +92,7 @@ export async function toWorkCards<T extends CardRow>(
   supabase: Client,
   rows: T[],
   locale: Locale,
-  rest: (row: T) => Pick<WorkCardItem, 'href' | 'author' | 'status' | 'meta' | 'wanted'>,
+  rest: (row: T) => Pick<WorkCardItem, 'href' | 'author' | 'status' | 'meta' | 'updated' | 'wanted'>,
 ): Promise<WorkCardItem[]> {
   const paths = rows.map((row) => row.cover_path)
   const [subjectOf, covers] = await Promise.all([subjectLabels(locale), signPaths(supabase, paths)])
@@ -201,16 +201,19 @@ async function toMineCards(viewer: Viewer, rows: MineRow[], locale: Locale): Pro
     getTranslations({ locale, namespace: 'projects' }),
     wantedRoles(supabase, viewer, rows),
   ])
-  return toWorkCards(supabase, rows, locale, (row) => ({
-    href: `/projects/${row.id}`,
-    author: null,
-    status: row.status,
-    meta: [
-      ...(row.work_files.length > 0 ? [t('filesCount', { n: row.work_files.length })] : []),
-      formatShortDate(row.at, locale),
-    ].join(' · '),
-    wanted: (row.team_id && wanted.get(row.team_id)) || null,
-  }))
+  return toWorkCards(supabase, rows, locale, (row) => {
+    const updated = formatShortDate(row.at, locale)
+    return {
+      href: `/projects/${row.id}`,
+      author: null,
+      status: row.status,
+      meta: [...(row.work_files.length > 0 ? [t('filesCount', { n: row.work_files.length })] : []), updated].join(
+        ' · ',
+      ),
+      updated,
+      wanted: (row.team_id && wanted.get(row.team_id)) || null,
+    }
+  })
 }
 
 /** Работы: 24 a page, and all pages up to this one */
@@ -354,7 +357,8 @@ type MaskedWork = StoredWork & {
   reviews: Review[] | null
 }
 
-const ROW = `author_id, reviewer_id, revision_count, is_hidden, created_at, submitted_at, public_author_label,
+const ROW = `author_id, reviewer_id, revision_count, is_hidden, hidden_reason, public_hold, created_at, submitted_at,
+  public_author_label,
   ${DRAFT_COLUMNS},
   schools(name_ru, name_kk, name_en),
   hackathons!works_hackathon_id_fkey(id, title, status, submission_deadline, ends_at),
@@ -404,8 +408,10 @@ function feedbackOf(reviews: Review[], locale: Locale): WorkFeedback | null {
   }
 }
 
-/** Why the school has hidden the work: only its author was told, in a notification (`moderate_work`). */
-async function hiddenReason(supabase: Client, id: string): Promise<string | null> {
+/** Why the work is hidden. The words of the school went to the author alone, in a notification (`moderate_work`). */
+async function hiddenOf(supabase: Client, id: string, row: Row): Promise<OwnWork['hidden']> {
+  if (!row.is_hidden) return null
+  if (row.hidden_reason === 'reports') return 'reports'
   const { data, error } = await supabase
     .from('notifications')
     .select('payload')
@@ -416,7 +422,7 @@ async function hiddenReason(supabase: Client, id: string): Promise<string | null
     .maybeSingle()
   check('works.reason', error)
   const { reason } = (data?.payload ?? {}) as { reason?: unknown }
-  return typeof reason === 'string' ? reason : null
+  return { reason: typeof reason === 'string' ? reason : null }
 }
 
 /** The owner, the other leads, then in the order they came */
@@ -436,7 +442,7 @@ function teamOf(team: NonNullable<Row['teams']>): NonNullable<OwnWork['team']> {
 }
 
 async function readOwn(supabase: Client, viewer: Viewer, work: MaskedWork, row: Row, locale: Locale): Promise<OwnWork> {
-  const [certificate, final, reason] = await Promise.all([
+  const [certificate, final, hidden] = await Promise.all([
     supabase
       .from('certificates')
       .select('id', { count: 'exact', head: true })
@@ -445,7 +451,7 @@ async function readOwn(supabase: Client, viewer: Viewer, work: MaskedWork, row: 
       .eq('kind', 'project_defense')
       .eq('status', 'issued'),
     isFinal(supabase, work.id, row.hackathons),
-    row.is_hidden ? hiddenReason(supabase, work.id) : null,
+    hiddenOf(supabase, work.id, row),
   ])
   check('works.certificate', certificate.error)
   const reviews = work.reviews ?? []
@@ -460,7 +466,7 @@ async function readOwn(supabase: Client, viewer: Viewer, work: MaskedWork, row: 
       reviews,
     }).map(({ kind, at }) => ({ kind, date: formatShortDate(at, locale) })),
     feedback: feedbackOf(reviews, locale),
-    hidden: row.is_hidden ? { reason } : null,
+    hidden,
     team: row.teams && teamOf(row.teams),
     hackathon: hackathonOf(row.hackathons),
     final,
@@ -487,22 +493,34 @@ async function readAuthorCard(supabase: Client, work: MaskedWork, locale: Locale
   )
 }
 
-/** `get_work` names no school: without the row, the work is public or of my own school. */
-async function schoolOf(supabase: Client, viewer: Viewer, work: MaskedWork, locale: Locale): Promise<string> {
-  if (work.visibility === 'public') {
+/**
+ * Its school, and whether a report keeps it out of the showcase. `get_work` tells neither: without the row, the work is
+ * public or of my own school, and the showcase has a page of every public one that nobody has reported.
+ */
+async function placeOf(
+  supabase: Client,
+  viewer: Viewer,
+  work: MaskedWork,
+  row: Row | null,
+  locale: Locale,
+): Promise<Pick<WorkPage, 'school' | 'held'>> {
+  if (row?.schools) return { school: named(row.schools, locale), ...(row.public_hold && { held: true }) }
+  const isPublic = work.visibility === 'public'
+  if (isPublic) {
     const { data, error } = await supabase.rpc('showcase_work', { p_work_id: work.id })
     check('works.school', error)
     const { school } = (data ?? {}) as { school?: PublicSchool }
-    if (school) return schoolName(school, locale)
+    if (school) return { school: schoolName(school, locale) }
   }
-  if (!viewer.schoolId) return ''
+  const held = isPublic && { held: true as const }
+  if (!viewer.schoolId) return { school: '', ...held }
   const { data, error } = await supabase
     .from('schools')
     .select('name_ru, name_kk, name_en')
     .eq('id', viewer.schoolId)
     .maybeSingle()
   check('works.school', error)
-  return data ? named(data, locale) : ''
+  return { school: data ? named(data, locale) : '', ...held }
 }
 
 /**
@@ -526,22 +544,22 @@ export async function getWorkPage(viewer: Viewer, id: string, locale: Locale): P
   const supabase = await createClient()
   const { work, row } = await readWork(supabase, id)
   if (!work) return null
-  const [content, school, authorCard, wanted, own] = await Promise.all([
+  const [content, place, authorCard, wanted, own] = await Promise.all([
     readContent(supabase, work, locale),
-    row?.schools ? named(row.schools, locale) : schoolOf(supabase, viewer, work, locale),
+    placeOf(supabase, viewer, work, row, locale),
     readAuthorCard(supabase, work, locale),
     readWanted(supabase, viewer, work, row),
     work.is_mine && row ? readOwn(supabase, viewer, work, row, locale) : null,
   ])
   return {
     ...content,
+    ...place,
     // A returned work was reviewed too, but it is not «Проверено».
     reviewedOn: work.status === 'reviewed' ? content.reviewedOn : null,
     status: work.status,
     visibility: work.visibility,
     authorDisplay: work.author_display,
     authorCard,
-    school,
     wanted,
     own,
   }

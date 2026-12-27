@@ -7,7 +7,7 @@ import { refused, restDb, type Reply } from '../reviews/rest-db'
 const db = restDb()
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => db.client }))
 vi.mock('next-intl/server', () => ({ getTranslations: vi.fn() }))
-const { getReportQueue } = await import('@/features/reports/queries')
+const { countReported, getReportQueue } = await import('@/features/reports/queries')
 
 const id = (n: number) => `50000000-0000-4000-a000-${String(n).padStart(12, '0')}`
 const deputy = { id: id(900), role: 'school_admin', schoolId: 'binom', isStaff: true, isSchoolAdmin: true } as Viewer
@@ -72,17 +72,28 @@ describe('getReportQueue', () => {
     ])
   })
 
+  it('quotes one paragraph of 300 characters, whatever has been sent past the sheet', async () => {
+    const [work, team] = await queue([
+      report('work', 1, 'other', 10, ` Стр. 4:${'\n'.repeat(200)}чужое фото\u202E `),
+      report('team', 1, 'spam', 11, '😀'.repeat(400)),
+    ])
+    expect(work!.latest).toBe('Стр. 4: чужое фото')
+    expect(team!.latest).toBe(`${'😀'.repeat(300)}…`)
+  })
+
   it('says how far a work is out of sight in the words of the database', async () => {
     const works = (rows: object[]) => ({ works: { rows } })
     const all = await queue(
-      [1, 2, 3].map((n) => report('work', n, 'spam', 10)),
+      [1, 2, 3, 4].map((n) => report('work', n, 'spam', 10)),
       works([
-        { id: id(1), title: 'А', public_hold: true, is_hidden: true },
-        { id: id(2), title: 'Б', public_hold: true, is_hidden: false },
-        { id: id(3), title: 'В', public_hold: false, is_hidden: false },
+        { id: id(1), title: 'А', public_hold: true, is_hidden: true, hidden_reason: 'reports' },
+        { id: id(2), title: 'Б', public_hold: true, is_hidden: false, hidden_reason: null },
+        { id: id(3), title: 'В', public_hold: false, is_hidden: false, hidden_reason: null },
+        // Reported once more from a page that was still open
+        { id: id(4), title: 'Г', public_hold: true, is_hidden: true, hidden_reason: 'moderation' },
       ]),
     )
-    expect(all.map(({ hold }) => hold)).toEqual(['school', 'public', null])
+    expect(all.map(({ hold }) => hold)).toEqual(['school', 'public', null, 'moderation'])
   })
 
   it('every kind of thing has its name and the page that staff have for it', async () => {
@@ -162,5 +173,30 @@ describe('getReportQueue', () => {
     await expect(queue([report('work', 1, 'spam', 10)], { works: refused('boom', 'XX000') })).rejects.toThrow(
       'reports.works: XX000',
     )
+  })
+})
+
+describe('countReported: the number on «Жалобы»', () => {
+  it('counts the things of the queue and not the reports, and asks for no words', async () => {
+    db.answers({
+      reports: ({ query }) => ({
+        rows:
+          query.offset === '0'
+            ? Array.from({ length: 1000 }, () => report('work', 1, 'spam', 10))
+            : [report('work', 2, 'spam', 10), report('team', 2, 'bullying', 10), report('team', 2, 'spam', 11)],
+      }),
+    })
+    expect(await countReported(deputy)).toBe(3)
+    expect(db.to('reports')[0]!.query).toMatchObject({
+      select: 'target_type,target_id',
+      school_id: 'eq.binom',
+      status: 'eq.open',
+      order: 'id.asc',
+    })
+  })
+
+  it('is nothing for a teacher, and nothing is asked', async () => {
+    expect(await countReported({ ...deputy, role: 'teacher', isSchoolAdmin: false } as Viewer)).toBe(0)
+    expect(db.calls).toEqual([])
   })
 })

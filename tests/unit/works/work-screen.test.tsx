@@ -191,6 +191,16 @@ describe('for the author and the team', () => {
     await open({ own: own({ hidden: { reason: null } }) })
     expect(textOf(maybe('work-hidden'))).toContain(ru.projects.hiddenBodyNoReason)
   })
+
+  it('hidden by reports until the school decides: says that, and neither how many nor who', async () => {
+    const { unmount } = await open({ own: own({ hidden: 'reports' }) })
+    expect(textOf(maybe('work-hidden'))).toBe(ru.projects.hidden.reports)
+    expect(maybe('work-hidden-fix')).toBeNull()
+    unmount()
+    // Out of the showcase alone, its page says nothing: the school still sees it
+    await open({ held: true, own: own() })
+    expect(maybe('work-hidden')).toBeNull()
+  })
 })
 
 describe('the address that is passed on', () => {
@@ -211,6 +221,12 @@ describe('the address that is passed on', () => {
     expect(await copied({ visibility: 'school' })).toBe(`/projects/${ID}`)
     expect(await copied({ status: 'submitted', own: own() })).toBe(`/projects/${ID}`)
     expect(await copied({ own: own({ hidden: { reason: null } }) })).toBe(`/projects/${ID}`)
+    expect(await copied({ own: own({ hidden: 'reports' }) })).toBe(`/projects/${ID}`)
+  })
+
+  it('is not the showcase while a report keeps the work out of it: nobody could open that page', async () => {
+    expect(await copied({ held: true })).toBe(`/projects/${ID}`)
+    expect(await copied({ held: true, own: own() })).toBe(`/projects/${ID}`)
   })
 })
 

@@ -3,15 +3,19 @@
 import 'server-only'
 import { everyRow } from '@/features/reviews/every-row'
 import { check, type Client } from '@/features/works/queries'
+import { tidyLine } from '@/features/works/text'
 import type { Locale } from '@/i18n/locales'
 import type { Viewer } from '@/lib/auth/viewer'
 import { formatShortDate } from '@/lib/dates'
 import { createClient } from '@/lib/supabase/server'
-import { REPORT_REASONS } from './schemas'
+import { REPORT_DETAILS_MAX, REPORT_REASONS } from './schemas'
 import type { ReportGroup } from './types'
 
 type TargetType = ReportGroup['target']['type']
 type Item = Pick<ReportGroup, 'title' | 'hold' | 'href'>
+type Work = { public_hold: boolean; is_hidden: boolean; hidden_reason: string | null }
+const holdOf = ({ public_hold, is_hidden, hidden_reason }: Work): Item['hold'] =>
+  is_hidden ? (hidden_reason === 'moderation' ? 'moderation' : 'school') : public_hold ? 'public' : null
 const GONE: Item = { title: null, hold: null, href: null }
 
 /** Ids travel in the address of the request, and an address has an end. */
@@ -27,17 +31,13 @@ async function readItems(supabase: Client, type: TargetType, ids: string[]): Pro
         case 'work': {
           const { data, error } = await supabase
             .from('works')
-            .select('id, title, public_hold, is_hidden')
+            .select('id, title, public_hold, is_hidden, hidden_reason')
             .in('id', some)
             .neq('status', 'draft')
           check('reports.works', error)
-          return data!.map(({ id, title, public_hold, is_hidden }) => [
+          return data!.map(({ id, title, ...work }) => [
             id,
-            {
-              title,
-              hold: is_hidden ? 'school' : public_hold ? 'public' : null,
-              href: `/teacher/reviews/${id}`,
-            },
+            { title, hold: holdOf(work), href: `/teacher/reviews/${id}` },
           ])
         }
         case 'initiative': {
@@ -65,6 +65,29 @@ async function readItems(supabase: Client, type: TargetType, ids: string[]): Pro
     }),
   )
   return new Map(items.flat())
+}
+
+/** How many things wait for a decision: the number on «Жалобы», also while another view of the hub is open. */
+export async function countReported({ schoolId, isSchoolAdmin }: Viewer): Promise<number> {
+  if (!isSchoolAdmin || !schoolId) return 0
+  const supabase = await createClient()
+  const rows = await everyRow('reports.count', (from, to) =>
+    supabase
+      .from('reports')
+      .select('target_type, target_id')
+      .eq('school_id', schoolId)
+      .eq('status', 'open')
+      .order('id')
+      .range(from, to),
+  )
+  return new Set(rows.map((row) => `${row.target_type}:${row.target_id}`)).size
+}
+
+/** The newest words as one paragraph. The sheet ends them at 300 characters, a request past the sheet does not. */
+function quote(reports: { details: string | null }[]): string | null {
+  const words = reports.map(({ details }) => tidyLine(details ?? '')).findLast(Boolean)
+  if (!words) return null
+  return words.length > REPORT_DETAILS_MAX ? `${[...words].slice(0, REPORT_DETAILS_MAX).join('')}…` : words
 }
 
 /** Open reports by item; the one that has waited longest comes first. Empty for everybody but the school_admin. */
@@ -110,7 +133,7 @@ export async function getReportQueue(viewer: Viewer, locale: Locale): Promise<Re
         reason,
         count: reports.filter((report) => report.reason === reason).length,
       })).filter(({ count }) => count > 0),
-      latest: reports.findLast(({ details }) => details?.trim())?.details ?? null,
+      latest: quote(reports),
       date: formatShortDate(newest.created_at, locale),
       seen: newest.created_at,
       since: reports[0]!.created_at,

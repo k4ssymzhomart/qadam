@@ -237,8 +237,10 @@ export function ShowMoreWorks({ shown, more }: { shown: number; more: boolean })
     const first = before.current
     before.current = null
     if (first === null || shown <= first) return
-    const cards = root.current?.closest('[role="tabpanel"]')?.querySelectorAll<HTMLElement>('article h2 a')
-    cards?.[first]?.focus({ preventScroll: true })
+    const panel = root.current?.closest('[role="tabpanel"]')
+    panel?.querySelectorAll<HTMLElement>('article h2 a')[first]?.focus({ preventScroll: true })
+    // «Мои» from 1200 px: the cards are hidden and take no focus. The table scrolls in its card, up to the new row
+    panel?.querySelectorAll<HTMLElement>('tbody th a')[first]?.focus()
   }, [shown])
 
   return (
