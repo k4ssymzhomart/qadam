@@ -5,6 +5,8 @@ import { brand } from '@/config/brand'
 import { ActivityPing } from '@/features/analytics/components/activity-ping'
 import { DeviceOwner } from '@/features/auth/components/device-owner'
 import { DeletionPendingScreen } from '@/features/privacy/components/deletion-pending-screen'
+import { appTexts } from '@/i18n/client-namespaces'
+import { MoreTexts } from '@/i18n/more-texts'
 import { getViewer, requireViewer } from '@/lib/auth/viewer'
 
 /**
@@ -23,17 +25,19 @@ export default async function SignedInLayout({ children }: LayoutProps<'/'>) {
   const owner = <DeviceOwner viewerId={viewer.id} />
   if (viewer.deletionRequestedAt)
     return (
-      <>
+      <MoreTexts names={appTexts}>
         {owner}
         <DeletionPendingScreen requestedAt={viewer.deletionRequestedAt} />
-      </>
+      </MoreTexts>
     )
   return (
-    // One for all the shells below: what is said before a redirect still stands on a page with a shell of its own
-    <ToastProvider>
-      {owner}
-      {viewer.onboarded && <ActivityPing />}
-      {children}
-    </ToastProvider>
+    <MoreTexts names={appTexts}>
+      {/* One for all the shells below: what is said before a redirect still stands on a page with a shell of its own */}
+      <ToastProvider>
+        {owner}
+        {viewer.onboarded && <ActivityPing />}
+        {children}
+      </ToastProvider>
+    </MoreTexts>
   )
 }

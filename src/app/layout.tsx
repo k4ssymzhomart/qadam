@@ -6,7 +6,8 @@ import { InstallProvider } from '@/components/pwa/install-provider'
 import { QuietArt } from '@/components/pwa/quiet-art'
 import { RegisterSW } from '@/components/pwa/register-sw'
 import { brand } from '@/config/brand'
-import { clientNamespaces } from '@/i18n/client-namespaces'
+import { sharedTexts } from '@/i18n/client-namespaces'
+import { pickTexts, type Texts } from '@/i18n/pick-texts'
 import { inter } from './fonts'
 import './globals.css'
 
@@ -41,13 +42,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const locale = await getLocale()
-  const messages = await getMessages()
-  const clientMessages = Object.fromEntries(clientNamespaces.map((ns) => [ns, messages[ns]]))
+  const messages = pickTexts((await getMessages()) as Texts, sharedTexts)
   return (
     <html lang={locale} className={inter.variable}>
       {/* A word longer than the screen (a name, Kazakh, 200 % text) breaks instead of widening the page */}
       <body className="wrap-break-word">
-        <NextIntlClientProvider messages={clientMessages}>
+        <NextIntlClientProvider messages={messages}>
           <InstallProvider>{children}</InstallProvider>
         </NextIntlClientProvider>
         <QuietArt />
