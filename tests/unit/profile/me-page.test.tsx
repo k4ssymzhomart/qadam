@@ -36,6 +36,10 @@ vi.mock('@/features/profile/components/committee-sheets', () => ({
   CommitteePreview: ({ visible }: { visible: boolean }) => <p data-testid="preview">{String(visible)}</p>,
   ProfileViews: () => <p data-testid="views" />,
 }))
+vi.mock('@/features/profile/components/medals-section', () => ({
+  MedalsSection: () => null,
+  MedalsLoading: () => null,
+}))
 vi.mock('@/features/auth/components/sign-out-rows', () => ({ SignOutRow: () => null }))
 vi.mock('@/features/profile/components/avatar-picker', () => ({ AvatarPicker: () => null }))
 vi.mock('@/features/profile/components/skills-editor', () => ({ SkillsEditor: () => null }))

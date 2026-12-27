@@ -78,7 +78,7 @@ async function drawJpeg(file: Blob, maxSide: number): Promise<Blob> {
 }
 
 /** False where a page reads white or random pixels instead of the picture (Tor, Firefox with `resistFingerprinting`). */
-function canvasTellsTheTruth(): boolean {
+export function canvasTellsTheTruth(): boolean {
   const colour = [40, 90, 160, 255]
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 16

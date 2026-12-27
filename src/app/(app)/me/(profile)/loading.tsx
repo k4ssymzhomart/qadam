@@ -40,6 +40,8 @@ export default function ProfileLoading() {
             cardHeight={360}
             className="max-lg:hidden lg:grid lg:grid-cols-3 lg:gap-6"
           />
+          {/* «Медали» */}
+          <Skeleton variant="card" count={1} tone="white" cardHeight={358} className="max-lg:hidden" />
         </div>
       </div>
     </div>
