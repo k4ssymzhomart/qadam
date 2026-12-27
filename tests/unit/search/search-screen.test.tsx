@@ -152,6 +152,51 @@ describe('asking', () => {
     expect(screen.queryByTestId('search-failed')).toBeNull()
   })
 
+  it('one that nobody answers holds up no other word for longer than ten seconds', async () => {
+    await open()
+    const never = later()
+    await search('вода')
+    await wait(9_000)
+    await search('вода в реке')
+    expect(asked()).toEqual(['вода'])
+    expect(screen.queryByTestId('search-failed')).toBeNull()
+    await wait(1_000)
+    expect(asked()).toEqual(['вода', 'вода в реке'])
+    expect(titles()).toEqual(['вода в реке'])
+    await never(found(works('old')))
+    expect(titles()).toEqual(['вода в реке'])
+  })
+
+  it('after ten seconds without an answer it says so; one that comes after all still counts', async () => {
+    await open()
+    const slow = later()
+    await search('вода')
+    expect(screen.queryByTestId('search-failed')).toBeNull()
+    await wait(10_000)
+    expect(screen.getByTestId('search-failed').textContent).toContain(ru.errors.load)
+    await slow(found(works('slow')))
+    expect(titles()).toEqual(['slow'])
+    expect(screen.queryByTestId('search-failed')).toBeNull()
+  })
+
+  it('«Повторить» frees the router of the question that hangs: Next sends its actions one after another', async () => {
+    await open()
+    later()
+    await search('вода')
+    await wait(10_000)
+    const written = vi.spyOn(window.history, 'replaceState')
+    searchAll.mockImplementationOnce(async ({ q }) => {
+      expect(written).toHaveBeenCalledExactlyOnceWith(null, '', window.location.href)
+      return found(works(q))
+    })
+    await act(
+      async () =>
+        void fireEvent.click(within(screen.getByTestId('search-failed')).getByRole('button', { name: ru.ui.retry })),
+    )
+    expect(asked()).toEqual(['вода', 'вода'])
+    expect(titles()).toEqual(['вода'])
+  })
+
   it('without a connection it says so at once, and asks when the connection is back', async () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     await open()
