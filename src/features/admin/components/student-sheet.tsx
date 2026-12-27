@@ -1,6 +1,8 @@
 'use client'
 import { useTranslations } from 'next-intl'
 import { useEffect, useEffectEvent, useState } from 'react'
+import { AwardStudent } from '@/components/certificates/award-sheet'
+import { StaffCertificateRow } from '@/components/certificates/certificate-menu'
 import { FormSheet } from '@/components/ui/form-sheet'
 import { ListRow } from '@/components/ui/list-row'
 import { NumberTile } from '@/components/ui/number-tile'
@@ -21,6 +23,7 @@ type StudentSheetProps = { student: StudentRow; sheet: SheetState }
 export function StudentSheet({ student, sheet }: StudentSheetProps) {
   const t = useTranslations('teacher.school')
   const tPrivacy = useTranslations('privacy')
+  const tCertificates = useTranslations('certificates')
   const tUi = useTranslations('ui')
   const meta = useStudentMeta()
   const [details, setDetails] = useState<StudentDetails>()
@@ -122,6 +125,23 @@ export function StudentSheet({ student, sheet }: StudentSheetProps) {
           </ul>
         )}
       </section>
+
+      {details && (
+        <section className="mt-5 flex flex-col gap-2 border-t border-line pt-5" data-testid="school-student-certs">
+          <h3 className="text-body-strong">{tCertificates('title')}</h3>
+          {details.certificates.length === 0 ? (
+            <p className="text-label text-muted">{tCertificates('staff.empty')}</p>
+          ) : (
+            <ul>
+              {details.certificates.map((one) => (
+                <StaffCertificateRow key={one.code} certificate={one} ofOne onChanged={load} />
+              ))}
+            </ul>
+          )}
+          {/* An award is for a student of the school: `issueAward` refuses anybody else */}
+          {student.via && <AwardStudent student={student} onIssued={load} />}
+        </section>
+      )}
     </Sheet>
   )
 }

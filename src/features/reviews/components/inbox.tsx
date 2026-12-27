@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl'
+import { AwardRow } from '@/components/certificates/award-sheet'
 import { AppHeader } from '@/components/shell/app-header'
 import { BentoCard } from '@/components/shell/bento-grid'
 import { Art } from '@/components/ui/art'
@@ -12,6 +13,7 @@ import { SettingsSection } from '@/components/ui/settings-section'
 import { StatTile } from '@/components/ui/stat-tile'
 import { Tag } from '@/components/ui/tag'
 import type { ArtName } from '@/config/art'
+import type { StaffCertificate } from '@/features/certificates/staff-types'
 import { STAT_GRID } from '@/features/stats/components/stat-grid'
 import type { Locale } from '@/i18n/locales'
 import { cn } from '@/lib/cn'
@@ -30,19 +32,23 @@ const ART = {
   reports: 'shield',
 } satisfies Partial<Record<InboxSectionKey, ArtName>>
 const HUB = '/teacher/school'
+/** One row that is a card of its own from 1200 px */
+const ROW_CARD = 'mt-8 lg:mt-0 lg:rounded-card lg:bg-white lg:px-6 lg:py-2'
 
 type InboxProps = {
   inbox: TeacherInbox
   /** Students who ask the school to record a parent's consent: a school_admin's matter (P2) */
   consent: number
   isSchoolAdmin: boolean
+  /** «Выданные вами награды» (P7-S5) */
+  awards?: StaffCertificate[]
 }
 
 /**
  * /teacher for the confirmed staff (docs/02 §7.17, §6.6): what waits, the oldest first, and one thing to begin with. Stacked
  * sections on phones and tablets; from 1200 px the same sections are the cards of a bento.
  */
-export function Inbox({ inbox, consent, isSchoolAdmin }: InboxProps) {
+export function Inbox({ inbox, consent, isSchoolAdmin, awards = [] }: InboxProps) {
   const t = useTranslations('teacher')
   const { sections, primary, students, stats, firstRun } = inbox
   const nothing = sections.length === 0 && consent === 0
@@ -51,6 +57,7 @@ export function Inbox({ inbox, consent, isSchoolAdmin }: InboxProps) {
     ...keys,
     keys.includes('reviews') && 'queue',
     consent > 0 && 'consent',
+    'award',
     firstRun && 'firstRun',
     stats !== null && 'stats',
   ]
@@ -94,6 +101,9 @@ export function Inbox({ inbox, consent, isSchoolAdmin }: InboxProps) {
                 <Section key={section.key} section={section} places={places} />
               ))}
               {consent > 0 && <ConsentRow count={consent} className={places.consent} />}
+              <div className={cn(ROW_CARD, places.award)}>
+                <AwardRow awards={awards} />
+              </div>
               {firstRun && <FirstRun className={places.firstRun} />}
               {stats && <Numbers stats={stats} isSchoolAdmin={isSchoolAdmin} className={places.stats} />}
             </div>
@@ -251,7 +261,7 @@ function TodayRow({ id, title, meta, href, places }: InboxRow) {
 function ConsentRow({ count, className }: { count: number; className?: string }) {
   const t = useTranslations('teacher.school')
   return (
-    <div className={cn('mt-8 lg:mt-0 lg:rounded-card lg:bg-white lg:px-6 lg:py-2', className)}>
+    <div className={cn(ROW_CARD, className)}>
       <ListRow
         href={`${HUB}?view=students`}
         leading={<Art name="scales" size={40} />}

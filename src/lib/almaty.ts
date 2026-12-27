@@ -54,3 +54,13 @@ export function almatyDayRange(day: string): { from: string; to: string } {
   const from = Date.parse(day) - OFFSET
   return { from: new Date(from).toISOString(), to: new Date(from + 24 * 3_600_000).toISOString() }
 }
+
+/** The clock on the wall, for the scheduled tasks. `weekday` counts from Sunday, 0. */
+export type AlmatyClock = { hour: number; weekday: number; quiet: boolean }
+
+/** Quiet from 22:00 until 08:00, the hours of `private.is_quiet_hours`: nobody is written to then (docs/01 §10.1). */
+export function almatyClock(now: Date): AlmatyClock {
+  const w = wall(now)
+  const hour = w.getUTCHours()
+  return { hour, weekday: w.getUTCDay(), quiet: hour >= 22 || hour < 8 }
+}

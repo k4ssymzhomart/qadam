@@ -94,6 +94,8 @@ assert.equal((await dana.rpc('record_guardian_consent', { p_user_id: DANA, p_gra
 // 6. P4 (Δ4): works, files, teams and materials through the real APIs. Storage has its own service, so pgTAP cannot see it.
 await works([racers[2]!, racers[3]!], teacher)
 await teams(racers.slice(2, 10))
+// 7. P7 (Δ7 and the hardening)
+await pilot(dana, teacher, committee)
 console.log('rls-smoke: all checks passed')
 }
 
@@ -174,5 +176,26 @@ export async function signUps() {
   assert.deepEqual(answers.map((a) => a.error?.message ?? null), range(10).map(() => null), 'ten sign-ups at once all succeed')
   assert.deepEqual(await Promise.all(people.map((c) => rows(c.from('coupons').select('id')))), range(10).map(() => 1),
     'everybody who signs up at the same moment has the coupon right away (L2)')
+}
+
+/** What only the app's server may do, the columns nobody reads any more, and who opens the file of a certificate. */
+export async function pilot(student: SupabaseClient, teacher: SupabaseClient, committee: SupabaseClient) {
+  const waiting = async () => (await admin.from('notifications').select('id', { count: 'exact', head: true }).eq('telegram_status', 'pending')).count
+  const before = await waiting()
+  assert.equal((await student.rpc('claim_telegram_batch', { p_limit: 5 })).error?.code, '42501', 'only the server claims Telegram messages')
+  assert.equal(await waiting(), before, 'a refused claim takes nothing out of the queue')
+  assert.equal(await rows(teacher.from('profile_private').select('email').eq('user_id', ARU)), 'error:42501', 'staff read no email of a student')
+  const aru = await as('aru@binom.test')
+  assert.equal((await aru.rpc('finish_hackathon', { p_hackathon_id: '40000000-0000-4000-a000-000000000001', p_places: {} })).error?.code, '42501', 'students do not finish a hackathon')
+  const { data: own, error } = await aru.from('certificates').select('code').eq('recipient_id', ARU).limit(1).single()
+  if (error) throw error
+  const path = `${ARU}/${own.code}/ru.pdf`, files = (c: SupabaseClient) => c.storage.from('certificates')
+  assert.equal((await files(admin).upload(path, PDF, { upsert: true })).error, null, 'the server stores the file')
+  assert.ok((await files(committee).download(path)).error, 'a committee member opens no file of a certificate')
+  assert.ok((await files(student).download(path)).error, 'nor does another student')
+  assert.equal((await files(aru).download(path)).error, null, 'the holder does')
+  assert.equal((await files(teacher).download(path)).error, null, 'and the staff of the school')
+  assert.ok((await files(aru).upload(path, PDF, { upsert: true })).error, 'nobody but the server writes there')
+  assert.equal((await files(admin).remove([path])).error, null)
 }
 main().catch((e) => { console.error(e); process.exit(1) })

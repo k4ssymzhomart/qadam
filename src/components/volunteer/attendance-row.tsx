@@ -1,6 +1,7 @@
 'use client'
 import { useLocale, useTranslations } from 'next-intl'
 import { useId, useLayoutEffect, useRef } from 'react'
+import { CertificateMenu } from '@/components/certificates/certificate-menu'
 import { Avatar } from '@/components/ui/avatar'
 import { Chip } from '@/components/ui/chip'
 import { IconButton } from '@/components/ui/icon-button'
@@ -10,6 +11,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { StatusPill } from '@/components/ui/status-pill'
 import { isArtName } from '@/config/art'
 import type { AttendanceRowData } from '@/features/attendance/types'
+import type { StaffCertificate } from '@/features/certificates/staff-types'
 import { cn } from '@/lib/cn'
 
 export type AttendanceRowProps = {
@@ -20,6 +22,8 @@ export type AttendanceRowProps = {
   onChangeHours?: () => void
   /** «Убрать отметку», offered while the row is marked and not confirmed */
   onUnmark?: () => void
+  /** Curators, once the row is confirmed: its menu is about the certificate then (P7-S6) */
+  certificate?: StaffCertificate
   /** The mark is on its way: the chip already shows it, further presses wait */
   pending?: boolean
   /** Marking is not possible now; say why in `helper` or in a text on the page (`describedBy`) */
@@ -82,7 +86,8 @@ export function AttendanceMark({
   )
 }
 
-type AttendanceMenuProps = Shared & Pick<AttendanceRowProps, 'onChangeHours' | 'onUnmark'> & { className?: string }
+type AttendanceMenuProps = Shared &
+  Pick<AttendanceRowProps, 'onChangeHours' | 'onUnmark' | 'certificate'> & { className?: string }
 
 /** «···» of a participant who is marked: the hours, and the way back. Nothing where there is nothing to choose. */
 export function AttendanceMenu({
@@ -90,6 +95,7 @@ export function AttendanceMenu({
   markId,
   onChangeHours,
   onUnmark,
+  certificate,
   disabled = false,
   className,
 }: AttendanceMenuProps) {
@@ -109,6 +115,7 @@ export function AttendanceMenu({
   if (onChangeHours && present) items.push({ key: 'hours', label: t('changeHours'), onSelect: onChangeHours })
   if (onUnmark && present && !confirmed && !disabled)
     items.push({ key: 'unmark', label: t('unmark'), onSelect: onUnmark })
+  if (certificate) return <CertificateMenu certificate={certificate} name={name} more={items} className={className} />
   if (items.length === 0) return null
   return (
     <Menu
@@ -122,6 +129,12 @@ export function AttendanceMenu({
       )}
     />
   )
+}
+
+/** «Грамота отозвана»: the pill goes on saying that the participation is confirmed */
+export function RevokedCertificate({ certificate }: Pick<AttendanceRowProps, 'certificate'>) {
+  const t = useTranslations('certificates.staff')
+  return certificate?.revoked && <p className="text-small text-danger-ink">{t('revokedToast')}</p>
 }
 
 /** What the student wrote about the hours, for curators */
@@ -147,6 +160,7 @@ export function AttendanceRow({
   onToggle,
   onChangeHours,
   onUnmark,
+  certificate,
   pending = false,
   disabled = false,
   helper,
@@ -177,6 +191,7 @@ export function AttendanceRow({
           <div className="flex w-min min-w-28 grow flex-col gap-0.5">
             <p className="text-body wrap-break-word">{name}</p>
             <p className="text-small text-muted empty:hidden">{meta.filter(Boolean).join(' · ')}</p>
+            <RevokedCertificate certificate={certificate} />
           </div>
           <div className="flex max-w-full min-w-0 flex-col items-center gap-0.5">
             <AttendanceMark
@@ -196,6 +211,7 @@ export function AttendanceRow({
           {...shared}
           onChangeHours={onChangeHours}
           onUnmark={onUnmark}
+          certificate={certificate}
           className="-mr-2.5 ml-0.5 shrink-0 @max-[14rem]:ml-auto"
         />
       </div>

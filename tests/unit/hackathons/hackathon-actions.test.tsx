@@ -111,7 +111,7 @@ describe('one thing to do in every state', () => {
     ['certificate', {}, 'hackathon-certificate', ru.volunteer.detail.openCertificate],
     ['certificate', { results }, 'hackathon-certificate', t.seeResults],
     ['results', { results }, 'hackathon-results', t.seeResults],
-    ['results', {}, null, t.noResults],
+    ['results', {}, null, t.results.noPlaces],
   ]
   it.each(states)('%s %j', (state, change, action, words) => {
     show(state, change)

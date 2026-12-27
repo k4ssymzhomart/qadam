@@ -14,11 +14,17 @@ export type PublicInitiativeCard = EventCardInitiative & {
   over: boolean
 }
 
+/** A `HackathonCard` that opens a sheet: guests have no page of a hackathon. */
+export type PublicHackathonCard = HackathonCardItem & {
+  /** Places 1–3 by the name of the team, once it is finished */
+  results: { rank: number; team: string }[]
+}
+
 export type ShowcaseList<T> = { items: T[]; more: boolean }
 export type Showcase = {
   works: ShowcaseList<WorkCardItem>
   initiatives: ShowcaseList<PublicInitiativeCard>
-  hackathons: ShowcaseList<HackathonCardItem>
+  hackathons: ShowcaseList<PublicHackathonCard>
 }
 
 /**

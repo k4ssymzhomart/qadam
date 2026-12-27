@@ -11,6 +11,7 @@ import { Ring } from '@/components/ui/ring'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useToast } from '@/components/ui/toast'
 import { InitiativePill } from '@/components/volunteer/initiative-pill'
+import type { StaffCertificate } from '@/features/certificates/staff-types'
 import type { PersonOption } from '@/features/volunteer/types'
 import { useAct } from '@/lib/use-act'
 import { useSheet } from '@/lib/use-sheet'
@@ -47,13 +48,15 @@ type AttendanceBoardProps = {
   students: readonly PersonOption[]
   /** The end of a new coordinator grant, as text */
   untilLabel?: string | null
+  /** For the staff: the certificate of each confirmed row, by the id of the sign-up */
+  certificates?: Readonly<Record<string, StaffCertificate>>
 }
 
 /**
  * Who came (docs/02 §7.20): the curator's page of an action; for a coordinator at `/scan` the same list and scanner,
  * who marks people and decides nothing else.
  */
-export function AttendanceBoard({ data, grants, students, untilLabel = null }: AttendanceBoardProps) {
+export function AttendanceBoard({ data, grants, students, untilLabel = null, certificates }: AttendanceBoardProps) {
   const { initiativeId, title, dateLabel, status, hoursAwarded, window: marking, ended, canAdjust } = data
   const t = useTranslations('attendance')
   const tTeacher = useTranslations('teacher.initiatives')
@@ -223,9 +226,13 @@ export function AttendanceBoard({ data, grants, students, untilLabel = null }: A
             locked={locked}
             search={search}
             onToggle={canMark ? (row, present) => void toggle(row, present) : undefined}
-            canChangeHours={(row) => curator && (row.confirmed ? canAdjust : published)}
+            // A certificate that is valid is corrected as a whole: «Исправить грамоту» (P7 §0 item 15)
+            canChangeHours={(row) =>
+              curator && (row.confirmed ? canAdjust && certificates?.[row.signupId]?.revoked !== false : published)
+            }
             onChangeHours={hoursSheet.show}
             onUnmark={curator && canMark ? (row) => void toggle(row, false) : undefined}
+            certificates={certificates}
           />
         )}
         {canMark && (

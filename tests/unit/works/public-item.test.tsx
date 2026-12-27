@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { redirect } from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '@/components/ui/toast'
@@ -6,7 +6,7 @@ import { brand } from '@/config/brand'
 import { HackathonList } from '@/features/explore/components/hackathon-list'
 import { PublicJoin } from '@/features/explore/components/public-join'
 import { publicMetadata } from '@/features/explore/metadata'
-import type { HackathonCardItem } from '@/features/hackathons/types'
+import type { PublicHackathonCard } from '@/features/explore/types'
 import type { PublicWork } from '@/features/works/types'
 import type { Viewer } from '@/lib/auth/viewer'
 import type { ActionResult } from '@/lib/errors'
@@ -134,7 +134,7 @@ describe('the files and links of a public work (P4-S17)', () => {
 })
 
 describe('HackathonList (P4-S19)', () => {
-  const hackathon: HackathonCardItem = {
+  const hackathon: PublicHackathonCard = {
     id: 'h-1',
     href: '/hackathons/h-1',
     title: 'Smart City Hack',
@@ -145,8 +145,9 @@ describe('HackathonList (P4-S19)', () => {
     registrationUntil: '18 дек., 18:00',
     partners: [{ name: 'BI Group', sealUrl: null }],
     teams: 4,
+    results: [],
   }
-  const open = async (item: HackathonCardItem) => {
+  const open = async (item: PublicHackathonCard) => {
     renderWithIntl(<HackathonList hackathons={[item]} />)
     const card = within(screen.getByTestId('hackathon-card'))
     // There is no page for a guest: the card is a button
@@ -176,6 +177,33 @@ describe('HackathonList (P4-S19)', () => {
     const sheet = await open({ ...hackathon, summary: null, registrationUntil: null, partners: [], teams: null })
     expect(within(sheet).getAllByRole('listitem').map(textOf)).toEqual([hackathon.dates])
     expect(textOf(sheet)).not.toContain(ru.hackathons.partners)
+    expect(within(sheet).queryByTestId('hackathon-results')).toBeNull()
+  })
+
+  // P7-S4
+  it('says how many people a team has', async () => {
+    const said = async (teamSize: PublicHackathonCard['teamSize']) => {
+      const sheet = await open({ ...hackathon, teamSize })
+      const facts = within(sheet).getAllByRole('listitem').map(textOf)
+      cleanup()
+      return facts.find((words) => words?.includes('Команд: 4'))
+    }
+    expect(await said({ min: 2, max: 4 })).toBe('Команды 2–4 человека · Команд: 4')
+    expect(await said({ min: 3, max: 3 })).toBe('Команды из 3 человек · Команд: 4')
+  })
+
+  it('once it is finished: the places by the name of the team', async () => {
+    const sheet = await open({
+      ...hackathon,
+      status: 'finished',
+      results: [
+        { rank: 1, team: 'Smart Astana' },
+        { rank: 3, team: 'Аралим' },
+      ],
+    })
+    const results = within(sheet).getByTestId('hackathon-results')
+    expect(textOf(results)).toContain(ru.hackathons.stage.results)
+    expect(within(results).getAllByRole('listitem').map(textOf)).toEqual(['1 местоSmart Astana', '3 местоАралим'])
   })
 })
 

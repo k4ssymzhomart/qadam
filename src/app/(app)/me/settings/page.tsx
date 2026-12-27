@@ -11,6 +11,7 @@ import { PrivacySection } from '@/features/privacy/components/privacy-section'
 import { AccountSection } from '@/features/profile/components/account-section'
 import { getMyProfile } from '@/features/profile/queries'
 import { InboxShell } from '@/features/reviews/components/inbox-shell'
+import { NotificationSettings } from '@/features/telegram/components/notification-settings'
 import type { Locale } from '@/i18n/locales'
 import { requireViewer } from '@/lib/auth/viewer'
 import { toAlmatyLocal } from '@/lib/dates'
@@ -72,6 +73,7 @@ export default async function SettingsPage({ searchParams }: PageProps<'/me/sett
                 consentDate={me.consentDate}
               />
             )}
+            <NotificationSettings viewer={viewer} />
             <DataSection
               today={toAlmatyLocal(new Date()).slice(0, 10)}
               student={student}
@@ -80,7 +82,7 @@ export default async function SettingsPage({ searchParams }: PageProps<'/me/sett
           </div>
         </div>
       </div>
-      {(section === 'privacy' || section === 'account') && <ScrollTo id={section} />}
+      {(section === 'privacy' || section === 'account' || section === 'notifications') && <ScrollTo id={section} />}
     </InboxShell>
   )
 }

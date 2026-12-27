@@ -8,6 +8,7 @@ import {
   AttendanceMark,
   AttendanceMenu,
   hoursText,
+  RevokedCertificate,
   type AttendanceRowProps,
 } from '@/components/volunteer/attendance-row'
 
@@ -21,10 +22,12 @@ export function AttendanceTable({ rows }: { rows: AttendanceRowProps[] }) {
   const tSchool = useTranslations('teacher.school')
   const tAdmin = useTranslations('admin')
   const locale = useLocale()
-  const withMenu = rows.some(({ onChangeHours, onUnmark }) => onChangeHours ?? onUnmark)
+  const withMenu = rows.some(({ onChangeHours, onUnmark, certificate }) => onChangeHours ?? onUnmark ?? certificate)
   return (
     <DataTable
       flush
+      // The table scrolls, so it cuts off a menu that opens under its last rows: while one is open, there is room for it
+      className="[&:has([role=menu])>[role=region]]:pb-44"
       caption={t('table.caption')}
       rows={rows}
       rowKey={({ row }) => row.signupId}
@@ -36,11 +39,14 @@ export function AttendanceTable({ rows }: { rows: AttendanceRowProps[] }) {
           header: t('board.student'),
           rowHeader: true,
           className: 'min-w-60',
-          cell: ({ row }) => (
+          cell: ({ row, certificate }) => (
             <div className="flex flex-col gap-2 text-body">
               <div className="flex items-center gap-3.5">
                 <AttendanceAvatar row={row} />
-                <span className="min-w-0 wrap-break-word">{row.name}</span>
+                <div className="min-w-0">
+                  <span className="wrap-break-word">{row.name}</span>
+                  <RevokedCertificate certificate={certificate} />
+                </div>
               </div>
               {row.dispute && <AttendanceDispute message={row.dispute} />}
             </div>

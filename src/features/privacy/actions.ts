@@ -3,12 +3,14 @@
 import { refresh } from 'next/cache'
 import { after } from 'next/server'
 import { z } from 'zod'
+import { track } from '@/features/analytics/track'
 import { flushTelegram } from '@/features/notifications/telegram-fanout'
 import { pseudonymProblem } from '@/features/onboarding/schemas'
-import { requireUserId } from '@/lib/auth/viewer'
+import { requireUserId, requireViewer } from '@/lib/auth/viewer'
 import { dbError, type ActionResult, type AppError } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/supabase/types'
+import { signMyFiles } from './export-files'
 
 const SignatureInput = z.object({
   display: z.enum(['pseudonym', 'name', 'anonymous']),
@@ -97,13 +99,15 @@ export async function requestGuardianConsent(): Promise<ActionResult> {
   return { ok: true, data: undefined }
 }
 
-/** Everything the product stores about the caller, for a file the browser saves (N6); five a day. */
+/** Everything the product stores about the caller, for a file the browser saves (N6, P7-S15); five a day. */
 export async function exportMyData(): Promise<ActionResult<{ json: string }>> {
   const supabase = await createClient()
-  await requireUserId(supabase)
+  const { id: userId, role, schoolId, grade, locale } = await requireViewer()
   const { data, error } = await supabase.rpc('export_my_data')
   if (error) return { ok: false, error: dbError(error) }
-  return { ok: true, data: { json: JSON.stringify(data, null, 2) } }
+  const files_signed = await signMyFiles(supabase, data)
+  await track('export_created', { format: 'json', scope: 'my_data' }, { userId, role, schoolId, grade, locale })
+  return { ok: true, data: { json: JSON.stringify({ ...(data as object), files_signed }, null, 2) } }
 }
 
 /** Deletion runs in 7 days; this device signs out now, and signing in again offers to cancel. */

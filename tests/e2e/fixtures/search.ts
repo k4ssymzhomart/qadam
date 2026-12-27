@@ -5,7 +5,7 @@ import type { PostgrestSingleResponse } from '@supabase/supabase-js'
 import type { Database } from '../../../src/lib/supabase/types'
 import { addSignup, confirmList, createAction } from './actions'
 import { addWork, join, type Item, type Member } from './moderation'
-import { BINOM, service } from './users'
+import { BINOM, deleteUsers, service } from './users'
 
 type Tables = Database['public']['Tables']
 type Visibility = Database['public']['Enums']['visibility']
@@ -113,5 +113,5 @@ export async function dropGuests() {
   if (ids.length === 0) return
   await must(service.from('certificates').delete().in('recipient_id', ids))
   await must(service.from('initiatives').delete().in('created_by', ids))
-  for (const { error } of await Promise.all(ids.map((id) => service.auth.admin.deleteUser(id)))) if (error) throw error
+  await deleteUsers(ids)
 }

@@ -8,7 +8,7 @@ import { StatusPill } from '@/components/ui/status-pill'
 import { Tag } from '@/components/ui/tag'
 import { VerifiedBadge } from '@/components/ui/verified-badge'
 import { LinkRow } from '@/components/works/link-row'
-import type { Portfolio, PortfolioWork } from '@/features/committee/types'
+import type { Portfolio, PortfolioCertificate, PortfolioWork } from '@/features/committee/types'
 import { hoursText } from '@/lib/hours'
 import { PortfolioFiles, type FileUrlAction } from './portfolio-files'
 
@@ -114,31 +114,37 @@ function Work({ work, school, getFileUrl }: { work: PortfolioWork; school: strin
   )
 }
 
-/** Valid certificates only. Plain rows: the page behind a code comes with P7. */
-export function CertificateSection({ portfolio: { certificates }, card }: SectionProps) {
+/** Valid certificates only. `check`: what a committee can do with each of them (P7-S2); the student sees the row alone. */
+export function CertificateSection({
+  portfolio: { certificates },
+  card,
+  check,
+}: SectionProps & { check?: (certificate: PortfolioCertificate) => ReactNode }) {
   const t = useTranslations('certificates')
   const tSections = useTranslations('committee.sections')
   if (certificates.length === 0) return null
   return (
     <SettingsSection card={card} title={tSections('certificates')}>
       <ul>
-        {certificates.map(({ code, kind, title, issuedOn }) => (
+        {certificates.map((certificate) => (
           <ListRow
-            key={code}
+            key={certificate.code}
             as="li"
             data-testid="portfolio-certificate"
-            leading={<Art name={CERTIFICATE_ART[kind]} size={28} />}
-            label={title}
+            leading={<Art name={CERTIFICATE_ART[certificate.kind]} size={28} />}
+            label={certificate.title}
             sublabel={
               <>
-                {t(`kind.${kind}`)} · {issuedOn}
-                <span className="block tracking-code tabular-nums">{code}</span>
+                {t(`kind.${certificate.kind}`)} · {certificate.issuedOn}
+                <span className="block tracking-code tabular-nums">{certificate.code}</span>
                 {/* Below the words and not beside them: the column is narrow and a title has up to 120 letters */}
                 <span className="mt-1.5 mb-0.5 block">
                   <StatusPill kind="certificate_status" status="issued" label={t('status.issued')} />
                 </span>
               </>
             }
+            trailing={check && 'button'}
+            trailingContent={check?.(certificate)}
           />
         ))}
       </ul>

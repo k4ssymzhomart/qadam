@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${(await getTranslations('certificates'))('title')} · ${brand.name}` }
 }
 
-/** /me/certificates (docs/02 §7.15): the cards; the PDF, the link and the QR come with P7. */
+/** /me/certificates (docs/02 §7.15) [F4.1]: the cards, and one of them in a sheet with its PDF, link and QR. */
 export default async function CertificatesPage() {
   const viewer = await requireOnboarded()
   const locale = (await getLocale()) as Locale

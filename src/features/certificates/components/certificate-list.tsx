@@ -15,7 +15,8 @@ export function CertificateList({ certificates }: { certificates: CertificateIte
   const t = useTranslations('certificates')
   const asked = useSearchParams().get('seg')
   const segment = CERTIFICATE_SEGMENTS.find((one) => one === asked) ?? 'all'
-  const { value: opened, show, sheet } = useSheet<CertificateItem>()
+  const { value: openedId, show, sheet } = useSheet<string>()
+  const opened = certificates.find(({ id }) => id === openedId) // as the list knows it now, also once it is revoked
   const shown = segment === 'all' ? certificates : certificates.filter((c) => SEGMENT_KINDS[segment].includes(c.kind))
   const label = {
     all: t('seg.all'),
@@ -51,7 +52,7 @@ export function CertificateList({ certificates }: { certificates: CertificateIte
                 as="li"
                 titleAs="h2"
                 certificate={certificate}
-                onOpen={() => show(certificate)}
+                onOpen={() => show(certificate.id)}
               />
             ))}
           </ul>

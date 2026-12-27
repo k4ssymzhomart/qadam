@@ -13,7 +13,7 @@ import {
 } from 'react'
 import type { ArtName } from '@/config/art'
 import { cn } from '@/lib/cn'
-import { focusPressed, restoreFocus, whatWasPressed, type Pressed } from '@/lib/restore-focus'
+import { focusPressed, restoreFocus, whatWasPressed, withoutRing, type Pressed } from '@/lib/restore-focus'
 import { Art } from './art'
 import { IconButton } from './icon-button'
 import { SheetMessages } from './toast'
@@ -155,22 +155,24 @@ export function Dialog({
       if (!dialog.open) {
         focusPressed()
         opener.current = whatWasPressed()
-        dialog.showModal()
-        shownAt.current = performance.now()
-        if (text.current) text.current.scrollTop = 0 // another text may have been read here
-        focusInitial(dialog)
+        withoutRing(() => {
+          dialog.showModal()
+          shownAt.current = performance.now()
+          if (text.current) text.current.scrollTop = 0 // another text may have been read here
+          focusInitial(dialog)
+        })
       }
       return
     }
     if (!dialog.open) return
     if (!prefersMotion()) {
-      dialog.close()
+      withoutRing(() => dialog.close())
       return
     }
     dialog.dataset.closing = ''
     const timer = window.setTimeout(() => {
       delete dialog.dataset.closing
-      dialog.close()
+      withoutRing(() => dialog.close())
     }, EXIT_MS)
     return () => window.clearTimeout(timer)
   }, [open])

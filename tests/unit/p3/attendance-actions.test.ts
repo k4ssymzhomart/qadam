@@ -24,7 +24,7 @@ const from = (table: string) => {
     maybeSingle: run,
     then: (done: (v: Answer) => unknown, fail: (e: unknown) => unknown) => run().then(done, fail),
   }
-  for (const method of ['select', 'update', 'eq', 'is', 'in'])
+  for (const method of ['select', 'update', 'eq', 'is', 'in', 'limit'])
     chain[method] = (...args: unknown[]) => {
       calls.push([method, ...args])
       return chain
@@ -93,8 +93,27 @@ describe('hours', () => {
     const answered = await a.setSignupHours({ signupId: id, hours: 1.5, reason: ' Left  early ' })
     expect(answered).toEqual({ ok: true, data: { hours: 1.5 } })
     expect(rpc).toHaveBeenCalledWith('set_signup_hours', { p_signup_id: id, p_hours: 1.5, p_reason: 'Left early' })
+    answers = [{ data: [], error: null }]
     await a.adjustHours({ signupId: id, hours: 2, note: 'Left early' })
     expect(rpc).toHaveBeenLastCalledWith('adjust_hours', { p_signup_id: id, p_hours: 2, p_note: 'Left early' })
+  })
+
+  it('does not change confirmed hours behind a certificate that is valid (P7 §0 item 15)', async () => {
+    answers = [{ data: [{ code: 'QDM-7F3K-9X2M' }], error: null }]
+    const correction = { signupId: id, hours: 2, note: 'Left early' }
+    // An old page: a colleague has brought the certificate back meanwhile
+    expect(await a.adjustHours(correction)).toMatchObject({ error: { key: 'errors.invalid_transition' } })
+    expect(refresh).toHaveBeenCalledOnce()
+    expect(queries[0]).toEqual([
+      ['from', 'certificates'],
+      ['select', 'code'],
+      ['eq', 'signup_id', id],
+      ['eq', 'status', 'issued'],
+      ['limit', 1],
+    ])
+    answers = [{ data: null, error: { code: '57014', message: 'canceling statement' } }]
+    expect((await a.adjustHours(correction)).ok).toBe(false)
+    expect(rpc).not.toHaveBeenCalled()
   })
 
   it('refuses other values before the database', async () => {

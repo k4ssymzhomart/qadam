@@ -129,7 +129,10 @@ export async function submitSchoolJoinCode(input: unknown): Promise<ActionResult
   const { data, error } = await supabase.rpc('submit_school_join_code', { p_join_code: parsed.data.code })
   const already = error?.message === 'already_verified'
   if (error && !already) return { ok: false, error: dbError(error) }
-  if (data) await track('school_verified', { method: 'join_code' }, { userId, role: 'student' })
+  if (data) {
+    await track('school_verified', { method: 'join_code' }, { userId, role: 'student' })
+    after(flushTelegram) // «Школа тебя подтвердила»
+  }
   const verified = already || Boolean(data)
   if (verified) refresh()
   return { ok: true, data: { verified } }

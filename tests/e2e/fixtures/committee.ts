@@ -11,7 +11,7 @@ import { decodePDFRawStream, PDFArray, PDFDocument, PDFRawStream } from 'pdf-lib
 import type { Database } from '../../../src/lib/supabase/types'
 import { uniqueWord } from './actions'
 import { addHours, dropSchools, join, type Member } from './moderation'
-import { clientFor, createConfirmedUser, seeded, service, type TestUser } from './users'
+import { clientFor, createConfirmedUser, deleteUsers, seeded, service, type TestUser } from './users'
 import { createWork } from './works'
 
 type Tables = Database['public']['Tables']
@@ -268,8 +268,7 @@ export async function dropCommittee() {
   const ids = officers.splice(0)
   if (ids.length > 0) {
     await must(service.from('audit_log').delete().in('actor_id', ids))
-    for (const { error } of await Promise.all(ids.map((id) => service.auth.admin.deleteUser(id))))
-      if (error) throw error
+    await deleteUsers(ids)
   }
   await dropSchools()
 }

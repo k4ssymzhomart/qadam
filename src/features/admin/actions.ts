@@ -4,10 +4,13 @@
 // profile, never from the browser.
 import { refresh } from 'next/cache'
 import { after } from 'next/server'
+import { getLocale } from 'next-intl/server'
 import type { z } from 'zod'
 import { bucket } from '@/features/analytics/buckets'
 import { track } from '@/features/analytics/track'
+import { getStudentCertificates } from '@/features/certificates/awards'
 import { flushTelegram } from '@/features/notifications/telegram-fanout'
+import type { Locale } from '@/i18n/locales'
 import { requireViewer, type Viewer } from '@/lib/auth/viewer'
 import { parseAlmatyLocal } from '@/lib/dates'
 import { dbError, type ActionResult, type AppError } from '@/lib/errors'
@@ -94,7 +97,7 @@ export async function setUserRole(input: unknown): Promise<ActionResult> {
     refresh() // the buttons are from an older page: somebody has decided since
     return refuse('admin.alreadyDecided')
   }
-  return error ? failed('role', error) : done()
+  return error ? failed('role', error) : done({ notify: true })
 }
 
 /** «Назначить завучем»: only a confirmed teacher can be promoted, so a pending one is confirmed first. */
@@ -120,10 +123,14 @@ export async function searchStudents(input: unknown): Promise<ActionResult<Stude
 }
 
 export async function openStudent(input: unknown): Promise<ActionResult<StudentDetails>> {
-  const { stop, v } = await open(S.UserInput, input, manager)
+  const { stop, v, viewer } = await open(S.UserInput, input, manager)
   if (stop) return stop
-  const details = await getStudentDetails(v.userId)
-  return details ? { ok: true, data: details } : refuse('errors.forbidden')
+  const locale = (await getLocale()) as Locale
+  const [details, certificates] = await Promise.all([
+    getStudentDetails(v.userId),
+    getStudentCertificates(viewer, v.userId, locale),
+  ])
+  return details ? { ok: true, data: { ...details, certificates } } : refuse('errors.forbidden')
 }
 
 /** «Не наш ученик» is `verified: false` too; that student gets no notification (P2 §8 N9). */

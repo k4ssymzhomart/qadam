@@ -45,6 +45,7 @@ export function DataSection({ today, student, canDelete }: DataSectionProps) {
       <ListRow
         leading={<Art name="document" size={28} />}
         label={t('export')}
+        sublabel={t('exportHint')}
         trailing="none"
         aria-busy={exporting || undefined}
         onClick={() => void download()}

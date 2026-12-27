@@ -8,6 +8,7 @@ import { isCategory } from '@/config/categories'
 import { hasToSetPassword } from '@/features/auth/first-password'
 import { getActiveSchools } from '@/features/onboarding/queries'
 import { OnboardingFlow } from '@/features/onboarding/components/onboarding-flow'
+import { getTelegramOffer } from '@/features/telegram/queries'
 import type { Locale } from '@/i18n/locales'
 import { isSelfServiceRole, roleHome } from '@/lib/auth/routes'
 import { requireViewer } from '@/lib/auth/viewer'
@@ -26,7 +27,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<'/onboa
   ])
   if (viewer.onboarded && viewer.role !== 'student') redirect(roleHome(viewer))
 
-  const [schools, own, profile, setPassword] = await Promise.all([
+  const [schools, own, profile, setPassword, telegram] = await Promise.all([
     getActiveSchools(locale as Locale),
     supabase
       .from('profile_private')
@@ -35,6 +36,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<'/onboa
       .maybeSingle(),
     supabase.from('profiles').select('interests, committee_visible').eq('id', viewer.id).maybeSingle(),
     hasToSetPassword(supabase),
+    getTelegramOffer(viewer),
   ])
   const error = own.error ?? profile.error
   if (error) throw new Error(`onboarding profile: ${error.code}`)
@@ -63,6 +65,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<'/onboa
             : null
         }
         setPassword={setPassword}
+        offerTelegram={telegram?.linked === false}
         terms={<LegalDocument doc="terms" />}
         privacy={<LegalDocument doc="policy" />}
       />

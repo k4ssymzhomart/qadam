@@ -33,6 +33,13 @@
     "common.report.reason.",
     "certificates.sheetTitle.",
     "teacher.school.target.",
-    "search.sections."
+    "search.sections.",
+    "telegram.",
+    "certificates.pdf.",
+    "home.medal.",
+    "settings.notifications.group.",
+    "notifications.",
+    "admin.partners.kind.",
+    "admin.health.task."
   ]
 }

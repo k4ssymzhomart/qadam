@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import QRCode from 'qrcode'
 import { signInAs } from './fixtures/sign-in'
 import { account, BINOM, seeded } from './fixtures/users'
-import { hydrated } from './helpers'
+import { closeMedals, hydrated } from './helpers'
 
 // @screens (run on demand, on a fresh seed: pnpm db:reset && SCREENS=1 pnpm test:e2e p3-screens): the demo of P3 §2 with
 // the seeded people, in docs/screens/P3/. It confirms I7 and sends a proposal, so it runs once per reset.
@@ -144,6 +144,7 @@ test.describe('@screens P3', () => {
     await open(aru, '/notifications')
     await shot(aru, 'notifications')
     await open(aru, '/me')
+    await closeMedals(aru)
     await shot(aru, 'me-hours', [PHONE, DESKTOP])
     await open(aru, '/me/certificates')
     await shot(aru, 'certificates')

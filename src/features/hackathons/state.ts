@@ -9,6 +9,8 @@ export type HackathonStateInput = {
   endsAt: string
   /** A confirmed student of this school */
   eligible: boolean
+  /** A student of this school whom it has not confirmed */
+  unconfirmed: boolean
   /** My team in this hackathon */
   registered: { isLead: boolean; submittedAt: string | null } | null
   /** Teams I lead that are not registered anywhere */
@@ -43,11 +45,19 @@ function registrationWindow({ registrationOpensAt: opens, registrationClosesAt: 
 export const shownStatus = (input: RegistrationWindow & { status: HackathonStatus }): HackathonStatus =>
   input.status === 'registration_open' && registrationWindow(input) !== 'open' ? 'announced' : input.status
 
+/** What a confirmed student of the school can still do something with, now or later */
+const GOES_ON: readonly HackathonViewState[] = ['soon', 'buildTeam', 'register', 'sizeHint', 'registered', 'upload']
+
 export function hackathonViewState(input: HackathonStateInput): HackathonViewState {
+  if (!input.eligible && !input.unconfirmed && !input.registered) return 'readOnly'
+  const state = stateOfStudent(input)
+  // «Участвовать можно, когда школа подтвердит тебя» only as long as that is so; after that they read what the others do.
+  return input.unconfirmed && GOES_ON.includes(state) ? 'readOnly' : state
+}
+
+function stateOfStudent(input: HackathonStateInput): HackathonViewState {
   const { registered, led, minTeamSize, maxTeamSize, maxTeams } = input
   const now = input.now.getTime()
-  if (!input.eligible && !registered) return 'readOnly'
-
   switch (input.status) {
     case 'announced':
       return 'soon'

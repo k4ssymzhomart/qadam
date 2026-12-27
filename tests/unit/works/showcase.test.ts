@@ -82,6 +82,9 @@ const hackathon = (name: string, change: object = {}) => ({
   registration_closes_at: '2026-12-18T13:00:00Z',
   partner: { name: 'БИ Груп', slug: 'bi-group' } as object | null,
   teams_count: 4,
+  min_team_size: 2,
+  max_team_size: 5,
+  results: null as object[] | null,
   ...change,
 })
 const times = <T>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i))
@@ -259,10 +262,11 @@ describe('the cards of the showcase', () => {
       summary: 'Решения для города',
       status: 'registration_open',
       dates: '20–21 жел.',
-      teamSize: null,
+      teamSize: { min: 2, max: 5 },
       registrationUntil: '18 жел., 18:00',
       partners: [{ name: 'BI Group KZ', sealUrl: 'https://files.test/partner-assets/bi-group/seal.png' }],
       teams: 4,
+      results: [],
     })
     expect(alone).toMatchObject({ partners: [], summary: null })
     expect(db.queries.map(({ table, filters }) => [table, filters])).toEqual([['partners', { slug: ['bi-group'] }]])
@@ -283,6 +287,20 @@ describe('the cards of the showcase', () => {
   ])('do not say until when to register when it has %s', async (_name, change) => {
     publish({ hackathons: [hackathon('h', change)] })
     expect((await show({})).hackathons.items[0]!.registrationUntil).toBeNull()
+  })
+
+  it('tell the places of a finished hackathon by the name of the team and nothing else', async () => {
+    const results = [
+      { place: 1, team: 'Qala' },
+      { place: 3, team: 'EcoBot' },
+    ]
+    publish({ hackathons: [hackathon('h', { status: 'finished', results }), hackathon('none', { results: [] })] })
+    const [finished, without] = (await show({ chip: 'hackathons' })).hackathons.items
+    expect(finished!.results).toEqual([
+      { rank: 1, team: 'Qala' },
+      { rank: 3, team: 'EcoBot' },
+    ])
+    expect(without!.results).toEqual([])
   })
 
   it('do not call a registration open whose last moment has passed', async () => {

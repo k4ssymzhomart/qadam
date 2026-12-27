@@ -12,9 +12,9 @@ const UA = {
 }
 
 describe('analytics whitelist (docs/01 §12)', () => {
-  it('has the 27 events and the seven client events', () => {
-    expect(Object.keys(EVENTS)).toHaveLength(27)
-    expect(CLIENT_EVENTS).toHaveLength(7)
+  it('has the 27 events, the two errors of P7 §5.10 and the eight client events', () => {
+    expect(Object.keys(EVENTS)).toHaveLength(29)
+    expect(CLIENT_EVENTS).toHaveLength(8)
     expect(isClientEvent('portal_viewed')).toBe(true)
     expect(isClientEvent('signup_completed')).toBe(false)
   })

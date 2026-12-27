@@ -46,6 +46,7 @@ vi.mock('@/lib/supabase/server', () => ({
 const modules = {
   'src/app/dev/actions.ts': await import('@/app/dev/actions'),
   'src/features/admin/actions.ts': await import('@/features/admin/actions'),
+  'src/features/admin/partner-actions.ts': await import('@/features/admin/partner-actions'),
   'src/features/analytics/actions.ts': await import('@/features/analytics/actions'),
   'src/features/attendance/actions.ts': await import('@/features/attendance/actions'),
   'src/features/auth/actions.ts': await import('@/features/auth/actions'),
@@ -66,6 +67,7 @@ const modules = {
   'src/features/reviews/decide-student.ts': await import('@/features/reviews/decide-student'),
   'src/features/search/actions.ts': await import('@/features/search/actions'),
   'src/features/teams/actions.ts': await import('@/features/teams/actions'),
+  'src/features/telegram/actions.ts': await import('@/features/telegram/actions'),
   'src/features/volunteer/actions.ts': await import('@/features/volunteer/actions'),
   'src/features/works/actions.ts': await import('@/features/works/actions'),
 }

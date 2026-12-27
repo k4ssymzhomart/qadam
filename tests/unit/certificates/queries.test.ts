@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Viewer } from '@/lib/auth/viewer'
 import { mockDb, refused } from '../teams/mock-db'
 
-// My certificates (P5 §6.2.12): the words of the day of issue, and nothing of whoever has signed.
+// My certificates (P5 §6.2.12, P7 §6): the words, the seals and the place of the day of issue, and nothing of whoever has
+// signed.
 const db = mockDb()
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => db.client }))
 const { getMyCertificates } = await import('@/features/certificates/queries')
@@ -28,6 +29,7 @@ const snapshot = {
   signatory: { name: 'Нурланова Айгуль Сериковна', title: 'Завуч' },
   recipient_short: 'Аружан С.',
 }
+const seal = 'https://files.test/partner-assets/partners/seal.png'
 const row = (kind: string, change: object = {}) => ({
   id: kind,
   code: 'QDM-AAAA-1111',
@@ -65,18 +67,42 @@ describe('getMyCertificates', () => {
         revoked: true,
         title: '«volunteer_hours»',
         hours: 2.5,
+        place: null,
         issuedOn: '2026 ж. 19 желтоқсан',
         school: 'BINOM мектебі',
-        partners: ['Серіктес 1', 'Серіктес 2'],
+        partners: [
+          { name: 'BINOM мектебі', sealUrl: seal },
+          { name: 'Серіктес 1', sealUrl: seal },
+          { name: 'Серіктес 2', sealUrl: seal },
+        ],
       },
     ])
-    expect(JSON.stringify(items)).not.toMatch(/Нурланова|signatory|seal|logo|Аружан/)
+    expect(JSON.stringify(items)).not.toMatch(/Нурланова|signatory|logo|Аружан/)
+  })
+
+  it('the school stands first, also without a seal; a partner without one keeps its name', async () => {
+    const partners = [partner(1, { seal_path: null }), partner(2)]
+    holds(row('hackathon', { snapshot: { ...snapshot, partners } }))
+    expect((await getMyCertificates(me, 'ru'))[0]!.partners).toEqual([
+      { name: 'Школа BINOM', sealUrl: null },
+      { name: 'Партнёр 1', sealUrl: null },
+      { name: 'Партнёр 2', sealUrl: seal },
+    ])
+  })
+
+  it('an award says the place it was given for', async () => {
+    holds(
+      row('award', { snapshot: { ...snapshot, place: 1 } }),
+      row('award', { snapshot: { ...snapshot, place: '1' } }),
+    )
+    expect((await getMyCertificates(me, 'ru')).map(({ place }) => place)).toEqual([1, null])
   })
 
   it('falls back to Russian for a name that was not translated, and survives a snapshot without one', async () => {
     holds(row('award'), row('hackathon', { snapshot: {} }), row('participation', { snapshot: null }))
-    expect((await getMyCertificates(me, 'en')).map(({ school, partners }) => [school, partners])).toEqual([
-      ['BINOM School', ['Партнёр 1', 'Партнёр 2']],
+    const items = await getMyCertificates(me, 'en')
+    expect(items.map(({ school, partners }) => [school, partners.map(({ name }) => name)])).toEqual([
+      ['BINOM School', ['BINOM School', 'Партнёр 1', 'Партнёр 2']],
       ['', []],
       ['', []],
     ])

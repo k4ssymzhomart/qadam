@@ -22,6 +22,7 @@ import { trackClientEvent } from '@/features/analytics/actions'
 import { clearInvite, readInvite, readSegment, readSignupHint, takeNext } from '@/features/auth/device'
 import { InviteCode } from '@/features/auth/schemas'
 import { requestGuardianConsent, saveSignature, setCommitteeVisibility } from '@/features/privacy/actions'
+import { TelegramLinkButton } from '@/features/telegram/components/telegram-link-button'
 import { useMessage } from '@/i18n/use-message'
 import { selfServiceRoles, type SelfServiceRole } from '@/lib/auth/routes'
 import { cn } from '@/lib/cn'
@@ -64,6 +65,8 @@ type OnboardingFlowProps = {
   saved: SavedStudent | null
   /** The password of the sign-up form does not work (src/features/auth/first-password.ts) */
   setPassword?: boolean
+  /** «Связать Telegram» on the last screen: there is a bot, and this account is not linked yet */
+  offerTelegram?: boolean
   terms: ReactNode
   privacy: ReactNode
 }
@@ -603,6 +606,7 @@ function Flow(props: OnboardingFlowProps) {
               </Button>
             </>
           }
+          secondary={props.offerTelegram && <TelegramLinkButton role="student" variant="ghost" tone="onViolet" />}
         />
       </Moment>
     )

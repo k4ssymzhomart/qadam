@@ -10,6 +10,7 @@ import { Notice } from '@/components/ui/notice'
 import { SearchField } from '@/components/ui/search-field'
 import { useToast } from '@/components/ui/toast'
 import { isArtName } from '@/config/art'
+import type { StaffCertificate } from '@/features/certificates/staff-types'
 import { searchWords } from '@/lib/search-words'
 import { useDesktop } from '@/lib/use-desktop'
 import type { AttendanceBoardData, AttendanceRowData } from '../types'
@@ -28,6 +29,8 @@ type ListPanelProps = {
   canChangeHours?: (row: AttendanceRowData) => boolean
   onChangeHours: (row: AttendanceRowData) => void
   onUnmark?: (row: AttendanceRowData) => void
+  /** Of the confirmed rows, by the id of the sign-up */
+  certificates?: Readonly<Record<string, StaffCertificate>>
   onAdd?: () => void
   onMarkAll?: () => void
   search: Ref<HTMLInputElement>
@@ -42,6 +45,7 @@ export function ListPanel({
   canChangeHours,
   onChangeHours,
   onUnmark,
+  certificates,
   onAdd,
   onMarkAll,
   search,
@@ -60,6 +64,7 @@ export function ListPanel({
       onToggle: onToggle && ((present) => onToggle(row, present)),
       onChangeHours: canChangeHours?.(row) ? () => onChangeHours(row) : undefined,
       onUnmark: onUnmark && (() => onUnmark(row)),
+      certificate: certificates?.[row.signupId],
     }))
   const inColumns = useDesktop() // one of the two: every chip exists once
   return (

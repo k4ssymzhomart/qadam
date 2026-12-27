@@ -28,6 +28,9 @@
 supabase/.temp/
 supabase/.branches/
 
+# database dumps hold personal data; scripts/backup-db.sh writes them to ~/qadam-backups
+backups/
+
 # postinstall copy of the zxing WASM (docs/03 §3.4)
 /public/vendor/
 

@@ -6,7 +6,7 @@ import type { PostgrestSingleResponse } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 import type { Database } from '../../../src/lib/supabase/types'
 import { createAction, uniqueWord } from './actions'
-import { createConfirmedUser, service, type TestUser } from './users'
+import { createConfirmedUser, deleteUsers, service, type TestUser } from './users'
 import { createWork, dropWorks } from './works'
 
 type Tables = Database['public']['Tables']
@@ -216,8 +216,7 @@ export async function dropSchools() {
     for (const table of ['reports', 'certificates', 'works', 'teams', 'hackathons', 'initiatives'] as const)
       await must(service.from(table).delete().eq('school_id', school))
     const people = await must(service.from('profiles').select('id').eq('school_id', school))
-    const gone = await Promise.all(people.map(({ id }) => service.auth.admin.deleteUser(id)))
-    for (const { error } of gone) if (error) throw error
+    await deleteUsers(people.map(({ id }) => id))
     await must(service.from('schools').delete().eq('id', school))
   }
 }

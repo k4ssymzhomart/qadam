@@ -1,11 +1,31 @@
 import { expect, test } from '@playwright/test'
 
-// P1-S5 · N6 baseline (docs/03 §18.6, §18.9). Request-level checks run once, in Desktop Chrome.
+/** The three pages a search engine may show, and what it need not ask for (docs/03 §18.6) */
+const INDEXED = ['/', '/privacy', '/terms']
+const DISALLOWED = [
+  '/home',
+  '/volunteer',
+  '/projects',
+  '/teams',
+  '/hackathons',
+  '/me',
+  '/notifications',
+  '/search',
+  '/scan',
+  '/onboarding',
+  '/teacher',
+  '/committee',
+  '/admin',
+  '/api/',
+]
+
+// P1-S5, P7 §9.3 · N6 baseline (docs/03 §18.6, §18.9). Request-level checks run once, in Desktop Chrome. The pages for guests
+// with something personal in them are in p7/seo.spec.ts.
 test.describe('indexing and private headers', () => {
   test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || isMobile, 'request-level checks run once')
 
   test('X-Robots-Tag is absent on the three indexable pages and present elsewhere', async ({ request }) => {
-    for (const path of ['/', '/privacy', '/terms']) {
+    for (const path of INDEXED) {
       const res = await request.get(path)
       expect(res.headers()['x-robots-tag'], path).toBeUndefined()
     }
@@ -37,20 +57,31 @@ test.describe('indexing and private headers', () => {
     expect(res.headers()['content-type']).toContain('application/javascript')
   })
 
-  test('robots.txt disallows app routes and sitemap.xml lists three pages', async ({ request }) => {
+  test('robots.txt disallows the app routes and nothing else; sitemap.xml lists three pages', async ({ request }) => {
     const robots = await (await request.get('/robots.txt')).text()
-    for (const path of ['/home', '/me', '/teacher', '/committee', '/admin', '/api/'])
-      expect(robots).toContain(`Disallow: ${path}`)
-    for (const path of ['/explore', '/verify', '/go', '/coupon']) expect(robots).not.toContain(`Disallow: ${path}\n`)
-    expect(robots).toContain('/sitemap.xml')
+    const said = (rule: string) =>
+      robots
+        .split('\n')
+        .filter((line) => line.startsWith(`${rule}: `))
+        .map((line) => line.slice(rule.length + 2))
+    expect(said('User-Agent')).toEqual(['*'])
+    expect(said('Allow')).toEqual(['/'])
+    expect(said('Disallow')).toEqual(DISALLOWED) // not /explore, /verify, /go or /coupon: their «noindex» has to be read
+    const [sitemapUrl, ...more] = said('Sitemap')
+    expect(more).toEqual([])
+    const { origin, pathname } = new URL(sitemapUrl!)
+    expect(pathname).toBe('/sitemap.xml')
     const sitemap = await (await request.get('/sitemap.xml')).text()
-    expect(sitemap.match(/<loc>/g)).toHaveLength(3)
-    for (const path of ['/privacy', '/terms']) expect(sitemap).toContain(`${path}</loc>`)
+    const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url!))
+    expect(listed.map((url) => url.pathname)).toEqual(INDEXED)
+    expect(new Set(listed.map((url) => url.origin))).toEqual(new Set([origin]))
   })
 
-  test('meta robots: index on the portal, noindex on a 404', async ({ page }) => {
-    await page.goto('/')
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index, follow/)
+  test('meta robots: index on the three pages, noindex on a 404', async ({ page }) => {
+    for (const path of INDEXED) {
+      await page.goto(path)
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index, follow/)
+    }
     // below a public prefix: any other unknown path asks a signed-out visitor to sign in first (docs/03 §5.12)
     const res = await page.goto('/explore/no-such-page')
     expect(res?.status()).toBe(404)

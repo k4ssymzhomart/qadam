@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { CERTIFICATE_GRID, CertificateCard, CertificatePicture } from '@/components/certificates/certificate-card'
+import { VerifySheet, type VerifyAction } from '@/components/certificates/verify-sheet'
 import { PortfolioView } from '@/components/committee/portfolio-view'
 import type { ShortlistAction } from '@/components/committee/shortlist-toggle'
 import { StudentCard } from '@/components/committee/student-card'
@@ -173,6 +174,7 @@ const certificate = (
   title,
   revoked: false,
   hours: null,
+  place: null,
   issuedOn: '14 декабря 2026 г.',
   school: 'BINOM School, Астана',
   partners: [],
@@ -186,7 +188,7 @@ const CERTIFICATES: CertificateItem[] = [
     'project_defense',
     'Сарыарқа ауданындағы мектептердің ауызсу сапасын бағалау және жақсарту жолдары',
   ),
-  certificate('QDM-9PLM-3KJH', 'hackathon', 'Smart Astana 2026, 1 место', { partners: ['Astana Hub'] }),
+  certificate('QDM-9PLM-3KJH', 'hackathon', 'Smart Astana 2026, 1 место'),
   certificate('QDM-4RTY-8BNM', 'award', 'Волонтёр года', { revoked: true }),
 ]
 
@@ -309,6 +311,26 @@ const NEW_HERE: Portfolio = {
 }
 const WITHOUT_WORKS: Portfolio = { ...PORTFOLIO, research: [], projects: [] }
 
+const verify: VerifyAction = async ({ code }) => {
+  await soon()
+  return {
+    ok: true,
+    data: {
+      status: 'valid',
+      code,
+      kind: 'project_defense',
+      title: 'Качество воды в реке Есиль',
+      holder: 'Аружан С.',
+      hoursLabel: null,
+      issuedOn: '14 декабря 2026 г.',
+      school: 'BINOM School, Астана',
+      signatory: 'Нурланова Айгуль Сериковна, завуч',
+      partners: [{ name: 'Astana Hub', sealUrl: null }],
+      checkedAt: { date: { ru: '27 дек. 2026 г.', kk: '2026 ж. 27 жел.', en: '27 Dec 2026' }, time: '14:05' },
+    },
+  }
+}
+
 function Portfolios() {
   const [sample, setSample] = useState<'full' | 'works' | 'new'>('full')
   const preview = useSheet<Portfolio>()
@@ -339,6 +361,7 @@ function Portfolios() {
           getFileUrl={file}
           saved={false}
           star={star}
+          check={({ code, title }) => <VerifySheet code={code} title={title} verify={verify} />}
           download={<Button block>Скачать PDF</Button>}
         />
       </div>

@@ -64,7 +64,9 @@ export function ListRow({
       <Glyph name="chevron-right" size={20} className="shrink-0 text-gray" />
     ) : (
       end === 'toggle' &&
-      trailingContent != null && <span className="flex shrink-0 items-center">{trailingContent}</span>
+      trailingContent != null && (
+        <span className="flex shrink-0 items-center @max-[14rem]:ml-auto">{trailingContent}</span>
+      )
     )
 
   const body = (
@@ -75,10 +77,17 @@ export function ListRow({
         className={cn(
           'flex min-w-0 flex-1 items-center gap-3.5 self-stretch border-b border-line py-2.5 group-last/row:border-b-0',
           sublabel != null ? 'min-h-16' : 'min-h-14',
+          // very large text on a phone: beside a switch the words would stand letter by letter, so it moves under them
+          end === 'toggle' && '@max-[14rem]:flex-wrap @max-[14rem]:gap-y-1',
         )}
       >
         {/* wraps: a value that cannot fit beside the label (a nowrap code at 320 px) moves under it */}
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1">
+        <span
+          className={cn(
+            'flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1',
+            end === 'toggle' && '@max-[14rem]:basis-full',
+          )}
+        >
           <span className={cn('flex min-w-0 flex-col wrap-anywhere @max-[14rem]:hyphens-auto', words)}>
             <span className={cn('text-body', summary && 'text-muted')}>{label}</span>
             {sublabel != null && <span className="text-small text-muted">{sublabel}</span>}

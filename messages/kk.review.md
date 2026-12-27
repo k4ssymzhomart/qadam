@@ -927,7 +927,6 @@ fix pass:
 | `attendance.hoursSheet.reason` | Причина | Себебі |  |
 | `attendance.hoursSheet.save` | Сохранить | Сақтау |  |
 | `attendance.hoursSheet.reasonHint` | От 3 до 300 символов. | 3-тен 300 таңбаға дейін. |  |
-| `attendance.hoursSheet.adjustNote` | Грамота не изменится: на ней останутся прежние часы. | Мадақтама өзгермейді: онда бұрынғы сағаттар қалады. | ⚑ |
 | `attendance.empty` | Пока никто не записался. | Әзірге ешкім жазылған жоқ. |  |
 | `attendance.emptyBody` | Поделитесь ссылкой с классом. | Сілтемені сыныппен бөлісіңіз. |  |
 | `attendance.copyLink` | Скопировать ссылку | Сілтемені көшіру |  |
@@ -1500,7 +1499,6 @@ fix pass:
 | `hackathons.leftDays` | {d} дн. {h} ч | {d} күн {h} сағ | ⚑ |
 | `hackathons.leftHours` | {h} ч {m} мин | {h} сағ {m} мин | ⚑ |
 | `hackathons.leftMinutes` | {m} мин | {m} мин | ⚑ |
-| `hackathons.noResults` | Итоги ещё не опубликованы. | Қорытынды әлі жарияланған жоқ. | ⚑ |
 | `hackathons.organiser.statusChanged` | Статус обновлён | Мәртебе жаңартылды | ⚑ |
 | `hackathons.builder.title` | Название | Атауы | ⚑ |
 | `hackathons.builder.titleHint` | От 3 до 140 символов. | 3-тен 140 таңбаға дейін. | ⚑ |
@@ -2093,7 +2091,6 @@ Teacher cabinet, admissions committee, search, statistics and exports.
 | `launch.admin.reinstate` | Восстановить | Қалпына келтіру | ⚑ |
 | `launch.admin.studentSearch` | Найти ученика | Оқушыны табу | ⚑ |
 | `launch.admin.lastScan` | Последний скан: {time} | Соңғы сканерлеу: {time} | ⚑ |
-| `launch.admin.scansCount` | погашено: {n} | өтелді: {n} | ⚑ |
 | `launch.admin.emptySchool` | Кампанию создаёт администратор {brand}. | Науқанды {brand} әкімшісі құрады. | ⚑ |
 | `launch.admin.fieldStart` | Начало | Басталуы | ⚑ |
 | `launch.admin.fieldEnd` | Окончание | Аяқталуы | ⚑ |
@@ -2374,11 +2371,335 @@ Teacher cabinet, admissions committee, search, statistics and exports.
 | `launch.stats.curveEmpty` | За последние 30 минут купонов не выдавали. | Соңғы 30 минутта купон берілмеді. | ⚑ |
 | `launch.coupon.usedBodyOn` | Погашен {date} в {time}. | Өтелген уақыты: {date}, {time}. | ⚑ |
 | `launch.admin.statusDraft` | Черновик | Нобай | ⚑ |
-| `errors.correction_window_closed` | Исправлять грамоту можно в течение 7 дней после выдачи. Теперь это может сделать только администратор. | Мадақтаманы берілгеннен кейін 7 күн ішінде ғана түзетуге болады. Енді мұны тек әкімші жасай алады. | ⚑ |
+| `notifications.certificate_revoked.title` | Грамота отозвана | Мадақтама кері қайтарылды | ⚑ |
+| `notifications.certificate_revoked.body` | Грамота «{title}» отозвана. | «{title}» мадақтамасы кері қайтарылды. | ⚑ |
+| `notifications.certificate_revoked.replaced` | Грамоту «{title}» исправили: старая отозвана, у новой другой код. | «{title}» мадақтамасы түзетілді: ескісі кері қайтарылды, жаңасының коды басқа. | ⚑ |
+| `notifications.initiative_reminder.title` | Напоминание | Еске салу | ⚑ |
+| `notifications.initiative_reminder.body` | {window, select, day_before {Напоминание: «{title}», {date}, {time}, {place}.} other {Напоминание: «{title}» в {time}, {place}.}} | {window, select, day_before {Еске салу: «{title}», {date}, {time}, {place}.} other {Еске салу: «{title}», уақыты {time}, {place}.}} | ⚑ |
+| `notifications.initiative_reminder.online` | онлайн | онлайн | ⚑ |
+| `notifications.review_overdue.title` | Работы ждут проверки | Жұмыстар тексеруді күтуде | ⚑ |
+| `notifications.review_overdue.body` | Ждут проверки дольше {days} дней: {count}. | {days} күннен астам тексеруді күтуде: {count}. | ⚑ |
+| `notifications.confirm_pending.title` | Подтвердите участников | Қатысушыларды растаңыз | ⚑ |
+| `notifications.confirm_pending.body` | «{title}» прошла — подтвердите участников. | «{title}» өтті — қатысушыларды растаңыз. | ⚑ |
+| `notifications.proposal_pending.title` | Предложения ждут решения | Ұсыныстар шешімді күтуде | ⚑ |
+| `notifications.proposal_pending.body` | Предложения учеников ждут решения: {count}. | Оқушылардың ұсыныстары шешімді күтуде: {count}. | ⚑ |
+| `notifications.membership_requested.title` | Ученики ждут подтверждения | Оқушылар растауды күтуде | ⚑ |
+| `notifications.membership_requested.body` | Ученики ждут подтверждения школы: {count}. | Мектеп растауын күтетін оқушылар: {count}. | ⚑ |
+| `notifications.consent_requested.title` | Согласие родителей | Ата-ана келісімі | ⚑ |
+| `notifications.consent_requested.body` | Просят отметить согласие родителей: {count}. | Ата-ана келісімін белгілеуді сұрайды: {count}. | ⚑ |
+| `notifications.team_recruiting.title` | В команду нужен человек | Командаға адам керек | ⚑ |
+| `notifications.team_recruiting.body` | В команду «{team}» нужен {role}. | «{team}» командасына {role} керек. | ⚑ |
+| `notifications.telegram_linked.title` | Telegram связан | Telegram байланыстырылды | ⚑ |
+| `notifications.telegram_linked.body` | Уведомления теперь приходят и в Telegram. | Хабарламалар енді Telegram-ға да келеді. | ⚑ |
+| `telegram.start.welcome` | Это бот {brand}. Чтобы получать уведомления, свяжите Telegram в приложении: Профиль › Настройки. | Бұл — {brand} боты. Хабарламаларды алу үшін Telegram-ды қолданбада байланыстырыңыз: Профиль › Баптаулар. | ⚑ |
+| `telegram.start.settingsButton` | Открыть настройки | Баптауларды ашу | ⚑ |
+| `telegram.link.done` | Готово, {name}! Уведомления {brand} будут приходить сюда. | Дайын, {name}! {brand} хабарламалары осында келеді. | ⚑ |
+| `telegram.link.tokenInvalid` | Ссылка устарела или уже использована. Нажмите «Связать Telegram» в настройках {brand} ещё раз. | Сілтеменің мерзімі өтті немесе ол пайдаланылған. {brand} баптауларында «Telegram-ды байланыстыру» батырмасын қайта басыңыз. | ⚑ |
+| `telegram.alreadyLinked` | Этот Telegram уже связан с другим аккаунтом. | Бұл Telegram басқа аккаунтқа байланыстырылған. | ⚑ |
+| `telegram.help` | Команды: /qr — QR участника · /events — ближайшие акции · /coupon — купон в буфет · /unlink — отвязать Telegram | Командалар: /qr — қатысушы QR-коды · /events — жақын акциялар · /coupon — буфет купоны · /unlink — Telegram-ды ажырату | ⚑ |
+| `telegram.qr.caption` | {role, select, student {Твой QR участника. Покажи его организатору.} other {QR участника. Покажите его организатору.}} | {role, select, student {Сенің қатысушы QR-кодың. Оны ұйымдастырушыға көрсет.} other {Қатысушы QR-коды. Оны ұйымдастырушыға көрсетіңіз.}} | ⚑ |
+| `telegram.events.title` | Ближайшие акции: | Жақын акциялар: | ⚑ |
+| `telegram.events.line` | {date}, {time} · {title} · {place} | {date}, {time} · {title} · {place} | ⚑ |
+| `telegram.events.waitlisted` | лист ожидания | күту тізімі | ⚑ |
+| `telegram.events.online` | онлайн | онлайн | ⚑ |
+| `telegram.events.empty` | Записей пока нет. Акции — в {brand}. | Әзірге жазылу жоқ. Акциялар — {brand}-да. | ⚑ |
+| `telegram.coupon.caption` | {prize} Код: {code} Где: {place} | {prize} Код: {code} Қайда: {place} | ⚑ |
+| `telegram.coupon.open` | Открыть купон | Купонды ашу | ⚑ |
+| `telegram.coupon.none` | Купона нет. | Купон жоқ. | ⚑ |
+| `telegram.coupon.test` | ТЕСТ | ТЕСТ | ⚑ |
+| `telegram.coupon.redeemed` | Купон уже использован: {time}. | Купон пайдаланылған: {time}. | ⚑ |
+| `telegram.coupon.void` | Купон недействителен. Подойди к организаторам. | Купон жарамсыз. Ұйымдастырушыларға жүгін. | ⚑ |
+| `telegram.unlink.done` | Telegram отвязан. Уведомления сюда больше не придут. | Telegram ажыратылды. Хабарламалар бұдан былай осында келмейді. | ⚑ |
+| `telegram.commands.qr` | Мой QR участника | Қатысушы QR-кодым | ⚑ |
+| `telegram.commands.events` | Мои ближайшие акции | Жақын акцияларым | ⚑ |
+| `telegram.commands.coupon` | Купон в буфет | Буфет купоны | ⚑ |
+| `telegram.commands.help` | Помощь | Көмек | ⚑ |
+| `telegram.commands.unlink` | Отвязать Telegram | Telegram-ды ажырату | ⚑ |
+| `telegram.open` | Открыть | Ашу | ⚑ |
+| `telegram.failed` | {role, select, student {Не получилось. Попробуй ещё раз через минуту.} other {Не получилось. Попробуйте ещё раз через минуту.}} | {role, select, student {Болмады. Бір минуттан кейін қайталап көр.} other {Болмады. Бір минуттан кейін қайталап көріңіз.}} | ⚑ |
+| `telegram.merged.title` | Новое в {brand}: {n} | {brand}-дағы жаңалық: {n} | ⚑ |
+| `telegram.merged.more` | и ещё {n} | тағы {n} | ⚑ |
+| `telegram.forYou` | {n, plural, one {Для тебя: # новая акция или команда.} few {Для тебя: # новые акции и команды.} many {Для тебя: # новых акций и команд.} other {Для тебя: # новой акции или команды.}} | Саған: {n} жаңа акция мен команда. | ⚑ |
+| `telegram.digest.title` | На этой неделе в {brand}: | Осы аптада {brand}-да: | ⚑ |
+| `telegram.digest.open` | Открыть {brand} | {brand}-ды ашу | ⚑ |
+| `telegram.digest.newForYou` | {n, plural, one {# новая акция для тебя} few {# новые акции для тебя} many {# новых акций для тебя} other {# новой акции для тебя}} | саған {n} жаңа акция | ⚑ |
+| `telegram.digest.teamRole` | В команду «{team}» нужен {role} | «{team}» командасына {role} керек | ⚑ |
+| `telegram.digest.workReviewed` | Работа «{title}» проверена | «{title}» жұмысы тексерілді | ⚑ |
+| `telegram.digest.workNeedsRevision` | Работа «{title}»: нужна доработка | «{title}» жұмысын пысықтау керек | ⚑ |
+| `telegram.digest.teamAccepted` | Ты в команде «{team}» | Сен «{team}» командасындасың | ⚑ |
+| `telegram.digest.certificates` | Новые грамоты: {n} | Жаңа мадақтамалар: {n} | ⚑ |
+| `telegram.digest.teacher` | На проверке: {reviews} · Списки ждут подтверждения: {lists} | Тексеруде: {reviews} · Растауды күтетін тізімдер: {lists} | ⚑ |
+| `telegram.initiative_new` | Новая акция: «{title}», {date}. | Жаңа акция: «{title}», {date}. |  |
+| `telegram.team_recruiting` | В команду «{team}» нужен {role}. | «{team}» командасына {role} керек. |  |
+| `telegram.hackathon_registration_open` | Открыта регистрация на хакатон «{title}». | «{title}» хакатонына тіркеу ашылды. |  |
+| `telegram.signup_registered` | Ты в списке: «{title}», {date}. | Сен тізімдесің: «{title}», {date}. |  |
+| `telegram.signup_waitlisted` | Ты в листе ожидания «{title}». Место в очереди: {n}. | Сен «{title}» күту тізіміндесің. Кезектегі орның: {n}. |  |
+| `telegram.signup_promoted` | Место освободилось — ты в списке «{title}». | Орын босады — сен «{title}» тізіміндесің. |  |
+| `telegram.initiative_changed` | «{title}» перенесли: {change}. | «{title}» өзгерді: {change}. |  |
+| `telegram.initiative_cancelled` | «{title}» отменили: {reason}. | «{title}» болмайды: {reason}. |  |
+| `telegram.initiative_approved` | Твою акцию «{title}» одобрили. Куратор: {name}. | «{title}» акцияң мақұлданды. Жетекші: {name}. |  |
+| `telegram.initiative_returned` | Учитель вернул «{title}»: {reason}. | Мұғалім «{title}» қайтарды: {reason}. |  |
+| `telegram.initiative_reminder` | {window, select, day_before {Напоминание: «{title}», {date}, {time}, {place}.} other {Напоминание: «{title}» в {time}, {place}.}} | {window, select, day_before {Еске салу: «{title}», {date}, {time}, {place}.} other {Еске салу: «{title}», уақыты {time}, {place}.}} |  |
+| `telegram.work_reviewed` | Работа «{title}» проверена. | «{title}» жұмысы тексерілді. |  |
+| `telegram.work_needs_revision` | Работа «{title}»: нужна доработка. | «{title}» жұмысын пысықтау керек. |  |
+| `telegram.work_hidden` | Работу «{title}» скрыли: {reason}. | «{title}» жұмысы жасырылды: {reason}. |  |
+| `telegram.team_application_new` | Новая заявка в «{team}»: {role}. | «{team}» командасына жаңа өтінім: {role}. |  |
+| `telegram.team_application_decided` | {decision, select, accepted {Тебя приняли в команду «{team}».} other {Команда выбрала другого участника. Посмотри другие команды.}} | {decision, select, accepted {Сені «{team}» командасына қабылдады.} other {Команда басқа қатысушыны таңдады. Басқа командаларды қарап шық.}} |  |
+| `telegram.hackathon_registered` | Команда «{team}» зарегистрирована на «{title}». | «{team}» командасы «{title}» хакатонына тіркелді. |  |
+| `telegram.certificate_issued` | {kind, select, volunteer_hours {Учитель подтвердил участие: +{hours} ч за «{title}».} other {Новая грамота: «{title}».}} | {kind, select, volunteer_hours {Мұғалім қатысуыңды растады: «{title}» үшін +{hours} сағ.} other {Жаңа мадақтама: «{title}».}} |  |
+| `telegram.certificate_revoked` | Грамота «{title}» отозвана. | «{title}» мадақтамасы кері қайтарылды. |  |
+| `telegram.coupon_issued` | Купон в буфет готов. Покажи QR волонтёру. | Буфетке купон дайын. QR-ды волонтерге көрсет. |  |
+| `telegram.coordinator_granted` | Ты координатор «{title}» до {time}. | Сен {time} дейін «{title}» үйлестірушісісің. |  |
+| `telegram.membership_verified` | Школа подтвердила, что ты в ней учишься: {school}. | Мектеп растады: сен {school} оқушысысың. |  |
+| `telegram.consent_recorded` | Согласие родителей отмечено. Включить показ для комиссий? | Ата-ана келісімі белгіленді. Комиссияларға көрсетуді қосасың ба? |  |
+| `telegram.teacher_verification_requested` | Новый учитель ждёт подтверждения: {name}. | Жаңа мұғалім растауды күтуде: {name}. |  |
+| `telegram.teacher_verified` | Аккаунт подтверждён. Можно создавать акции и проверять работы. | Аккаунт расталды. Акция құрып, жұмыстарды тексеруге болады. |  |
+| `telegram.teacher_status_changed` | {status, select, rejected {Школа не подтвердила аккаунт: {reason}} revoked {Доступ отозван: {reason}} other {Статус аккаунта изменён.}} | {status, select, rejected {Мектеп аккаунтты растамады: {reason}} revoked {Рұқсат қайтарып алынды: {reason}} other {Аккаунт мәртебесі өзгерді.}} |  |
+| `telegram.role_changed` | {role, select, school_admin {Вам открыты права завуча.} other {Права завуча сняты.}} | {role, select, school_admin {Сізге директор орынбасарының құқықтары берілді.} other {Директор орынбасарының құқықтары алынды.}} |  |
+| `telegram.work_submitted` | Новая работа на проверку: «{title}». | Тексеруге жаңа жұмыс: «{title}». |  |
+| `telegram.confirm_pending` | «{title}» прошла — подтвердите участников. | «{title}» өтті — қатысушыларды растаңыз. |  |
+| `telegram.proposal_pending` | Предложения учеников ждут решения: {count}. | Оқушылардың ұсыныстары шешімді күтуде: {count}. |  |
+| `telegram.initiative_proposed` | Ученик предложил «{title}». Проверьте и решите. | Оқушы «{title}» ұсынды. Тексеріп, шешім қабылдаңыз. |  |
+| `telegram.membership_requested` | Ученики ждут подтверждения школы: {count}. | Мектеп растауын күтетін оқушылар: {count}. |  |
+| `telegram.consent_requested` | Просят отметить согласие родителей: {count}. | Ата-ана келісімін белгілеуді сұрайды: {count}. |  |
+| `telegram.report_new` | Новая жалоба: {reason}. | Жаңа шағым: {reason}. |  |
+| `telegram.certificate_revoked_replaced` | Грамоту «{title}» исправили: старая отозвана, у новой другой код. | «{title}» мадақтамасы түзетілді: ескісі кері қайтарылды, жаңасының коды басқа. |  |
+| `telegram.telegram_linked` | Telegram связан. Уведомления будут приходить сюда. | Telegram байланыстырылды. Хабарламалар осында келеді. | ⚑ |
+| `settings.telegram.connect` | Связать Telegram | Telegram-ды байланыстыру | ⚑ |
+| `settings.telegram.connected` | Telegram связан | Telegram байланыстырылды | ⚑ |
+| `settings.telegram.unlink` | Отвязать | Ажырату | ⚑ |
+| `settings.telegram.connectedAs` | Связан: @{username} | Байланысқан: @{username} | ⚑ |
+| `settings.telegram.openTelegram` | Открыть Telegram | Telegram-ды ашу | ⚑ |
+| `settings.telegram.waiting` | {role, select, student {Открой Telegram и нажми «Start». Ссылка действует 10 минут.} other {Откройте Telegram и нажмите «Start». Ссылка действует 10 минут.}} | {role, select, student {Telegram-ды ашып, «Start» батырмасын бас. Сілтеме 10 минут жарамды.} other {Telegram-ды ашып, «Start» батырмасын басыңыз. Сілтеме 10 минут жарамды.}} | ⚑ |
+| `settings.telegram.qrAlt` | QR-код со ссылкой на бота | Бот сілтемесінің QR-коды | ⚑ |
+| `settings.telegram.expired` | {role, select, student {Ссылка больше не действует. Нажми «Связать Telegram» ещё раз.} other {Ссылка больше не действует. Нажмите «Связать Telegram» ещё раз.}} | {role, select, student {Сілтеменің мерзімі өтті. «Telegram-ды байланыстыру» батырмасын қайта бас.} other {Сілтеменің мерзімі өтті. «Telegram-ды байланыстыру» батырмасын қайта басыңыз.}} | ⚑ |
+| `settings.telegram.unlinkTitle` | Отвязать Telegram? | Telegram-ды ажырату керек пе? | ⚑ |
+| `settings.telegram.unlinkBody` | Уведомления останутся в приложении. | Хабарламалар қолданбада қалады. | ⚑ |
+| `settings.telegram.unlinked` | Telegram отвязан | Telegram ажыратылды | ⚑ |
+| `settings.telegram.blocked` | {role, select, student {Бот в Telegram заблокирован: сообщения не приходят. Отвяжи Telegram и свяжи его снова.} other {Бот в Telegram заблокирован: сообщения не приходят. Отвяжите Telegram и свяжите его снова.}} | {role, select, student {Бот Telegram-да бұғатталған: хабарламалар келмейді. Telegram-ды ажыратып, қайта байланыстыр.} other {Бот Telegram-да бұғатталған: хабарламалар келмейді. Telegram-ды ажыратып, қайта байланыстырыңыз.}} | ⚑ |
+| `settings.telegram.sentToTelegram` | Отправили в Telegram | Telegram-ға жіберілді | ⚑ |
+| `settings.telegram.promo` | {role, select, student {Получай уведомления в Telegram} other {Получайте уведомления в Telegram}} | {role, select, student {Хабарламаларды Telegram-нан ал} other {Хабарламаларды Telegram-нан алыңыз}} | ⚑ |
+| `settings.notifications.title` | Уведомления | Хабарландырулар | ⚑ |
+| `settings.notifications.telegramOn` | Присылать в Telegram | Telegram-ға жіберу | ⚑ |
+| `settings.notifications.group.forYou` | Новые акции | Жаңа акциялар | ⚑ |
+| `settings.notifications.group.mySignups` | Мои записи | Менің жазылуларым | ⚑ |
+| `settings.notifications.group.reminders` | Напоминания | Еске салулар | ⚑ |
+| `settings.notifications.group.reviews` | Проверка работ | Жұмыстарды тексеру | ⚑ |
+| `settings.notifications.group.teams` | Заявки в команду | Командаға өтінімдер | ⚑ |
+| `settings.notifications.group.certificates` | Грамоты | Мадақтамалар | ⚑ |
+| `settings.notifications.group.digest` | Воскресная подборка | Жексенбілік шолу | ⚑ |
+| `settings.notifications.group.staffDigest` | Воскресная сводка для учителя | Мұғалімге жексенбілік шолу | ⚑ |
+| `settings.notifications.inAppNote` | В приложении уведомления приходят всегда. | Қолданбада хабарламалар әрқашан келеді. | ⚑ |
+| `settings.quietHours` | Тихие часы: 22:00–08:00. Сообщения в Telegram придут утром. | Тыныш уақыт: 22:00–08:00. Telegram хабарламалары таңертең келеді. | ⚑ |
+| `settings.exportHint` | Ссылки на файлы внутри действуют 10 минут. | Ішіндегі файл сілтемелері 10 минут жарамды. | ⚑ |
+| `certificates.download` | Скачать PDF | PDF жүктеу | ⚑ |
+| `certificates.copyLink` | Скопировать ссылку для проверки | Тексеру сілтемесін көшіру | ⚑ |
+| `certificates.showQr` | Показать QR | QR көрсету | ⚑ |
+| `certificates.qrTitle` | QR-код для проверки | Тексеруге арналған QR-код | ⚑ |
+| `certificates.qrHint` | Покажи этот код: по нему откроется страница проверки. | Осы кодты көрсет: ол тексеру бетін ашады. | ⚑ |
+| `certificates.qrAlt` | QR-код проверки грамоты | Мадақтаманы тексеру QR-коды | ⚑ |
+| `certificates.revokedPill` | Сертификат отозван | Сертификат кері қайтарылды | ⚑ |
+| `certificates.place` | {place} место | {place}-орын | ⚑ |
+| `certificates.pdf.kind.participation` | Грамота за участие | Қатысқаны үшін мадақтама | ⚑ |
+| `certificates.pdf.kind.volunteer_hours` | Сертификат волонтёра | Волонтер сертификаты | ⚑ |
+| `certificates.pdf.kind.project_defense` | Сертификат о защите проекта | Жоба қорғау сертификаты | ⚑ |
+| `certificates.pdf.kind.hackathon` | Сертификат участника хакатона | Хакатон қатысушысының сертификаты | ⚑ |
+| `certificates.pdf.kind.award` | Грамота | Мадақтама | ⚑ |
+| `certificates.pdf.body.participation` | за участие в волонтёрской акции «{title}» | «{title}» волонтерлік акциясына қатысқаны үшін | ⚑ |
+| `certificates.pdf.body.volunteer_hours` | за {hours, plural, one {# час} few {# часа} many {# часов} other {# часа}} волонтёрской работы в акции «{title}» | «{title}» акциясындағы {hours, number} сағат волонтерлік жұмысы үшін | ⚑ |
+| `certificates.pdf.body.project_defense` | за успешную защиту работы «{title}» | «{title}» жұмысын сәтті қорғағаны үшін | ⚑ |
+| `certificates.pdf.body.hackathon` | за участие в хакатоне «{title}» и сдачу финального решения | «{title}» хакатонына қатысып, қорытынды шешімін тапсырғаны үшін | ⚑ |
+| `certificates.pdf.body.award` | {title} | {title} | ⚑ |
+| `certificates.pdf.date` | Дата выдачи: {date} | Берілген күні: {date} | ⚑ |
+| `certificates.pdf.defendedOn` | Дата защиты: {date} | Қорғау күні: {date} | ⚑ |
+| `certificates.pdf.verifyAt` | Проверить подлинность: {url} | Түпнұсқалығын тексеру: {url} | ⚑ |
+| `certificates.staff.award` | Выдать награду | Марапат беру | ⚑ |
+| `certificates.staff.studentSearch` | Имя или фамилия ученика | Оқушының аты не тегі | ⚑ |
+| `certificates.staff.searchHint` | Введите хотя бы 2 буквы. Здесь только подтверждённые ученики школы. | Кемінде 2 әріп енгізіңіз. Мұнда тек мектептің расталған оқушылары бар. | ⚑ |
+| `certificates.staff.changeStudent` | Выбрать другого | Басқасын таңдау | ⚑ |
+| `certificates.staff.awardTitle` | Название награды | Марапат атауы | ⚑ |
+| `certificates.staff.awardHelp` | Например: «За лучший доклад на школьной конференции». Дата грамоты — день выдачи. | Мысалы: «Мектеп конференциясындағы үздік баяндама үшін». Мадақтама күні — берілген күн. | ⚑ |
+| `certificates.staff.awardSubmit` | Выдать | Беру | ⚑ |
+| `certificates.staff.awardDone` | Награда выдана: {code} | Марапат берілді: {code} | ⚑ |
+| `certificates.staff.myAwards` | Выданные вами награды | Сіз берген марапаттар | ⚑ |
+| `certificates.staff.noAwards` | Вы ещё не выдавали наград. | Сіз әлі марапат берген жоқсыз. | ⚑ |
+| `certificates.staff.empty` | Грамот пока нет. | Әзірге мадақтама жоқ. | ⚑ |
+| `certificates.staff.openVerify` | Открыть проверку | Тексеруді ашу | ⚑ |
+| `certificates.staff.revoke` | Отозвать грамоту | Мадақтаманы кері қайтару | ⚑ |
+| `certificates.staff.revokeTitle` | Отозвать грамоту? | Мадақтаманы кері қайтару керек пе? | ⚑ |
+| `certificates.staff.revokeBody` | Проверка покажет «Сертификат отозван». Ученик получит уведомление. | Тексеру «Сертификат кері қайтарылды» деп көрсетеді. Оқушыға хабарлама келеді. | ⚑ |
+| `certificates.staff.reason` | Причина | Себебі | ⚑ |
+| `certificates.staff.reasonHint` | От 3 до 500 символов. | 3-тен 500 таңбаға дейін. | ⚑ |
+| `certificates.staff.revokedToast` | Грамота отозвана | Мадақтама кері қайтарылды | ⚑ |
+| `certificates.staff.reinstate` | Восстановить | Қалпына келтіру | ⚑ |
+| `certificates.staff.reinstateTitle` | Восстановить грамоту? | Мадақтаманы қалпына келтіру керек пе? | ⚑ |
+| `certificates.staff.reinstateBody` | Проверка снова покажет «Сертификат действителен». | Тексеру қайтадан «Сертификат жарамды» деп көрсетеді. | ⚑ |
+| `certificates.staff.reinstatedToast` | Грамота снова действительна | Мадақтама қайтадан жарамды | ⚑ |
+| `certificates.staff.reissue` | Исправить грамоту | Мадақтаманы түзету | ⚑ |
+| `certificates.staff.reissueBody` | Старая грамота будет отозвана, ученик получит новую с новым кодом. | Ескі мадақтама кері қайтарылады, оқушы жаңа кодпен жаңасын алады. | ⚑ |
+| `certificates.staff.window` | Исправить можно до {date}. | Түзету мерзімі: {date}. | ⚑ |
+| `certificates.staff.hours` | Часы | Сағат | ⚑ |
+| `certificates.staff.hoursHint` | Часы в профиле ученика тоже изменятся. 0 — грамота только за участие. | Оқушы профиліндегі сағаттар да өзгереді. 0 — тек қатысқаны үшін мадақтама. | ⚑ |
+| `certificates.staff.titleLabel` | Название грамоты | Мадақтама атауы | ⚑ |
+| `certificates.staff.titleHint` | От 3 до 200 символов. | 3-тен 200 таңбаға дейін. | ⚑ |
+| `certificates.staff.nothingChanged` | Измените часы или название. | Сағатты немесе атауын өзгертіңіз. | ⚑ |
+| `certificates.staff.reissueSubmit` | Выдать исправленную | Түзетілгенін беру | ⚑ |
+| `certificates.staff.reissueDone` | Новая грамота: {code} | Жаңа мадақтама: {code} | ⚑ |
+| `certificates.staff.replaced` | Заменена новой | Жаңасымен ауыстырылған | ⚑ |
+| `verify.resultTitle` | Проверка сертификата | Сертификатты тексеру | ⚑ |
+| `verify.valid` | Сертификат действителен | Сертификат жарамды | ⚑ |
+| `verify.revoked` | Сертификат отозван | Сертификат кері қайтарылды | ⚑ |
+| `verify.revokedOwner` | Отозван по запросу владельца | Иесінің сұрауы бойынша кері қайтарылды | ⚑ |
+| `verify.revokedOn` | Отозван {date} | Кері қайтарылған күні: {date} | ⚑ |
+| `verify.notFoundTitle` | Сертификат не найден | Сертификат табылмады | ⚑ |
+| `verify.notFound` | Код не найден. Проверьте буквы и цифры. | Код табылмады. Әріптер мен сандарды тексеріңіз. | ⚑ |
+| `verify.rateLimited` | Слишком много проверок. Подождите минуту. | Тексеру тым көп. Бір минут күтіңіз. | ⚑ |
+| `verify.checkedAt` | Проверено {date}, {time} (Астана) | Тексерілді: {date}, {time} (Астана) | ⚑ |
+| `verify.field.holder` | Кому | Кімге | ⚑ |
+| `verify.field.hours` | Часы | Сағат | ⚑ |
+| `verify.field.date` | Дата | Күні | ⚑ |
+| `verify.field.issuer` | Выдала | Берген | ⚑ |
+| `verify.field.signatory` | Подтверждение | Растаған | ⚑ |
+| `verify.field.partners` | Партнёры | Серіктестер | ⚑ |
+| `verify.field.code` | Код | Код | ⚑ |
+| `verify.another` | Проверить другой | Басқасын тексеру | ⚑ |
+| `verify.how` | Как это работает | Бұл қалай жұмыс істейді | ⚑ |
+| `verify.howBody` | У каждой грамоты {brand} есть уникальный код. Введите его, чтобы увидеть, кто и когда её выдал. | Әр {brand} мадақтамасының бірегей коды бар. Оны кім және қашан бергенін көру үшін кодты енгізіңіз. | ⚑ |
+| `verify.whatIsQadam` | Что такое {brand}? | {brand} деген не? | ⚑ |
+| `verify.check` | Проверить грамоту | Мадақтаманы тексеру | ⚑ |
+| `verify.recent` | Последние проверки | Соңғы тексерулер | ⚑ |
+| `verify.recentEmpty` | Проверок пока не было. | Әзірге тексеру болған жоқ. | ⚑ |
+| `verify.recentNote` | Список хранится только на этом устройстве. | Тізім тек осы құрылғыда сақталады. | ⚑ |
+| `hackathons.results.hint` | Место можно оставить пустым. Выбрать можно команды, которые сдали материалы. | Орынды бос қалдыруға болады. Материал тапсырған командаларды ғана таңдауға болады. | ⚑ |
+| `hackathons.results.noTeam` | Не выбрано | Таңдалмаған | ⚑ |
+| `hackathons.results.duplicate` | Одна команда — одно место. | Бір командаға — бір орын. | ⚑ |
+| `hackathons.results.noSubmission` | нет материалов | материал жоқ | ⚑ |
+| `hackathons.results.empty` | Ни одна команда не сдала материалы — грамоты не выдаются. | Ешбір команда материал тапсырмады — мадақтама берілмейді. | ⚑ |
+| `hackathons.finish` | Завершить и выдать грамоты | Аяқтап, мадақтама беру | ⚑ |
+| `hackathons.results.confirmTitle` | Завершить хакатон? | Хакатонды аяқтау керек пе? | ⚑ |
+| `hackathons.results.confirmBody` | Участники команд с финальными материалами получат грамоты, призёры — награды. Итоги нельзя изменить. | Қорытынды материал тапсырған командалар мадақтама, жүлдегерлер марапат алады. Қорытындыны өзгертуге болмайды. | ⚑ |
+| `hackathons.results.leftOut` | {n, plural, one {# участник останется без грамоты: школа его не подтвердила.} few {# участника останутся без грамоты: школа их не подтвердила.} many {# участников останутся без грамоты: школа их не подтвердила.} other {# участника останется без грамоты: школа их не подтвердила.}} | {n} қатысушы мадақтама алмайды: мектеп оларды растамаған. | ⚑ |
+| `hackathons.results.finishEmpty` | Завершить хакатон | Хакатонды аяқтау | ⚑ |
+| `hackathons.results.confirmBodyEmpty` | Материалов нет, поэтому грамот не будет. Это нельзя отменить. | Материал жоқ, сондықтан мадақтама берілмейді. Мұны қайтару мүмкін емес. | ⚑ |
+| `hackathons.results.done` | Грамоты выданы: {n} | Мадақтамалар берілді: {n} | ⚑ |
+| `hackathons.results.final` | Итоги уже опубликованы | Қорытынды жарияланған | ⚑ |
+| `hackathons.results.noPlaces` | Призовые места не назначены. | Жүлделі орындар берілмеген. | ⚑ |
+| `hackathons.results.openCertificate` | Открыть грамоту | Мадақтаманы ашу | ⚑ |
+| `admin.partners.title` | Партнёры | Серіктестер | ⚑ |
+| `admin.partners.add` | Добавить партнёра | Серіктес қосу | ⚑ |
+| `admin.partners.edit` | Изменить партнёра | Серіктесті өзгерту | ⚑ |
+| `admin.partners.empty` | Партнёров пока нет. | Әзірге серіктестер жоқ. | ⚑ |
+| `admin.partners.slug` | Короткое имя (латиницей) | Қысқа атауы (латынша) | ⚑ |
+| `admin.partners.nameRu` | Название (RU) | Атауы (RU) | ⚑ |
+| `admin.partners.nameKk` | Название (KK) | Атауы (KK) | ⚑ |
+| `admin.partners.nameEn` | Название (EN) | Атауы (EN) | ⚑ |
+| `admin.partners.kindLabel` | Тип | Түрі | ⚑ |
+| `admin.partners.kind.school` | Школа | Мектеп | ⚑ |
+| `admin.partners.kind.company` | Компания | Компания | ⚑ |
+| `admin.partners.kind.sports_club` | Спортклуб | Спорт клубы | ⚑ |
+| `admin.partners.kind.venue` | Площадка | Алаң | ⚑ |
+| `admin.partners.kind.other` | Другое | Басқа | ⚑ |
+| `admin.partners.website` | Сайт (https://) | Сайт (https://) | ⚑ |
+| `admin.partners.order` | Порядок | Реті | ⚑ |
+| `admin.partners.orderHint` | Целое число от 0 до 999. Меньше — раньше. | 0-ден 999-ға дейінгі бүтін сан. Кіші сан — алдымен. | ⚑ |
+| `admin.partners.active` | Активен | Белсенді | ⚑ |
+| `admin.partners.seal` | Печать (PNG или JPEG, до 1 МБ) | Мөр (PNG не JPEG, 1 МБ-қа дейін) | ⚑ |
+| `admin.partners.logo` | Логотип (PNG или JPEG, до 1 МБ) | Логотип (PNG не JPEG, 1 МБ-қа дейін) | ⚑ |
+| `admin.partners.onCertificates` | На грамотах · {school} | Мадақтамаларда · {school} | ⚑ |
+| `admin.partners.snapshotNote` | Новые грамоты получат эту печать. Выданные грамоты не меняются. | Жаңа мадақтамаларда осы мөр болады. Берілген мадақтамалар өзгермейді. | ⚑ |
+| `admin.partners.badFile` | Нужен PNG или JPEG до 1 МБ. | 1 МБ-қа дейінгі PNG не JPEG керек. | ⚑ |
+| `admin.partners.uploadSeal` | Загрузить печать | Мөрді жүктеу | ⚑ |
+| `admin.partners.uploadLogo` | Загрузить логотип | Логотипті жүктеу | ⚑ |
+| `admin.partners.noSeal` | Печати нет | Мөр жоқ | ⚑ |
+| `admin.partners.noLogo` | Логотипа нет | Логотип жоқ | ⚑ |
+| `admin.partners.uploadFailed` | Файл не загрузился. Попробуйте ещё раз. | Файл жүктелмеді. Қайталап көріңіз. | ⚑ |
+| `admin.partners.added` | Партнёр добавлен | Серіктес қосылды | ⚑ |
+| `admin.health.title` | Состояние | Жағдайы | ⚑ |
+| `admin.health.ok` | Всё работает | Бәрі жұмыс істеп тұр | ⚑ |
+| `admin.health.warning` | Нужно проверить | Тексеру керек | ⚑ |
+| `admin.health.unavailable` | Данные сейчас недоступны. | Деректер қазір қолжетімсіз. | ⚑ |
+| `admin.health.jobs` | Задачи по расписанию | Кесте бойынша тапсырмалар | ⚑ |
+| `admin.health.lastRun` | {task}: {time} | {task}: {time} | ⚑ |
+| `admin.health.never` | ещё не запускалась | әлі іске қосылмаған | ⚑ |
+| `admin.health.task.keepalive` | Поддержка базы | Дерекқорды белсенді ұстау | ⚑ |
+| `admin.health.task.telegram_flush` | Отправка в Telegram | Telegram-ға жіберу | ⚑ |
+| `admin.health.task.account_deletion` | Удаление аккаунтов | Аккаунттарды жою | ⚑ |
+| `admin.health.task.retention` | Очистка старых данных | Ескі деректерді тазалау | ⚑ |
+| `admin.health.task.orphans` | Очистка лишних файлов | Артық файлдарды тазалау | ⚑ |
+| `admin.health.task.staff_nudges` | Напоминания учителям | Мұғалімдерге еске салу | ⚑ |
+| `admin.health.task.evening` | Вечерние напоминания | Кешкі еске салулар | ⚑ |
+| `admin.health.task.reminders_2h` | Напоминания за 2 часа | 2 сағат бұрынғы еске салулар | ⚑ |
+| `admin.health.task.digest` | Воскресная подборка | Жексенбілік шолу | ⚑ |
+| `admin.health.telegram` | Telegram: связано {linked}, в очереди {pending}, ошибок за сутки {failed} | Telegram: байланысқан {linked}, кезекте {pending}, тәулікте қате {failed} | ⚑ |
+| `admin.health.telegramOff` | Telegram не подключён | Telegram қосылмаған | ⚑ |
+| `admin.health.blocked` | Заблокировали бота: {n} | Ботты бұғаттағандар: {n} | ⚑ |
+| `admin.health.lastBot` | Последнее сообщение боту: {time} | Ботқа соңғы хабарлама: {time} | ⚑ |
+| `admin.health.webhook` | Вебхук: в очереди {pending}, последняя ошибка {time} | Вебхук: кезекте {pending}, соңғы қате {time} | ⚑ |
+| `admin.health.webhookOk` | Вебхук: в очереди {pending}, ошибок нет | Вебхук: кезекте {pending}, қате жоқ | ⚑ |
+| `admin.health.webhookOff` | Вебхук не подключён | Вебхук қосылмаған | ⚑ |
+| `admin.health.storage` | Файлы: {size} | Файлдар: {size} | ⚑ |
+| `home.medals` | Медали | Медальдар | ⚑ |
+| `home.medal.firstStep` | Первый шаг | Алғашқы қадам | ⚑ |
+| `home.medal.sent` | Отправлено | Жіберілді | ⚑ |
+| `home.medal.reviewed` | Проверено | Тексерілді | ⚑ |
+| `home.medal.inTeam` | В команде | Командада | ⚑ |
+| `home.medal.hackathon` | Хакатон | Хакатон | ⚑ |
+| `home.medal.firstCertificate` | Первая грамота | Алғашқы мадақтама | ⚑ |
+| `home.medalNext` | Следующая: {name} | Келесісі: {name} | ⚑ |
+| `home.medalLocked` | {name}, ещё впереди | {name}, әлі алда | ⚑ |
+| `home.medalsNote` | Медали видишь только ты. | Медальдарды тек сен көресің. | ⚑ |
+| `home.shareCard` | Поделиться карточкой | Карточкамен бөлісу | ⚑ |
+| `home.share.story` | Для истории | Сторис үшін | ⚑ |
+| `home.share.post` | Для поста | Пост үшін | ⚑ |
+| `home.share.showSchool` | Показать школу | Мектепті көрсету | ⚑ |
+| `home.share.preview` | Предпросмотр карточки | Карточканың алдын ала көрінісі | ⚑ |
+| `home.share.note` | На карточке имя и числа. Фамилии и класса нет. | Карточкада атың мен сандар бар. Тегің мен сыныбың жоқ. | ⚑ |
+| `home.share.send` | Поделиться | Бөлісу | ⚑ |
+| `home.share.download` | Скачать | Жүктеу | ⚑ |
+| `home.share.done` | Карточка сохранена | Карточка сақталды | ⚑ |
+| `home.share.failed` | Карточка не получилась. Попробуй ещё раз. | Карточка шықпады. Қайталап көр. | ⚑ |
+| `home.share.headline` | {hours, plural, one {# час волонтёрства.} few {# часа волонтёрства.} many {# часов волонтёрства.} other {# часа волонтёрства.}} | {hours, number} сағат волонтерлік. | ⚑ |
+| `home.share.headlineNew` | Мои первые шаги в волонтёрстве. | Волонтерліктегі алғашқы қадамдарым. | ⚑ |
+| `home.share.labels.hours` | Часы | Сағат | ⚑ |
+| `home.share.labels.actions` | Акции | Акциялар | ⚑ |
+| `home.share.labels.works` | Работы | Жұмыстар | ⚑ |
+| `home.share.labels.certificates` | Грамоты | Мадақтамалар | ⚑ |
+| `home.share.autumn` | Осень {year} | {year} күзі | ⚑ |
+| `home.share.spring` | Весна {year} | {year} көктемі | ⚑ |
+| `home.share.summer` | Лето {year} | {year} жазы | ⚑ |
+| `volunteer.qr.openTelegram` | Открыть в Telegram | Telegram-да ашу | ⚑ |
+| `volunteer.qr.telegramHint` | В чате с ботом отправь /qr. | Бот чатында /qr жібер. | ⚑ |
+| `launch.coupon.telegram` | Получить купон в Telegram | Купонды Telegram-да алу | ⚑ |
+| `errors.correction_window_closed` | Исправлять грамоту можно в течение 7 дней после выдачи. | Мадақтаманы берілгеннен кейін 7 күн ішінде ғана түзетуге болады. | ⚑ |
+| `admin.partners.orderTaken` | Это число уже занято другим партнёром. Выберите другое. | Бұл сан басқа серіктеске берілген. Басқасын таңдаңыз. | ⚑ |
+| `telegram.review_overdue` | Работы ждут проверки дольше {days} дней: {count}. | Жұмыстар {days} күннен астам тексеруді күтуде: {count}. | ⚑ |
+| `certificates.pdf.lead` | Награждается | Марапатталады | ⚑ |
+| `home.medalNew` | {n, plural, =1 {Новая медаль!} other {Новые медали!}} | {n, plural, =1 {Жаңа медаль!} other {Жаңа медальдар!}} | ⚑ |
+| `errors.telegram_unavailable` | Telegram сейчас недоступен. Попробуйте позже. | Telegram қазір қолжетімсіз. Кейінірек қайталап көріңіз. | ⚑ |
+| `errors.telegram_not_linked` | Telegram ещё не связан. Нажмите «Связать Telegram» в настройках. | Telegram әлі байланыстырылмаған. Баптауларда «Telegram-ды байланыстыру» батырмасын басыңыз. | ⚑ |
+| `errors.telegram_blocked` | Бот заблокирован в Telegram, поэтому сообщение не пришло. Разблокируйте его в чате и попробуйте снова. | Бот Telegram-да бұғатталған, сондықтан хабарлама келмеді. Оны чатта бұғаттан шығарып, қайталап көріңіз. | ⚑ |
 | `search.showMore` | Показать ещё: {section} | Тағы көрсету: {section} |  |
 | `ui.offlineAction` | Нет сети — попробуйте, когда связь вернётся. | Желі жоқ — байланыс қалпына келгенде қайталап көріңіз. | ⚑ |
+| `admin.partners.change` | Изменить | Өзгерту |  |
+| `admin.partners.slugTaken` | Это короткое имя уже занято. | Бұл қысқа атау бос емес. | ⚑ |
+| `admin.health.errors` | Ошибок за сутки: {n} | Тәуліктегі қателер: {n} | ⚑ |
+| `certificates.staff.newName` | Имя в профиле изменилось. На новой грамоте будет: {name}. | Профильдегі аты-жөні өзгерді. Жаңа мадақтамада былай жазылады: {name}. | ⚑ |
+| `certificates.staff.nothingChangedTitle` | Измените название. | Атауын өзгертіңіз. |  |
+| `verify.unknown` | Не найден | Табылмады | ⚑ |
+| `settings.telegram.scanHint` | {role, select, student {Нет Telegram на этом устройстве? Отсканируй код телефоном.} other {Нет Telegram на этом устройстве? Отсканируйте код телефоном.}} | {role, select, student {Бұл құрылғыда Telegram жоқ па? Кодты телефонмен сканерле.} other {Бұл құрылғыда Telegram жоқ па? Кодты телефонмен сканерлеңіз.}} | ⚑ |
+| `admin.health.nothing` | Сейчас ничего делать не нужно. | Қазір ештеңе істеудің қажеті жоқ. | ⚑ |
+| `admin.health.fixJobs` | Не запускались за последние сутки: {tasks}. Проверьте расписание в Vercel. | Соңғы тәулікте іске қосылмаған: {tasks}. Vercel-дегі кестені тексеріңіз. | ⚑ |
+| `admin.health.fixErrors` | Ошибок больше обычного: {n} за сутки. Посмотрите журнал в Vercel. | Қате әдеттегіден көп: тәулікте {n}. Vercel-дегі журналды қараңыз. | ⚑ |
+| `certificates.copyByHand` | Не получилось скопировать. Выдели ссылку и скопируй её. | Көшіру мүмкін болмады. Сілтемені белгілеп, көшіріп ал. | ⚑ |
+| `admin.health.fixStorage` | Файлы занимают {size} из 1 ГБ бесплатного тарифа Supabase. Освободите место или смените тариф. | Файлдар Supabase тегін тарифіндегі 1 ГБ-тың {size} көлемін алып тұр. Орын босатыңыз немесе тарифті ауыстырыңыз. | ⚑ |
+| `admin.health.fixWebhook` | Бот не получает сообщения: вебхук не подключён. Подключите его по инструкции владельца, раздел 6. | Бот хабарламаларды алмай тұр: вебхук қосылмаған. Оны иеге арналған нұсқаулықтың 6-бөлімі бойынша қосыңыз. | ⚑ |
+| `admin.health.webhookUnknown` | Telegram не ответил, вебхук не проверен. | Telegram жауап бермеді, вебхук тексерілмеді. | ⚑ |
 | `launch.go.notStartedTitleOn` | Купоны откроются {date} в {time} | Купондар ашылатын уақыт: {date}, {time} | ⚑ |
 | `launch.profile.notMySchool` | Я не из этой школы | Мен бұл мектепте оқымаймын | ⚑ |
+| `home.medal.hours10` | 10 часов | 10 сағат |  |
+| `home.medal.hours25` | 25 часов | 25 сағат |  |
+| `home.medal.hours50` | 50 часов | 50 сағат |  |
+| `home.medal.hours100` | 100 часов | 100 сағат |  |
 | `launch.coupon.notStartedBodyOn` | Вернись сюда в этот день — купон появится сам. | Сол күні осында қайта кел — купон өзі пайда болады. | ⚑ |
 | `launch.admin.extend` | Продлить | Ұзарту |  |
 | `launch.admin.extendNamed` | Продлить: {name} | Ұзарту: {name} |  |
@@ -2386,8 +2707,13 @@ Teacher cabinet, admissions committee, search, statistics and exports.
 | `committee.linksForSchool` | Ссылки из этой работы видит только школа. | Бұл жұмыстағы сілтемелерді тек мектеп көреді. |  |
 | `launch.go.title` | Купон в буфет за 30 секунд | Буфетке купон — 30 секундта |  |
 | `launch.admin.edit` | Изменить | Өзгерту |  |
+| `certificates.staff.accountDeleted` | Аккаунт удалён | Аккаунт жойылған |  |
+| `certificates.fileReady` | Файл готов. Нажми «Скачать PDF» ещё раз. | Файл дайын. «PDF жүктеу» түймесін қайта бас. | ⚑ |
 | `launch.coupon.notEligibleTitle` | {school} выдаёт купоны только своим ученикам | Купондар тек {school} оқушыларына арналған | ⚑ |
 | `launch.result.usedMetaOn` | Погашен {date} в {time} | Өтелген уақыты: {date}, {time} | ⚑ |
 | `launch.result.notStartedOn` | Приём купонов начнётся {date} в {time}. | Купон қабылдау басталатын уақыт: {date}, {time}. | ⚑ |
+| `launch.admin.scansCount` | погашено: {n} | өтелді: {n} | ⚑ |
 | `launch.admin.revokeTitle` | Отозвать статус: {name}? | {name}: мәртебені қайтарып алу керек пе? |  |
 | `launch.shift.tagSame` | Повтор того же сканера | Сол сканердің қайталауы |  |
+| `certificates.staff.reissueRevokedBody` | Эта грамота останется отозванной, ученик получит новую с новым кодом. | Бұл мадақтама кері қайтарылған күйінде қалады, оқушы жаңа кодпен жаңасын алады. | ⚑ |
+| `attendance.hoursSheet.adjustNote` | Отозванная грамота не изменится. Новую с этими часами можно выдать через «Исправить грамоту». | Кері қайтарылған мадақтама өзгермейді. Осы сағаттармен жаңасын «Мадақтаманы түзету» арқылы беруге болады. | ⚑ |

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Suspense, type ReactNode } from 'react'
+import { ShareCard } from '@/components/profile/share-card'
 import { InstallPrompt } from '@/components/pwa/install-prompt'
 import { AppHeader } from '@/components/shell/app-header'
 import { Art } from '@/components/ui/art'
@@ -22,12 +23,14 @@ import { CommitteeRows } from '@/features/profile/components/committee-rows'
 import { CommitteePreview, ProfileViews } from '@/features/profile/components/committee-sheets'
 import { HoursCard } from '@/features/profile/components/hours-card'
 import { HoursList } from '@/features/profile/components/hours-list'
+import { MedalsLoading, MedalsSection } from '@/features/profile/components/medals-section'
 import { PortfolioDownload } from '@/features/profile/components/portfolio-download'
 import { SheetRow } from '@/features/profile/components/sheet-row'
 import { SkillsEditor } from '@/features/profile/components/skills-editor'
 import { getHoursHistory, getHoursSummary } from '@/features/profile/hours-queries'
 import { hasCommittee, ME_SHEETS } from '@/features/profile/me-sheets'
 import { getMyProfile } from '@/features/profile/queries'
+import { shareWords } from '@/features/profile/share-words'
 import { first, oneOf } from '@/features/works/feed-state'
 import { getMyWorks, getWorkSteps } from '@/features/works/queries'
 import type { Locale } from '@/i18n/locales'
@@ -62,6 +65,8 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
       getTranslations('common'),
       getTranslations('nav'),
     ])
+  const card =
+    hours && (await shareWords({ firstName: me.firstName, school: me.school, hours, works: reviewed }, locale))
   const teacher = viewer.role === 'teacher' || viewer.role === 'school_admin'
   const coordinator = student && viewer.liveGrants.length > 0
   const allHours = view === 'all' || history.length <= LAST
@@ -84,7 +89,7 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
 
   return (
     <div className="lg:min-h-dvh lg:bg-mist lg:px-page-lg lg:py-12" data-testid="me">
-      <div className="lg:mx-auto lg:grid lg:max-w-app lg:grid-cols-3 lg:gap-6">
+      <div className="lg:mx-auto lg:grid lg:max-w-app lg:grid-flow-row-dense lg:grid-cols-3 lg:gap-6">
         <section
           className="lg:relative lg:isolate lg:col-span-3 lg:flex lg:min-h-68 lg:items-center lg:gap-8 lg:overflow-hidden lg:rounded-card lg:bg-violet lg:p-8 lg:text-white"
           data-testid="me-hero"
@@ -188,6 +193,11 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
                   </ul>
                 )}
               </SettingsSection>
+              {card && (
+                <Suspense fallback={<MedalsLoading />}>
+                  <MedalsSection viewer={viewer} words={card} />
+                </Suspense>
+              )}
               <SettingsSection card title={t('skills')} data-testid="me-skills">
                 <SkillsEditor skills={me.skills} />
               </SettingsSection>
@@ -220,6 +230,7 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
                 data-testid="me-scanner-row"
               />
             )}
+            {card && <ShareCard words={card} />}
             {senior && (
               <CommitteeRows sheet={sheet}>
                 {sheet && (

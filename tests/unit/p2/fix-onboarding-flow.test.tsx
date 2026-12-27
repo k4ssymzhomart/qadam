@@ -213,6 +213,16 @@ describe('steps 4 to 6', () => {
     expect(at('onb-done').textContent).toContain(ru.onboarding.codeNotMatched)
     expect(stored()).toBeNull()
   })
+  it('end with «Связать Telegram» when there is a bot and no link yet; linking leaves the screen as it is (P7-S7)', async () => {
+    draft(after([6]))
+    const { rerender } = renderWithIntl(flow({ prefill, saved, offerTelegram: true }))
+    await press('onb-next')
+    const offer = () => within(at('onb-done')).queryByTestId('tg-link-button')
+    expect(offer()!.textContent).toBe(ru.settings.telegram.connect)
+    rerender(inIntl({ prefill, saved, offerTelegram: false }))
+    expect(offer()).toBeNull()
+    expect(at('onb-open-feed')).toBeTruthy()
+  })
   it('lead back to 4 but not to 3, show what is saved, and keep the list of what is left', async () => {
     draft(after([4, 5, 6]))
     const { rerender } = renderWithIntl(flow({ prefill, saved }))

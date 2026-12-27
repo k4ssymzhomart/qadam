@@ -5,7 +5,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Glyph } from '@/components/ui/glyph'
 import { RepsPattern } from '@/components/ui/reps-pattern'
-import type { Portfolio } from '@/features/committee/types'
+import type { Portfolio, PortfolioCertificate } from '@/features/committee/types'
 import { cn } from '@/lib/cn'
 import type { FileUrlAction } from './portfolio-files'
 import { PortfolioBack, PortfolioHeader } from './portfolio-header'
@@ -27,6 +27,8 @@ type PortfolioViewProps = {
       saved: boolean
       /** `toggleShortlist` itself */
       star: ShortlistAction
+      /** «Проверить грамоту»: one `VerifySheet` for each certificate */
+      check: (certificate: PortfolioCertificate) => ReactNode
       /** «Скачать PDF»: one ink `Button block` */
       download: ReactNode
     }
@@ -191,7 +193,7 @@ export function PortfolioView(props: PortfolioViewProps) {
             </div>
           )}
           <div className={cn(column, works && 'lg:col-start-3')}>
-            <CertificateSection portfolio={portfolio} card />
+            <CertificateSection portfolio={portfolio} card check={props.check} />
             <VolunteerSection portfolio={portfolio} card />
             {note}
           </div>

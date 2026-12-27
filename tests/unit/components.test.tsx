@@ -6,7 +6,7 @@ import { Art } from '@/components/ui/art'
 import { Button } from '@/components/ui/button'
 import { GoogleButton } from '@/components/ui/google-button'
 import { IconButton } from '@/components/ui/icon-button'
-import { SkipLink } from '@/components/ui/skip-link'
+import { HeaderEnd, SkipLink } from '@/components/ui/skip-link'
 import { TextLink } from '@/components/ui/text-link'
 import { renderWithIntl } from './render'
 
@@ -125,5 +125,24 @@ describe('foundation components (P1 §9.1)', () => {
   it('SkipLink targets #main', () => {
     renderWithIntl(<SkipLink />)
     expect(screen.getByRole('link', { name: 'Перейти к содержимому' }).getAttribute('href')).toBe('#main')
+  })
+  it('SkipLink passes over a header inside #main as well', () => {
+    renderWithIntl(
+      <>
+        <SkipLink />
+        <main id="main">
+          <header>
+            <a href="/search">Поиск</a>
+            <HeaderEnd />
+          </header>
+          <a href="/first">Первая</a>
+        </main>
+      </>,
+    )
+    fireEvent.click(screen.getByTestId('skip-link'))
+    const { activeElement } = document
+    const after = (name: string) =>
+      activeElement!.compareDocumentPosition(screen.getByText(name)) & Node.DOCUMENT_POSITION_FOLLOWING
+    expect([Boolean(after('Поиск')), Boolean(after('Первая'))]).toEqual([false, true])
   })
 })

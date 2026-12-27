@@ -7,6 +7,8 @@ import { FocusedShell } from '@/components/shell/focused-shell'
 import { MomentLayout } from '@/components/shell/moment-layout'
 import { Tag } from '@/components/ui/tag'
 import { brand } from '@/config/brand'
+import { QrTelegram } from '@/features/telegram/components/qr-telegram'
+import { getTelegramOffer } from '@/features/telegram/queries'
 import { QrOfflineCache } from '@/features/volunteer/components/qr-offline-cache'
 import { RotateQr } from '@/features/volunteer/components/rotate-qr'
 import type { Locale } from '@/i18n/locales'
@@ -49,10 +51,11 @@ export default async function MyQrPage() {
   if (viewer.role !== 'student') redirect('/me')
   const locale = (await getLocale()) as Locale
   const supabase = await createClient()
-  const [t, token, event] = await Promise.all([
+  const [t, token, event, telegram] = await Promise.all([
     getTranslations('volunteer.qr'),
     supabase.rpc('get_my_participant_token'),
     getTodayEvent(supabase, viewer.id),
+    getTelegramOffer(viewer),
   ])
   if (token.error) throw new Error(`participant token: ${token.error.code}`)
   const svg = await renderQrSvg(token.data)
@@ -78,7 +81,12 @@ export default async function MyQrPage() {
             <p className="hidden lg:block">{t('openOnPhone')}</p>
           </div>
         }
-        secondary={<RotateQr />}
+        secondary={
+          <>
+            <QrTelegram offer={telegram} role={viewer.role} />
+            <RotateQr />
+          </>
+        }
       />
       <QrOfflineCache payload={token.data} displayName={viewer.displayName} svg={svg} />
     </FocusedShell>

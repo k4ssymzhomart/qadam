@@ -370,7 +370,7 @@ describe('my data [N6, N9]', () => {
   it('returns the export as text for the browser to save', async () => {
     rpc.mockResolvedValueOnce({ data: { profile: { id: me } }, error: null })
     const res = await y.exportMyData()
-    expect(res.ok && JSON.parse(res.data.json)).toEqual({ profile: { id: me } })
+    expect(res.ok && JSON.parse(res.data.json)).toEqual({ profile: { id: me }, files_signed: [] })
     rpc.mockResolvedValueOnce({ error: { code: 'PT429', message: 'rate_limited' } })
     expect(await y.exportMyData()).toEqual({ ok: false, error: { key: 'errors.rate_limited' } })
   })

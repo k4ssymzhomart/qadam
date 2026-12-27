@@ -254,25 +254,24 @@ export async function getGrantOptions(schoolId: string, now = new Date()): Promi
 }
 
 /** The rest of a student's sheet; null when the caller may not see the student. */
-export async function getStudentDetails(userId: string): Promise<StudentDetails | null> {
+export async function getStudentDetails(userId: string): Promise<Omit<StudentDetails, 'certificates'> | null> {
   const { supabase, locale } = await context()
-  const [own, grants] = await Promise.all([
+  const [own, guardian, grants] = await Promise.all([
     supabase
       .from('profile_private')
-      .select(
-        `guardian_name, guardian_contact,
-         recorder:profiles!profile_private_guardian_consent_recorded_by_fkey(display_name)`,
-      )
+      .select('recorder:profiles!profile_private_guardian_consent_recorded_by_fkey(display_name)')
       .eq('user_id', userId)
       .maybeSingle(),
+    // The parent's name and contact are no column anybody can select (P7 G2): the school_admin gets them here
+    supabase.rpc('student_guardian', { p_user_id: userId }).maybeSingle(),
     liveGrants(supabase).eq('user_id', userId),
   ])
-  check('student', own.error ?? grants.error)
+  check('student', own.error ?? guardian.error ?? grants.error)
   return (
     own.data && {
       recordedBy: own.data.recorder?.display_name ?? null,
-      guardianName: own.data.guardian_name,
-      guardianContact: own.data.guardian_contact,
+      guardianName: guardian.data?.guardian_name ?? null,
+      guardianContact: guardian.data?.guardian_contact ?? null,
       grants: grants.data!.map((g) => grantRow(g, locale)),
     }
   )

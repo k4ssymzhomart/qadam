@@ -40,7 +40,7 @@ vi.mock('@/features/onboarding/components/confirm-school', () => ({
 vi.mock('@/components/shell/no-access-screen', () => ({
   NoAccess: ({ reason }: { reason: string }) => <p data-testid="no-access">{reason}</p>,
 }))
-const { default: HackathonScreen, generateMetadata } = await import('@/app/(app)/hackathons/[id]/page')
+const { default: HackathonScreen, generateMetadata } = await import('@/app/(app)/hackathons/[id]/(hackathon)/page')
 const { default: TeacherHackathonsPage, generateMetadata: teacherMetadata } =
   await import('@/app/(app)/(teacher)/teacher/hackathons/page')
 
@@ -133,6 +133,22 @@ describe('/hackathons/[id]', () => {
     expect(maybe('confirm-school-card')).not.toBeNull()
   })
 
+  it('and once that opens nothing here any more, only what the others read', async () => {
+    viewer = { ...base, isStudentMember: false }
+    for (const [state, said] of [
+      ['registrationClosed', t.registrationClosed],
+      ['running', t.registrationClosed],
+      ['judging', ''],
+      ['results', t.seeResults],
+    ] as const) {
+      const { unmount } = await open({ state, results: [{ rank: 1, team: 'Eco Coders' }] })
+      expect([state, words('hackathon-actions')]).toEqual([state, said])
+      expect(maybe('hackathon-read-only')).toBeNull()
+      expect(maybe('confirm-school-card')).toBeNull()
+      unmount()
+    }
+  })
+
   it('gives students the actions and their team, and organisers the panel', async () => {
     const { unmount } = await open({
       state: 'registered',
@@ -183,6 +199,54 @@ describe('/hackathons/[id]', () => {
     await open({ organiser: { teams: [enough, small], next: 'in_progress' } })
     fireEvent.click(maybe('organiser-next-status')!)
     expect(words('status-small-teams')).toBe('Команды меньше минимума:Eco CodersМеньше минимума: 1 из 2')
+  })
+
+  it('gives the organisers «Итоги» from the judging on, and the browser no more of a team than its name (P7-S4)', async () => {
+    viewer = teacher
+    const team = {
+      id: 'eco',
+      name: 'Eco Coders',
+      members: [
+        { name: 'Аружан С.', grade: '10 класс' },
+        { name: null, grade: null },
+      ],
+      size: 1,
+      registeredAt: '11 дек., 12:00',
+      submittedAt: '20 дек., 17:42',
+      belowMin: false,
+      submission: null,
+    }
+    const organiser = { teams: [team, { ...team, id: 'air', name: 'Air', submittedAt: null }], next: null }
+    for (const status of ['in_progress', 'judging', 'finished'] as const) {
+      const { unmount } = await open({ status, organiser, results: [] })
+      const there = [maybe('organiser-places'), maybe('organiser-finish'), maybe('organiser-results')]
+      expect([status, ...there.map(Boolean)]).toEqual([
+        status,
+        status !== 'in_progress',
+        status === 'judging',
+        status === 'finished',
+      ])
+      // One heading «Панель организатора», whichever block comes first
+      expect(words('organiser-panel').split(t.organiser.title)).toHaveLength(2)
+      unmount()
+    }
+    await open({ status: 'judging', organiser })
+    fireEvent.click(maybe('organiser-place-1')!)
+    const choice = () => screen.getAllByRole<HTMLInputElement>('radio').map(({ value, disabled }) => [value, disabled])
+    expect(choice()).toEqual([
+      ['', false],
+      ['eco', false],
+      ['air', true],
+    ])
+    fireEvent.click(maybe('organiser-finish')!)
+    // The second of the team is not confirmed by the school
+    expect(words('organiser-finish-sheet')).toContain('1 участник останется без грамоты')
+  })
+
+  it('no places for whoever only reads', async () => {
+    viewer = teacher
+    await open({ status: 'judging', shownStatus: 'judging', organiser: null })
+    expect(maybe('organiser-places')).toBeNull()
   })
 
   it('shows «Скоро» while the registration waits for its window, and says that a place is gone', async () => {

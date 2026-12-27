@@ -3,7 +3,9 @@ export type Pressed = { control: Element; around: (Element | null)[]; path: stri
 
 /** What was clicked last: Safari gives no focus to a button that is clicked, so the focus alone does not tell. */
 let clicked: HTMLElement | null = null
-if (typeof document !== 'undefined')
+/** A finger or a mouse was used last and not a key; `null` as long as nobody has done anything on this page. */
+let tapped: boolean | null = null
+if (typeof document !== 'undefined') {
   document.addEventListener(
     'click',
     ({ target }) => {
@@ -11,6 +13,9 @@ if (typeof document !== 'undefined')
     },
     true,
   )
+  document.addEventListener('pointerdown', () => (tapped = true), true)
+  document.addEventListener('keydown', () => (tapped = false), true)
+}
 
 function pressedControl(): Element | null {
   const focused = document.activeElement
@@ -22,6 +27,22 @@ function pressedControl(): Element | null {
 export function focusPressed() {
   const control = pressedControl()
   if (control instanceof HTMLElement && control !== document.activeElement) control.focus({ preventScroll: true })
+}
+
+/** Where somebody types, the ring says so to everybody. */
+const TYPED = 'textarea, select, [contenteditable], input:not([type="checkbox"], [type="radio"])'
+
+/**
+ * Opens or closes a dialog, and gives the focus. Safari draws the ring of the keyboard around whatever a dialog focuses
+ * and hands the focus back to, also for somebody who has tapped: then the same control gets the focus without it.
+ */
+export function withoutRing(openOrClose: () => void) {
+  openOrClose()
+  const at = document.activeElement
+  if (!(tapped ?? window.matchMedia?.('(pointer: coarse)').matches)) return
+  if (!(at instanceof HTMLElement) || at.matches(TYPED) || !at.matches(':focus-visible')) return
+  at.blur() // `focusVisible` does nothing for a control that has the focus already
+  at.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
 }
 
 /** What was pressed, and where the keyboard goes on once that has left the page */

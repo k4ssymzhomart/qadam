@@ -38,6 +38,12 @@ export default defineConfig({
     timeout: 300_000,
     reuseExistingServer: !process.env.CI,
     // Build-time test flags only (later phases add theirs here, never on Vercel).
-    env: { NEXT_PUBLIC_E2E: '1' },
+    env: {
+      NEXT_PUBLIC_E2E: '1',
+      // A bot that exists nowhere (P7 §9.3): the buttons appear, the webhook checks its secret, and with this token nothing is sent
+      TELEGRAM_BOT_INFO: '{"id":1,"is_bot":true,"first_name":"Qadam","username":"qadam_e2e_bot"}',
+      TELEGRAM_BOT_TOKEN: '123456:E2E',
+      TELEGRAM_WEBHOOK_SECRET: 'e2e-secret',
+    },
   },
 })

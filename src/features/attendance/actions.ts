@@ -82,10 +82,24 @@ export async function setSignupHours(input: unknown): Promise<ActionResult<{ hou
   return { ok: true, data: { hours: data } }
 }
 
-/** «Изменить часы» after it: the school_admin, within 7 days. The certificate keeps what it says. */
+/**
+ * «Изменить часы» after it: the school_admin, within 7 days, once the certificate is revoked. One that is valid is corrected as a
+ * whole (P7 §0 item 15): a page that is older than the certificate may still offer the hours alone.
+ */
 export async function adjustHours(input: unknown): Promise<ActionResult> {
   const { stop, v, supabase } = await open(S.HoursCorrection, input)
   if (stop) return stop
+  const { data: valid, error: unread } = await supabase
+    .from('certificates')
+    .select('code')
+    .eq('signup_id', v.signupId)
+    .eq('status', 'issued')
+    .limit(1)
+  if (unread) return failed('adjust.certificate', unread)
+  if (valid.length > 0) {
+    refresh()
+    return refuse('errors.invalid_transition')
+  }
   const { error } = await supabase.rpc('adjust_hours', { p_signup_id: v.signupId, p_hours: v.hours, p_note: v.note })
   if (error) return failed('adjust', error)
   refresh()

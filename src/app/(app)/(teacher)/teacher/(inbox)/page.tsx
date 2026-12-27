@@ -6,11 +6,14 @@ import { Card } from '@/components/ui/card'
 import { StatusPill } from '@/components/ui/status-pill'
 import { brand } from '@/config/brand'
 import { getWaitingCounts } from '@/features/admin/queries'
+import { getMyAwards } from '@/features/certificates/awards'
 import { ReapplyForm } from '@/features/onboarding/components/reapply-form'
 import { getActiveSchools } from '@/features/onboarding/queries'
 import { Inbox } from '@/features/reviews/components/inbox'
 import { DotInStep } from '@/features/reviews/components/inbox-dot'
 import { getTeacherInbox } from '@/features/reviews/queries'
+import { TelegramLinkButton } from '@/features/telegram/components/telegram-link-button'
+import { getTelegramOffer } from '@/features/telegram/queries'
 import { RefreshOnReturn } from '@/features/volunteer/components/refresh-on-return'
 import type { Locale } from '@/i18n/locales'
 import { requireOnboarded, type Viewer } from '@/lib/auth/viewer'
@@ -40,13 +43,15 @@ async function decisionReason(viewer: Viewer): Promise<string | null> {
 
 /** What waits for the confirmed staff of a school (docs/02 §7.17) [FLOW3, F3.4, F2.3, ROLE3]. */
 async function StaffInbox({ viewer }: { viewer: Viewer }) {
-  const [inbox, waiting] = await Promise.all([
-    getTeacherInbox(viewer, (await getLocale()) as Locale),
+  const locale = (await getLocale()) as Locale
+  const [inbox, waiting, awards] = await Promise.all([
+    getTeacherInbox(viewer, locale),
     viewer.isSchoolAdmin && viewer.schoolId ? getWaitingCounts(viewer.schoolId) : null,
+    getMyAwards(viewer, locale),
   ])
   return (
     <>
-      <Inbox inbox={inbox} consent={waiting?.consent ?? 0} isSchoolAdmin={viewer.isSchoolAdmin} />
+      <Inbox inbox={inbox} consent={waiting?.consent ?? 0} isSchoolAdmin={viewer.isSchoolAdmin} awards={awards} />
       <RefreshOnReturn />
       <DotInStep waiting={inbox.sections.length > 0} />
     </>
@@ -87,6 +92,7 @@ export default async function TeacherPage() {
     )
   }
 
+  const offerTelegram = (await getTelegramOffer(viewer))?.linked === false
   return (
     <PicturePage art="hourglass" title={tNav('inbox')} data-testid="teacher-pending">
       <div className="flex flex-col gap-3">
@@ -94,9 +100,13 @@ export default async function TeacherPage() {
         <p className="text-body text-muted">{t('pendingBody')}</p>
       </div>
       <Card tone="lilac">{t('pendingAccess')}</Card>
-      <Button href="/explore" block data-testid="teacher-browse">
-        {t('browseShowcase')}
-      </Button>
+      {/* One ink button: the decision of the school reaches them soonest in Telegram */}
+      <div className="flex flex-col gap-2">
+        {offerTelegram && <TelegramLinkButton role={viewer.role} />}
+        <Button href="/explore" variant={offerTelegram ? 'ghost' : 'ink'} block data-testid="teacher-browse">
+          {t('browseShowcase')}
+        </Button>
+      </div>
     </PicturePage>
   )
 }

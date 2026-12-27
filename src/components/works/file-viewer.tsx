@@ -12,7 +12,7 @@ import { SheetMessages } from '@/components/ui/toast'
 import type { WorkFileItem } from '@/features/works/types'
 import { cn } from '@/lib/cn'
 import type { ActionResult } from '@/lib/errors'
-import { focusPressed } from '@/lib/restore-focus'
+import { focusPressed, withoutRing } from '@/lib/restore-focus'
 import { useAct } from '@/lib/use-act'
 import { opensHere } from './opens-here'
 import { saveFile } from './save-file'
@@ -81,14 +81,16 @@ export function FileViewer({ startId, onClose, ...files }: ViewerProps) {
     const el = dialog.current
     if (!el || el.open) return
     focusPressed()
-    el.showModal()
-    focusStaying(el)
+    withoutRing(() => {
+      el.showModal()
+      focusStaying(el)
+    })
   }, [])
 
   const leave = () => {
     if (closed.current) return // the dialog's own `close` event leads back here
     closed.current = true
-    dialog.current?.close() // hands the focus back before the dialog leaves the page
+    withoutRing(() => dialog.current?.close()) // hands the focus back before the dialog leaves the page
     onClose()
   }
 

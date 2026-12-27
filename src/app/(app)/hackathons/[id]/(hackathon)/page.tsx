@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getLocale, getTranslations } from 'next-intl/server'
+import { getTranslations } from 'next-intl/server'
+import { ResultsPanel } from '@/components/hackathons/results-panel'
 import { DetailLayout } from '@/components/shell/detail-layout'
 import { HeroBlock } from '@/components/ui/hero-block'
 import { PartnerSeals } from '@/components/ui/partner-seals'
@@ -14,13 +15,11 @@ import { BackButton, HackathonHeader, HackathonMenu } from '@/features/hackathon
 import { HackathonTeam } from '@/features/hackathons/components/hackathon-team'
 import { OrganiserActions } from '@/features/hackathons/components/organiser-actions'
 import { OrganiserPanel } from '@/features/hackathons/components/organiser-panel'
-import { getHackathonPage } from '@/features/hackathons/queries'
-import { hackathonIdSchema } from '@/features/hackathons/schemas'
+import { leftOutOf } from '@/features/hackathons/places'
 import { hackathonsList } from '@/features/hackathons/view'
 import { ConfirmSchoolCard } from '@/features/onboarding/components/confirm-school'
 import { RefreshOnReturn } from '@/features/volunteer/components/refresh-on-return'
-import type { Locale } from '@/i18n/locales'
-import { requireOnboarded } from '@/lib/auth/viewer'
+import { readHackathon } from './read-hackathon'
 
 const ART = 'trophy'
 
@@ -33,11 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * organiser's panel for its verified staff and the admin [F5.3, F5.4].
  */
 export default async function HackathonScreen({ params }: PageProps<'/hackathons/[id]'>) {
-  const viewer = await requireOnboarded()
-  const [{ id }, locale, t] = await Promise.all([params, getLocale() as Promise<Locale>, getTranslations('hackathons')])
-  // Anything else in the address would reach the database as an error instead of «not found»
-  if (!hackathonIdSchema.safeParse({ id }).success) notFound()
-  const hackathon = await getHackathonPage(viewer, id, locale)
+  const { id } = await params
+  const [{ viewer, hackathon }, t] = await Promise.all([readHackathon(id), getTranslations('hackathons')])
   if (!hackathon) notFound()
 
   const { title, teamSize, shownStatus, state, myTeam, organiser, partners, stages, maxTeams } = hackathon
@@ -48,6 +44,7 @@ export default async function HackathonScreen({ params }: PageProps<'/hackathons
   const menu = (align: 'start' | 'end') => <HackathonMenu id={id} title={title} reportable={isStudent} align={align} />
   // «Участвуют только команды школы-организатора» is an answer to a student, and nobody else asks
   const readsOnly = isStudent && state === 'readOnly'
+  // Only while the confirmation would still open something here: after that the state is another one.
   const unconfirmed = readsOnly && !viewer.isStudentMember && hackathon.ownSchool
   const small = organiser?.teams.filter((team) => team.belowMin) ?? []
   const STAGE = {
@@ -149,7 +146,23 @@ export default async function HackathonScreen({ params }: PageProps<'/hackathons
           </>
         }
       >
-        {organiser && <OrganiserPanel view={organiser} status={hackathon.status} minTeamSize={min} />}
+        {organiser && (
+          <OrganiserPanel view={organiser} status={hackathon.status} minTeamSize={min}>
+            {(hackathon.status === 'judging' || hackathon.status === 'finished') && (
+              <ResultsPanel
+                hackathonId={id}
+                finished={hackathon.status === 'finished'}
+                teams={organiser.teams.map((team) => ({
+                  id: team.id,
+                  name: team.name,
+                  submitted: team.submittedAt !== null,
+                }))}
+                leftOut={leftOutOf(organiser.teams)}
+                results={hackathon.results}
+              />
+            )}
+          </OrganiserPanel>
+        )}
         {hackathon.summary && <p className="text-body wrap-anywhere">{hackathon.summary}</p>}
         <section>
           <SectionHeader title={t('stages')} className="mt-0" />

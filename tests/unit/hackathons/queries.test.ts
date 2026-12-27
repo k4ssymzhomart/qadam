@@ -12,7 +12,8 @@ const { getHackathonCards, getHackathonForm, getHackathonPage, getTeacherHackath
 const school = 'school'
 const who = (change: object) =>
   ({ id: 'me', schoolId: school, isStudentMember: false, isStaff: false, isAdmin: false, ...change }) as Viewer
-const student = who({ isStudentMember: true })
+const student = who({ role: 'student', isStudentMember: true })
+const unconfirmed = who({ role: 'student' })
 const teacher = who({ id: 'teacher', isStaff: true })
 const admin = who({ id: 'admin', schoolId: null, isAdmin: true })
 const visitor = who({ schoolId: 'another', isStudentMember: true })
@@ -143,7 +144,7 @@ describe('the lists', () => {
     expect(await teams(student)).toBe(0)
     expect(await teams(admin)).toBe(0)
     expect(await teams(visitor)).toBeNull()
-    expect(await teams(who({}))).toBeNull() // the school has not confirmed this account
+    expect(await teams(unconfirmed)).toBeNull()
   })
 
   it('gives teachers the hackathons of their own school', async () => {
@@ -207,7 +208,7 @@ describe('getHackathonPage', () => {
       places = [] as object[],
       certificates = 0,
       handedIn = { data: [] } as Answer,
-      showcase = [] as object[],
+      showcase = { data: [] } as Answer,
       work = null as object | null,
     } = {},
     at = now,
@@ -220,7 +221,7 @@ describe('getHackathonPage', () => {
     })
     const answers: Record<string, Answer> = {
       hackathon_submissions: handedIn,
-      showcase_hackathons: { data: showcase },
+      showcase_hackathons: showcase,
       get_work: { data: work },
     }
     db.rpc.mockImplementation((name) => answers[name])
@@ -339,8 +340,39 @@ describe('getHackathonPage', () => {
 
   it('shows the announcement to the owner of a registered team whom the school has removed', async () => {
     // The team is still theirs to see, but what it has handed in is not told to them any more.
-    const seen = await page(who({}), { hackathon: { status: 'in_progress' }, teams: [mine()] })
-    expect(seen).toMatchObject({ state: 'readOnly', myTeam: null, ownSchool: true })
+    const running = { hackathon: { status: 'in_progress' }, teams: [mine()] }
+    expect(await page(unconfirmed, running)).toMatchObject({ state: 'readOnly', myTeam: null, ownSchool: true })
+    // From then on the confirmation opens nothing here
+    const late = await page(unconfirmed, running, new Date('2026-12-21T11:00:01Z'))
+    expect(late).toMatchObject({ state: 'submissionClosed', myTeam: null })
+  })
+
+  it('gives an unconfirmed student the places as the showcase has them: the teams themselves are hidden', async () => {
+    const results = [
+      { place: 1, team: 'Первые' },
+      { place: 2, team: 'Вторые' },
+    ]
+    const over = { hackathon: { status: 'finished' }, showcase: { data: [{ id: 'h', teams_count: 7, results }] } }
+    const places = [
+      { rank: 1, team: 'Первые' },
+      { rank: 2, team: 'Вторые' },
+    ]
+    expect(await page(unconfirmed, over)).toMatchObject({ state: 'results', teams: 7, results: places })
+    // The owner of a team still reads that one
+    const own = { teams: [mine()], places: [{ team_id: 'a', rank: 2, teams: { name: 'Вторые' } }] }
+    expect(await page(unconfirmed, { ...over, ...own })).toMatchObject({ state: 'results', results: places })
+    // The showcase names nobody before the end
+    const judged = {
+      hackathon: { status: 'judging' },
+      showcase: { data: [{ id: 'h', teams_count: 7, results: null }] },
+    }
+    expect(await page(unconfirmed, judged)).toMatchObject({ state: 'judging', results: [] })
+  })
+
+  it('does not take «not known» for «no places»', async () => {
+    const showcase = { error: { code: '57014', message: 'canceling statement due to statement timeout' } }
+    const over = { hackathon: { status: 'finished' }, showcase }
+    await expect(page(unconfirmed, over)).rejects.toThrow('hackathons.showcase: 57014')
   })
 
   it('says from when to register while that is ahead, whatever the status is', async () => {
@@ -377,14 +409,14 @@ describe('getHackathonPage', () => {
 
   it('knows whether it is the school of the reader, also of one who waits for the confirmation', async () => {
     const own = async (viewer: Viewer) => (await page(viewer)).ownSchool
-    expect(await own(who({}))).toBe(true)
+    expect(await own(unconfirmed)).toBe(true)
     expect(await own(visitor)).toBe(false)
     expect(await own(admin)).toBe(false)
   })
 
   it('shows others the announcement only', async () => {
     const led = [team('a')]
-    expect(await page(visitor, { teams: led, showcase: [{ id: 'h', teams_count: 7 }] })).toMatchObject({
+    expect(await page(visitor, { teams: led, showcase: { data: [{ id: 'h', teams_count: 7 }] } })).toMatchObject({
       state: 'readOnly',
       ledTeams: [],
       myTeam: null,
@@ -396,7 +428,7 @@ describe('getHackathonPage', () => {
       ['showcase_hackathons', { p_limit: 50 }],
     ])
     expect(await page(who({ isStaff: true, schoolId: 'another' }))).toMatchObject({ organiser: null })
-    expect(await page(who({}))).toMatchObject({ state: 'readOnly', organiser: null })
+    expect(await page(unconfirmed)).toMatchObject({ state: 'readOnly', organiser: null })
   })
 
   it('names each partner once: that of the hackathon, then those of the school', async () => {

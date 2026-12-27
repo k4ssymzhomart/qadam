@@ -1,16 +1,20 @@
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { VerifySheet } from '@/components/certificates/verify-sheet'
 import { PortfolioView } from '@/components/committee/portfolio-view'
 import { StatusScreen } from '@/components/ui/status-screen'
 import { brand } from '@/config/brand'
 import { track } from '@/features/analytics/track'
+import { verifyCode } from '@/features/certificates/actions'
 import { toggleShortlist } from '@/features/committee/actions'
 import { PdfDownload } from '@/features/committee/components/pdf-download'
 import { SeatRevoked } from '@/features/committee/components/seat-revoked'
 import { getStudentPortfolio } from '@/features/committee/queries'
 import { getWorkFileUrl } from '@/features/works/actions'
+import { portfolioTexts } from '@/i18n/client-namespaces'
 import type { Locale } from '@/i18n/locales'
+import { MoreTexts } from '@/i18n/more-texts'
 import { requireOnboarded } from '@/lib/auth/viewer'
 
 /** Never a name: the title goes into the history of the browser. */
@@ -53,13 +57,16 @@ export default async function StudentPage({ params }: PageProps<'/committee/stud
     { userId: viewer.id, role: viewer.role, locale, userAgent: (await headers()).get('user-agent') },
   )
   return (
-    <PortfolioView
-      mode="committee"
-      portfolio={page.portfolio}
-      getFileUrl={getWorkFileUrl}
-      saved={page.saved}
-      star={toggleShortlist}
-      download={<PdfDownload studentId={page.portfolio.id} />}
-    />
+    <MoreTexts names={portfolioTexts}>
+      <PortfolioView
+        mode="committee"
+        portfolio={page.portfolio}
+        getFileUrl={getWorkFileUrl}
+        saved={page.saved}
+        star={toggleShortlist}
+        check={({ code, title }) => <VerifySheet code={code} title={title} verify={verifyCode} />}
+        download={<PdfDownload studentId={page.portfolio.id} />}
+      />
+    </MoreTexts>
   )
 }

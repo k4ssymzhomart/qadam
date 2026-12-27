@@ -18,6 +18,7 @@ const readViewer = async () => {
 }
 vi.mock('@/lib/auth/viewer', () => ({ getViewer: readViewer, requireViewer: readViewer }))
 vi.mock('@/features/analytics/components/activity-ping', () => ({ ActivityPing: () => null }))
+vi.mock('@/features/telegram/components/opened-from-telegram', () => ({ OpenedFromTelegram: () => null }))
 vi.mock('@/features/privacy/components/deletion-pending-screen', () => ({
   DeletionPendingScreen: () => <p data-testid="deletion-pending" />,
 }))

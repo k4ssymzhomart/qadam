@@ -1,6 +1,7 @@
 'use client'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
 import { NotificationItem } from '@/components/notifications/notification-item'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -19,20 +20,27 @@ type NotificationListProps = {
   all: Rows
   /** What was unread when the page opened; may reach further back than `all` */
   unread: Rows
+  /** The Telegram card, for people without a link */
+  promo?: ReactNode
 }
 
 /**
  * Both segments come with the page: by the time «Непрочитанные» is pressed its rows are already marked, and asking
  * again would find none (P3-S22).
  */
-export function NotificationList({ all, unread }: NotificationListProps) {
+export function NotificationList({ all, unread, promo }: NotificationListProps) {
   const t = useTranslations('notifications')
   const segment = useSearchParams().get('seg') === 'unread' ? 'unread' : 'all'
   const [pending, act] = useAct()
   const { groups, unreadIds } = segment === 'unread' ? unread : all
 
   if (all.groups.length === 0)
-    return <EmptyState art="bell" title={t('empty')} body={t('emptyBody')} className="px-page pt-10" />
+    return (
+      <>
+        {promo && <div className="px-page pt-2">{promo}</div>}
+        <EmptyState art="bell" title={t('empty')} body={t('emptyBody')} className="px-page pt-10" />
+      </>
+    )
 
   const show = (next: string) =>
     window.history.replaceState(null, '', next === 'unread' ? '?seg=unread' : window.location.pathname)
@@ -54,6 +62,7 @@ export function NotificationList({ all, unread }: NotificationListProps) {
           ]}
         />
       </div>
+      {promo && <div className="px-page pt-4">{promo}</div>}
       <div role="tabpanel" id={PANEL} aria-labelledby={`${PANEL}-tab-${segment}`} data-testid="notifications-list">
         {groups.length === 0 && <EmptyState art="bell" title={t('emptyUnread')} className="px-page pt-10" />}
         {groups.map(({ key, rows }) => (
