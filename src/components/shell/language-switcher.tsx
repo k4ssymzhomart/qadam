@@ -119,6 +119,7 @@ export function LanguageSwitcher({
           className={cn(
             'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-small-strong transition-colors duration-(--dur-fast) aria-disabled:opacity-40 @max-[15rem]:px-2',
             HIT_AREA,
+            '@max-[15rem]:before:w-full', // large text: the button is wider than 44 px and has close neighbours
             onViolet ? 'text-white hover:bg-violet-press' : 'text-ink hover:bg-mist',
           )}
         >
