@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { redirect } from 'next/navigation'
+import type { ComponentProps } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { ToastProvider, Toaster } from '@/components/ui/toast'
 import type { ActionResult } from '@/lib/errors'
@@ -14,11 +15,11 @@ const { VerifyForm } = await import('@/features/certificates/components/verify-f
 
 const by = (id: string) => screen.getByTestId(id)
 const field = () => by('verify-code-input') as HTMLInputElement
-const show = () =>
+const show = (props: ComponentProps<typeof VerifyForm> = {}) =>
   renderWithIntl(
     <ToastProvider>
       <Navigates>
-        <VerifyForm />
+        <VerifyForm {...props} />
       </Navigates>
       <Toaster />
     </ToastProvider>,
@@ -33,12 +34,26 @@ beforeEach(() => {
   goToCertificate.mockReset().mockResolvedValue({ ok: true, data: undefined })
 })
 
-it('has a name, an example, one ink button and the code never in the address', () => {
+it('has a name, an example and one ink button; sent before the page has started, /verify gets the code', () => {
   show()
   expect(screen.getByLabelText(ru.verify.codeLabel)).toBe(field())
   expect(field().placeholder).toBe('QDM-XXXX-XXXX')
   expect([by('verify-submit').dataset.variant, by('verify-submit').textContent]).toEqual(['ink', ru.verify.submit])
-  expect(field().closest('form')?.method).toBe('post') // also before the page has started
+  const { method, action } = field().closest('form')!
+  expect([method, new URL(action).pathname, field().name]).toEqual(['get', '/verify', 'code']) // P7 §6
+})
+
+it('a code from the address stands in the field, with what is wrong with it until it is changed', async () => {
+  goToCertificate.mockResolvedValue(NO_CODE)
+  show({ typed: 'qdm7f3k9x2m', problem: ru.verify.notFound })
+  expect(field().value).toBe('QDM-7F3K-9X2M')
+  expect(screen.getByText(ru.verify.notFound)).not.toBeNull()
+  fireEvent.change(field(), { target: { value: 'QDM-7F3K-9X2N' } })
+  expect(screen.queryByText(ru.verify.notFound)).toBeNull()
+  expect(field().getAttribute('aria-invalid')).not.toBe('true')
+  // What the server says about it now stands instead
+  await act(async () => void fireEvent.submit(field().closest('form')!))
+  expect(screen.getByText(ru.verify.wrongFormat)).not.toBeNull()
 })
 
 it('leads to the page of the certificate', async () => {

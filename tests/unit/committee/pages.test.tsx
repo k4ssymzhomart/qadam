@@ -36,7 +36,8 @@ vi.mock('@/features/committee/actions', () => ({
 const getActiveSchools = vi.fn()
 vi.mock('@/features/onboarding/queries', () => ({ getActiveSchools }))
 vi.mock('@/features/works/actions', () => ({ getWorkFileUrl: vi.fn() }))
-vi.mock('@/features/certificates/actions', () => ({ goToCertificate: vi.fn() }))
+const certificates = { goToCertificate: vi.fn(), verifyCode: vi.fn() }
+vi.mock('@/features/certificates/actions', () => certificates)
 const track = vi.fn<(name: string, props: unknown, context: unknown) => Promise<void>>(async () => {})
 vi.mock('@/features/analytics/track', () => ({ track }))
 vi.mock('@/features/analytics/actions', () => ({ trackClientEvent: vi.fn(async () => {}) }))
@@ -120,6 +121,22 @@ describe('/committee/students/[id]', () => {
     expect(track.mock.calls.map(([name, props]) => [name, props])).toEqual([
       ['portfolio_viewed', { viewer: 'committee' }],
     ])
+  })
+
+  it('«Проверить грамоту» asks about that code, and the student is not opened once more for it', async () => {
+    const issued = { kind: 'award', issuedOn: '18 декабря 2026 г.', hours: null } as const
+    const two = [
+      { ...issued, code: 'QDM-7F3K-9X2M', title: 'Качество воды' },
+      { ...issued, code: 'QDM-1111-2222', title: 'Субботник' },
+    ]
+    opens({ state: 'ok', portfolio: { ...portfolio, certificates: two }, saved: false })
+    certificates.verifyCode.mockResolvedValue({ ok: true, data: { status: 'error' } })
+    show(await studentPage())
+    expect(certificates.verifyCode).not.toHaveBeenCalled() // every check is counted: only a tap makes one
+    await act(async () => void fireEvent.click(screen.getAllByTestId('committee-verify')[1]!))
+    expect(certificates.verifyCode.mock.calls).toEqual([[{ code: 'QDM-1111-2222' }]])
+    expect(maybe('verify-result')).not.toBeNull()
+    expect([queries.getStudentPortfolio, router.refresh].map((one) => one.mock.calls.length)).toEqual([1, 0])
   })
 
   it.each([
@@ -218,7 +235,9 @@ describe('/committee', () => {
 })
 
 describe('/verify', () => {
-  const whole = async () => show(await VerifyLayout({ children: await verify.default(), params: Promise.resolve({}) }))
+  const page = (query: Record<string, string | string[]> = {}) =>
+    verify.default({ params: Promise.resolve({}), searchParams: Promise.resolve(query) })
+  const whole = async () => show(await VerifyLayout({ children: await page(), params: Promise.resolve({}) }))
   const shells = () => [maybe('committee-shell'), maybe('public-shell')].map(Boolean)
 
   it('keeps the tabs of a committee', async () => {

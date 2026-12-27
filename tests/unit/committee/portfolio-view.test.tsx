@@ -85,6 +85,7 @@ const committee = (of = portfolio): Props => ({
   getFileUrl,
   saved: false,
   star,
+  check: ({ code, title }) => <button data-testid="check">{`${code} ${title}`}</button>,
   download: <button data-variant="ink">Скачать PDF</button>,
 })
 const preview = (of = portfolio): Props => ({ mode: 'preview', portfolio: of, getFileUrl })
@@ -112,7 +113,7 @@ describe('PortfolioView: no mark, ever (R6)', () => {
   it('the shapes have no field for one, and the view takes no other', () => {
     expectTypeOf<keyof Props>().toEqualTypeOf<'mode' | 'portfolio' | 'getFileUrl'>() // what both modes have
     expectTypeOf<keyof Extract<Props, { mode: 'committee' }>>().toEqualTypeOf<
-      'mode' | 'portfolio' | 'getFileUrl' | 'saved' | 'star' | 'download'
+      'mode' | 'portfolio' | 'getFileUrl' | 'saved' | 'star' | 'check' | 'download'
     >()
     expectTypeOf<keyof Extract<Props, { mode: 'preview' }>>().toEqualTypeOf<'mode' | 'portfolio' | 'getFileUrl'>()
     expectTypeOf<keyof PortfolioWork>().toEqualTypeOf<
@@ -260,6 +261,20 @@ describe('PortfolioView: the same for both', () => {
 })
 
 describe('PortfolioView: what differs', () => {
+  it('the committee can check every certificate; the student only sees the rows', () => {
+    const two = [certificate, { ...certificate, code: 'QDM-1111-2222', title: 'Субботник' }]
+    const { unmount } = show(committee({ ...portfolio, certificates: two }))
+    const rows = screen.getAllByTestId('portfolio-certificate')
+    expect(rows.map((row) => within(row).getByTestId('check').textContent)).toEqual([
+      'QDM-7K2M-94XQ Качество воды',
+      'QDM-1111-2222 Субботник',
+    ])
+    unmount()
+    show(preview({ ...portfolio, certificates: two }))
+    expect(screen.getAllByTestId('portfolio-certificate')).toHaveLength(2)
+    expect(screen.queryByTestId('check')).toBeNull()
+  })
+
   it('the committee has the name as the title of the page, the star and one ink button', async () => {
     show(committee())
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(portfolio.fullName)
