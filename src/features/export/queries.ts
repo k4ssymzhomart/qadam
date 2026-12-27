@@ -1,12 +1,9 @@
 // What the export routes read (P5 §5.7), always with the session of the person who asks. The names of the columns are the
 // whole list of what can reach a file: no contact, no mark and no id is asked for.
 import 'server-only'
-import type { Viewer } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
 import { check } from './http'
 import { readStudent, type ExportedStudent, type Participant } from './model'
-
-type Client = Awaited<ReturnType<typeof createClient>>
 
 // Students, for committees -------------------------------------------------------------------------------------
 
@@ -14,38 +11,21 @@ type Client = Awaited<ReturnType<typeof createClient>>
  * The audited way to a portfolio: every call is a view that the student reads about, and 300 an hour are allowed.
  * null: there is no such student, or not for committees.
  */
-async function openStudent(supabase: Client, id: string): Promise<ExportedStudent | null> {
-  const { data, error } = await supabase.rpc('committee_student_detail', { p_student_id: id })
+export async function getExportedStudent(id: string): Promise<ExportedStudent | null> {
+  const { data, error } = await (await createClient()).rpc('committee_student_detail', { p_student_id: id })
   if (error?.message === 'student_not_found') return null
   check('student', error)
   return readStudent(data)
 }
-export const getExportedStudent = async (id: string): Promise<ExportedStudent | null> =>
-  openStudent(await createClient(), id)
 
-const SHORTLIST_MAX = 50
-const AT_ONCE = 5
-
-/** The first 50 of my list, in the order of its page. Whoever has left it meanwhile, or is hidden now, is not in the file. */
-export async function getExportedShortlist(
-  viewer: Viewer,
-): Promise<{ student: ExportedStudent; note: string | null }[]> {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('shortlists')
-    .select('student_id, note, profiles!shortlists_student_id_fkey!inner(id)')
-    .eq('owner_id', viewer.id)
-    .order('created_at', { ascending: false })
-    .order('id')
-    .limit(SHORTLIST_MAX)
+/**
+ * The first 50 of my list, in the order of its page, each a view as above. They come in one piece: when the hour allows only
+ * some of them, there is no file, and nobody reads about a view.
+ */
+export async function getExportedShortlist(): Promise<{ student: ExportedStudent; note: string | null }[]> {
+  const { data, error } = await (await createClient()).rpc('committee_shortlist_detail')
   check('shortlist', error)
-  const rows: { student: ExportedStudent; note: string | null }[] = []
-  for (let i = 0; i < data!.length; i += AT_ONCE) {
-    const some = data!.slice(i, i + AT_ONCE)
-    const students = await Promise.all(some.map(({ student_id }) => openStudent(supabase, student_id)))
-    students.forEach((student, n) => student && rows.push({ student, note: some[n]!.note }))
-  }
-  return rows
+  return data!.map(({ student, note }) => ({ student: readStudent(student), note }))
 }
 
 // The people of an action, for its curator ----------------------------------------------------------------------

@@ -1103,6 +1103,11 @@ isOneToOne: false
               "avatar_preset": string,"certificates_count": number,"display_name": string,"grade": number,"hours_total": number,"interests": (string)[],"project_count": number,"rank": number,"research_count": number,"school": Json,"school_id": string,"skills": (string)[],"student_id": string
             }[]
                            },
+"committee_shortlist_detail":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "note": string,"student": Json
+            }[]
+                           },
 "committee_student_detail":
 { Args: { "p_student_id": string }; Returns: Json
                            },

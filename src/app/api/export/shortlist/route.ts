@@ -10,9 +10,9 @@ export const maxDuration = 60
 export const GET = exportRoute(
   'shortlist',
   (viewer) => viewer.isCommittee,
-  async (request, viewer) => {
+  async (request) => {
     const format = readFormat(request, ['xlsx', 'csv'])
-    const [words, rows] = await Promise.all([readWords(), getExportedShortlist(viewer)])
+    const [words, rows] = await Promise.all([readWords(), getExportedShortlist()])
     const label = words.t('export.filename.shortlist')
     return { format, label, bytes: await writeTable(shortlistTable(rows, words), label, format) }
   },

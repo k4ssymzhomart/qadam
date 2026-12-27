@@ -196,46 +196,21 @@ describe('one student, for a committee', () => {
 })
 
 describe('a shortlist', () => {
-  const listed = (n: number) =>
-    Array.from({ length: n }, (_, i) => ({
-      student_id: `student-${i}`,
-      note: i ? `Заметка ${i}` : '=2+2 Грант; срочно',
-    }))
-  /** The database gives at most what was asked for */
-  const shortlist = (n: number, open: (id: string) => Answer | Promise<Answer>) =>
-    given((asked) =>
-      asked.from === 'shortlists'
-        ? { data: listed(n).slice(0, callOf(asked, 'limit')?.[0] as number) }
-        : open((asked.args as { p_student_id: string }).p_student_id),
-    )
-  const named = (id: string) => ({ data: detailOf({ full_name: `Ученик ${id}`, id }) })
+  /** What the database gives: the students and the notes together, or a refusal */
+  const shortlist = (...rows: { student: unknown; note: string | null }[]) => given(() => ({ data: rows }))
+  const named = (name: string, note: string | null) => ({ student: detailOf({ full_name: name }), note })
 
-  it('opens fifty students at most, five at a time, in the order of the page, each with its note', async () => {
+  it('asks once for all of them, and keeps their order and their notes', async () => {
     as(committee)
-    let [now, most] = [0, 0]
-    const db = shortlist(70, async (id) => {
-      most = Math.max(most, ++now)
-      await new Promise((done) => setTimeout(done, 1))
-      now--
-      return named(id)
-    })
-    const rows = (await textOf(await routes.shortlist())).trim().split('\r\n')
-    expect(most).toBe(5)
-    expect(rows.slice(2).map((row) => [row.split(',')[0], row.split(',').at(-1)])).toEqual(
-      listed(50)
-        .slice(1)
-        .map(({ student_id, note }) => [`Ученик ${student_id}`, note]),
-    )
-    const [list, ...opened] = db.asked
-    expect(new Set(opened.map(({ args }) => (args as { p_student_id: string }).p_student_id)).size).toBe(50)
-    expect(opened).toHaveLength(50)
-    expect(list!.calls).toEqual([
-      ['select', 'student_id, note, profiles!shortlists_student_id_fkey!inner(id)'],
-      ['eq', 'owner_id', 'viewer-1'],
-      ['order', 'created_at', { ascending: false }],
-      ['order', 'id'],
-      ['limit', 50],
+    const db = shortlist(named('Ученик А', 'первый'), named('Ученик Б', null), named('Ученик В', 'третий'))
+    const rows = (await textOf(await routes.shortlist())).trim().split('\r\n').slice(1)
+    expect(rows.map((row) => [row.split(',')[0], row.split(',').at(-1)])).toEqual([
+      ['Ученик А', 'первый'],
+      ['Ученик Б', ''],
+      ['Ученик В', 'третий'],
     ])
+    // The function takes no owner: it is always the list of who asks
+    expect(db.asked).toEqual([{ from: 'rpc:committee_shortlist_detail', args: undefined, calls: [] }])
     expect(world.track).toHaveBeenCalledExactlyOnceWith(
       'export_created',
       { format: 'csv', scope: 'shortlist' },
@@ -243,30 +218,10 @@ describe('a shortlist', () => {
     )
   })
 
-  it('leaves out who has closed the profile meanwhile, and keeps each note with its student', async () => {
-    as(committee)
-    const all = [
-      { student_id: 'a', note: 'первый' },
-      { student_id: 'b', note: 'ушёл' },
-      { student_id: 'c', note: 'третий' },
-    ]
-    given(({ from, args }) => {
-      if (from === 'shortlists') return { data: all }
-      const { p_student_id: id } = args as { p_student_id: string }
-      return id === 'b' ? refused('student_not_found', 'P0002') : named(id)
-    })
-    const rows = (await textOf(await routes.shortlist())).trim().split('\r\n').slice(1)
-    expect(rows.map((row) => [row.split(',')[0], row.split(',').at(-1)])).toEqual([
-      ['Ученик a', 'первый'],
-      ['Ученик c', 'третий'],
-    ])
-  })
-
   it('stops at the limit of the hour, and there is no half of a file', async () => {
     as(committee)
-    const db = shortlist(20, (id) => (id === 'student-7' ? refused('rate_limited', 'PT429') : named(id)))
+    given(() => refused('rate_limited', 'PT429'))
     expect(await refusal(await routes.shortlist())).toEqual(no(429, 'rate_limited'))
-    expect(db.asked).toHaveLength(1 + 10)
     expect(world.track).not.toHaveBeenCalled()
   })
 
@@ -274,10 +229,10 @@ describe('a shortlist', () => {
     'has no mark, no contact and no id in the %s, and a formula stays a text',
     async (format) => {
       as(committee)
-      shortlist(1, () => ({ data: detailOf({ full_name: FORMULA }) }))
+      shortlist(named(FORMULA, '=2+2 Грант; срочно'))
       const bytes = await bytesOf(await routes.shortlist(`?format=${format}`))
       const everything = format === 'csv' ? Buffer.from(bytes).toString() : [...unzip(bytes).values()].join('\n')
-      for (const secret of [...SECRETS, 'student-0']) expect(everything).not.toContain(secret)
+      for (const secret of SECRETS) expect(everything).not.toContain(secret)
       const note = '=2+2 Грант; срочно'
       if (format === 'csv') {
         const [, row] = everything.split('\r\n')

@@ -3,7 +3,7 @@
 -- Base bodies: get_work, showcase_works, showcase_work, global_search and can_view_work of 20261225000200 (Δ4 with G7), the rest of
 -- 0600, 0900 and 1100. Gap fills (PROGRESS.md › P5 › Decisions): G1, G3 and G7 in review_work, G5 and G11 in
 -- committee_search, G6 and G8 in moderate_work, G8 in reports_after_update, G9 at the grants of reports, G10 at the files in Storage,
--- G12 in stats, G13 in global_search, G14 in set_committee_visibility.
+-- G12 in stats, G13 in global_search, G14 in set_committee_visibility, G15 is committee_shortlist_detail.
 
 -- 1. Moderation state on works (docs/01 §7.9) ------------------------------------------------------
 alter table public.works
@@ -633,3 +633,30 @@ begin
   perform private.audit(case when p_visible then 'committee.opt_in' else 'committee.opt_out' end, 'profiles', v_uid::text, v_p.school_id);
   return p_visible;
 end $$;
+
+-- 12. G15: the list of a committee for a file, each student once through the audited function. It is one transaction: when the limit of the
+-- hour refuses one of them, the views noted until then are taken back too, because nobody gets a file.
+create or replace function public.committee_shortlist_detail()
+returns table (student jsonb, note text) language plpgsql security definer set search_path = ''
+as $$
+declare r record;
+begin
+  if not (private.is_committee() or private.is_admin()) then raise exception 'forbidden' using errcode = '42501'; end if;
+  for r in
+    select s.student_id, s.note as words
+    from public.shortlists s
+    join public.profiles p on p.id = s.student_id and p.role = 'student' and p.committee_visible and p.school_verified_at is not null
+    where s.owner_id = (select auth.uid())
+    order by s.created_at desc, s.id
+    limit 50
+  loop
+    begin
+      student := public.committee_student_detail(r.student_id);
+    exception when no_data_found then continue;   -- has closed the profile in this very moment
+    end;
+    note := r.words;
+    return next;
+  end loop;
+end $$;
+revoke execute on function public.committee_shortlist_detail() from public, anon;
+grant execute on function public.committee_shortlist_detail() to authenticated, service_role;
