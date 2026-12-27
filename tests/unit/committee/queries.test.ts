@@ -238,6 +238,24 @@ describe('a portfolio', () => {
     expect(page.portfolio.projects).toMatchObject([{ title: 'Работа 2', team: true, files: null }])
   })
 
+  it('links: those of a public work, which everybody reads; of a work for the school only that it has some', async () => {
+    const links = [{ url: 'https://youtu.be/abc', label: 'youtu.be', kind: 'video' }]
+    const read = async (visibility: string, of: unknown[] = links) => {
+      functions({
+        committee_student_detail: { data: { ...detail, works: [work(1, 'research')] } },
+        get_work: { data: { ...opened(1), visibility, links: of, files: [] } },
+      })
+      const page = await getStudentPortfolio(id(1), 'ru')
+      if (page.state !== 'ok') throw new Error(page.state)
+      return page.portfolio.research[0]!.links
+    }
+    expect(await read('public')).toMatchObject([{ url: 'https://youtu.be/abc' }])
+    expect(await read('school')).toBe('school')
+    expect(await read('school', [])).toEqual([])
+    portfolio()
+    expect(JSON.stringify(await getStudentPortfolio(id(1), 'ru'))).not.toContain('"links":null')
+  })
+
   it('speaks the language of the reader', async () => {
     portfolio()
     const page = await getStudentPortfolio(id(1), 'en')

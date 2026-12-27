@@ -3,7 +3,7 @@
 import type { ArtName } from '@/config/art'
 import type { Category } from '@/config/categories'
 import type { CertificateKind } from '@/features/certificates/types'
-import type { WorkFileItem } from '@/features/works/types'
+import type { WorkFileItem, WorkLink } from '@/features/works/types'
 
 export const HOURS_STEPS = [10, 25, 50] as const
 export const COMMITTEE_GRADES = [9, 10, 11] as const
@@ -58,6 +58,8 @@ export type PortfolioWork = {
   team: boolean
   /** null when this viewer may not open them */
   files: WorkFileItem[] | null
+  /** Videos and repositories. Those of a public work are open to everybody; `'school'`: it has some for the school alone. */
+  links: WorkLink[] | 'school'
 }
 export type PortfolioCertificate = {
   code: string

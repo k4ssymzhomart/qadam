@@ -98,7 +98,7 @@ function stored(id: string, mine: boolean) {
     ...work(id),
     ...(mine && { last_grade: 4711, reviews: [{ grade: 4711, comment: 'СЕКРЕТНЫЙ ОТЗЫВ' }] }),
     body: null,
-    links: [],
+    links: [{ url: `https://youtu.be/${id}` }],
     cover_path: null,
     author_label: 'Аружан С.',
     defended: false,
@@ -218,6 +218,13 @@ describe('«Как меня видит комиссия»', () => {
       ['school', null],
       ['public', ['1 Файл 1 · PNG', '2 Файл 2 · PDF']],
       ['held', null],
+    ])
+    // A committee opens the links of a public work only, and that is what I see here
+    expect(projects.map(({ links }) => (links === 'school' ? links : links.map(({ url }) => url)))).toEqual([
+      'school',
+      [],
+      ['https://youtu.be/public'],
+      [],
     ])
     expect(db.asked.filter(({ from }) => from.startsWith('rpc:')).map(({ from, args }) => [from, args])).toEqual([
       ['rpc:get_work', { p_work_id: 'mine' }],

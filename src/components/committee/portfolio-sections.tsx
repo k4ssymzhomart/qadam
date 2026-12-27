@@ -7,6 +7,7 @@ import { SettingsSection } from '@/components/ui/settings-section'
 import { StatusPill } from '@/components/ui/status-pill'
 import { Tag } from '@/components/ui/tag'
 import { VerifiedBadge } from '@/components/ui/verified-badge'
+import { LinkRow } from '@/components/works/link-row'
 import type { Portfolio, PortfolioWork } from '@/features/committee/types'
 import { hoursText } from '@/lib/hours'
 import { PortfolioFiles, type FileUrlAction } from './portfolio-files'
@@ -75,7 +76,7 @@ function Work({ work, school, getFileUrl }: { work: PortfolioWork; school: strin
   const t = useTranslations('committee')
   const tProjects = useTranslations('projects')
   const tUi = useTranslations('ui')
-  const { id, title, summary, subject, reviewer, reviewedOn: date, defendedOn, team, files } = work
+  const { id, title, summary, subject, reviewer, reviewedOn: date, defendedOn, team, files, links } = work
   const verified = !date
     ? tUi('verified')
     : reviewer
@@ -101,6 +102,14 @@ function Work({ work, school, getFileUrl }: { work: PortfolioWork; school: strin
       </p>
       {summary && <p className="max-w-reading whitespace-pre-line wrap-anywhere">{summary}</p>}
       {files && files.length > 0 && <PortfolioFiles workId={id} title={title} files={files} getFileUrl={getFileUrl} />}
+      {links === 'school' && <p className="text-small text-muted">{t('linksForSchool')}</p>}
+      {links !== 'school' && links.length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {links.map((link) => (
+            <LinkRow key={link.url} link={link} testId="portfolio-link" />
+          ))}
+        </ul>
+      )}
     </li>
   )
 }

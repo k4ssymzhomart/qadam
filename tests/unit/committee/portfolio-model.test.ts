@@ -94,6 +94,7 @@ describe('fromCommitteeDetail', () => {
           defendedOn: '18 декабря 2026 г.',
           team: false,
           files: null,
+          links: [],
         },
       ],
       projects: [
@@ -107,6 +108,7 @@ describe('fromCommitteeDetail', () => {
           defendedOn: null,
           team: true,
           files: null,
+          links: [],
         },
       ],
       certificates: [
@@ -233,6 +235,7 @@ describe('fromCommitteeDetail', () => {
         defendedOn: null,
         team: false,
         files: null,
+        links: [],
       },
     ])
     expect(odd).toMatchObject({

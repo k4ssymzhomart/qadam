@@ -3,11 +3,10 @@
 import 'server-only'
 import { summarizeHours } from '@/features/profile/hours'
 import { check, readContent, type StoredWork } from '@/features/works/queries'
-import type { WorkFileItem } from '@/features/works/types'
 import type { Locale } from '@/i18n/locales'
 import type { Viewer } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
-import { fromCommitteeDetail } from './portfolio'
+import { fromCommitteeDetail, toMaterials, type Materials } from './portfolio'
 import { portfolioFormat } from './queries'
 import type { Portfolio, PortfolioWork } from './types'
 
@@ -131,30 +130,30 @@ export const getOwnDetail = async (viewer: Viewer, now = new Date()) => toDetail
  * my team by somebody else: what everybody may read. null: only the card of the work. A committee opens more of it when that
  * teammate is open to committees, but whether they are is not for me to know.
  */
-async function readFiles(
+async function readMaterials(
   { id, author_id, visibility }: Rows['works'][number],
   viewer: Viewer,
   locale: Locale,
-): Promise<WorkFileItem[] | null> {
+): Promise<Materials | null> {
   const mine = author_id === viewer.id
   if (!mine && visibility !== 'public') return null
   const supabase = await createClient()
   const { data, error } = await supabase.rpc(mine ? 'get_work' : 'showcase_work', { p_work_id: id })
   check('portfolio.work', error)
   const work = data as unknown as StoredWork | null
-  return work && (await readContent(supabase, work, locale)).files
+  return work && toMaterials(await readContent(supabase, work, locale), visibility)
 }
 
 /** «Как меня видит комиссия»: the page of a committee, made from my own rows. Works that only the school's staff see are not in it. */
 export async function getOwnPortfolio(viewer: Viewer, locale: Locale): Promise<Portfolio> {
   const rows = await readRows(viewer)
   const works = rows.works.filter(({ visibility }) => visibility !== 'private')
-  const [format, files] = await Promise.all([
+  const [format, materials] = await Promise.all([
     portfolioFormat(locale),
-    Promise.all(works.map(async (work) => [work.id, await readFiles(work, viewer, locale)] as const)),
+    Promise.all(works.map(async (work) => [work.id, await readMaterials(work, viewer, locale)] as const)),
   ])
   const portfolio = fromCommitteeDetail(toDetail({ ...rows, works }, new Date()).detail, format)
-  const filesOf = new Map(files)
-  const withFiles = (list: PortfolioWork[]) => list.map((work) => ({ ...work, files: filesOf.get(work.id) ?? null }))
+  const of = new Map(materials)
+  const withFiles = (list: PortfolioWork[]) => list.map((work) => ({ ...work, ...of.get(work.id) }))
   return { ...portfolio, research: withFiles(portfolio.research), projects: withFiles(portfolio.projects) }
 }

@@ -1541,7 +1541,8 @@
     "noHours": "No confirmed hours yet.",
     "noteFor": "Note: {name}",
     "removeNamed": "Remove: {name}",
-    "signedOut": "You're signed out, and the note isn't saved. Copy the text and sign in again."
+    "signedOut": "You're signed out, and the note isn't saved. Copy the text and sign in again.",
+    "linksForSchool": "Only the school can see the links in this work."
   },
   "admin": {
     "byRole": {

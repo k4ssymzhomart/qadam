@@ -18,14 +18,14 @@ import {
   type PublicSchool,
   type StoredWork,
 } from '@/features/works/queries'
-import type { WorkFileItem } from '@/features/works/types'
+import type { WorkVisibility } from '@/features/works/types'
 import { locales, type Locale } from '@/i18n/locales'
 import type { Viewer } from '@/lib/auth/viewer'
 import { formatDateWithYear, formatShortDate } from '@/lib/dates'
 import { formatGrade } from '@/lib/grade'
 import { createClient } from '@/lib/supabase/server'
 import { COMMITTEE_PAGE, toRpcArgs } from './filters'
-import { fromCommitteeDetail, type PortfolioFormat } from './portfolio'
+import { fromCommitteeDetail, toMaterials, type Materials, type PortfolioFormat } from './portfolio'
 import type { CommitteeQuery, Portfolio, PortfolioWork, ProfileView, StudentCardItem, StudentsPage } from './types'
 
 /** What `committee_search` returns at most in one call */
@@ -155,12 +155,12 @@ export async function portfolioFormat(locale: Locale): Promise<PortfolioFormat> 
   }
 }
 
-/** What `get_work` gives this viewer; null for a team's work whose author is not open to committees. */
-async function filesOf(supabase: Client, id: string, locale: Locale): Promise<WorkFileItem[] | null> {
+/** What `get_work` gives this viewer; nothing for a team's work whose author is not open to committees. */
+async function materialsOf(supabase: Client, id: string, locale: Locale): Promise<Materials | null> {
   const { data, error } = await supabase.rpc('get_work', { p_work_id: id })
   check('committee.work', error)
-  const work = data as unknown as StoredWork | null
-  return work && (await readContent(supabase, work, locale)).files
+  const work = data as unknown as (StoredWork & { visibility: WorkVisibility }) | null
+  return work && toMaterials(await readContent(supabase, work, locale), work.visibility)
 }
 
 /**
@@ -184,7 +184,7 @@ export async function getStudentPortfolio(id: string, locale: Locale): Promise<S
   const [supabase, format] = await Promise.all([createClient(), portfolioFormat(locale)])
   const portfolio = fromCommitteeDetail(data, format)
   const withFiles = (works: PortfolioWork[]) =>
-    Promise.all(works.map(async (work) => ({ ...work, files: await filesOf(supabase, work.id, locale) })))
+    Promise.all(works.map(async (work) => ({ ...work, ...(await materialsOf(supabase, work.id, locale)) })))
   const [research, projects, starred] = await Promise.all([
     withFiles(portfolio.research),
     withFiles(portfolio.projects),

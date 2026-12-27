@@ -28,6 +28,7 @@ const work = (id: string, more: Partial<PortfolioWork> = {}): PortfolioWork => (
   defendedOn: null,
   team: false,
   files: [],
+  links: [],
   ...more,
 })
 const certificate: PortfolioCertificate = {
@@ -115,7 +116,7 @@ describe('PortfolioView: no mark, ever (R6)', () => {
     >()
     expectTypeOf<keyof Extract<Props, { mode: 'preview' }>>().toEqualTypeOf<'mode' | 'portfolio' | 'getFileUrl'>()
     expectTypeOf<keyof PortfolioWork>().toEqualTypeOf<
-      'id' | 'title' | 'summary' | 'subject' | 'reviewer' | 'reviewedOn' | 'defendedOn' | 'team' | 'files'
+      'id' | 'title' | 'summary' | 'subject' | 'reviewer' | 'reviewedOn' | 'defendedOn' | 'team' | 'files' | 'links'
     >()
     expectTypeOf<keyof PortfolioCertificate>().toEqualTypeOf<'code' | 'kind' | 'title' | 'issuedOn' | 'hours'>()
     // Words only («10 класс»), so the number of a mark does not fit in either
@@ -222,6 +223,24 @@ describe('PortfolioView: the same for both', () => {
     await act(async () => void fireEvent.click(within(file!).getByRole('button')))
     await screen.findByTestId('file-preview')
     expect(getFileUrl).toHaveBeenCalledExactlyOnceWith({ workId: 'r1', fileId: 'f1', download: false })
+  })
+
+  it('a video of a public work opens in a new tab, and nothing of the page goes with it', () => {
+    const link = { url: 'https://youtu.be/abc', label: 'youtu.be', kind: 'video' as const }
+    show(committee({ ...portfolio, research: [], projects: [work('p1', { files: null, links: [link] })] }))
+    const row = screen.getByTestId('portfolio-link')
+    const open = within(row).getByRole('link')
+    expect(open.getAttribute('href')).toBe(link.url)
+    expect(open.getAttribute('target')).toBe('_blank')
+    expect(open.getAttribute('rel')).toBe('noopener noreferrer nofollow ugc')
+    expect(screen.queryByText(t.linksForSchool)).toBeNull()
+  })
+
+  it.each(['committee', 'preview'] as const)('links that only the school opens are named (%s)', (mode) => {
+    const some = { ...portfolio, research: [], projects: [work('p1', { links: 'school' })] }
+    show(mode === 'committee' ? committee(some) : preview(some))
+    expect(screen.getByTestId('portfolio-work').textContent).toContain(t.linksForSchool)
+    expect(screen.queryByTestId('portfolio-link')).toBeNull()
   })
 
   it('certificates and hours; an action without a title has a neutral word', () => {
