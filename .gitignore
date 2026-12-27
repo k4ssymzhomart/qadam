@@ -15,6 +15,7 @@
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+/tests/load/.out/
 
 # next.js
 /.next/

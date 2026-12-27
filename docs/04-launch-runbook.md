@@ -1123,7 +1123,7 @@ declare
   v_kinds text[];
   v_try int := 0;
 begin
-  select * into v_c from public.campaigns where id = p_campaign_id for update;   -- serialises stock and dedupe per campaign
+  select * into v_c from public.campaigns where id = p_campaign_id for no key update;   -- serialises stock and dedupe; not «for update», see PROGRESS.md › P6 › G2
   if not found then raise exception 'campaign_not_found' using errcode = 'P0002'; end if;
   select * into v_coupon from public.coupons where campaign_id = p_campaign_id and user_id = p_user_id;
   if found then return v_coupon; end if;                                         -- idempotent
