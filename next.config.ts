@@ -11,7 +11,10 @@ const privateHeaders = [
 const nextConfig: NextConfig = {
   images: { unoptimized: true },
   // The PDF routes read their fonts from the disk while they run, which the build cannot see (docs/03 §14.4).
-  outputFileTracingIncludes: { '/api/export/**': ['./assets/fonts/*.pdf.ttf', './assets/pdf/**'] },
+  outputFileTracingIncludes: {
+    '/api/export/**': ['./assets/fonts/*.pdf.ttf', './assets/pdf/**'],
+    '/api/certificates/**': ['./assets/fonts/*.pdf.ttf', './assets/pdf/**'],
+  },
   async rewrites() {
     return [{ source: '/offline', destination: '/offline.html' }]
   },
