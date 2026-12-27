@@ -179,6 +179,15 @@ describe('completePendingLaunchProfile, through the callback (P2-S13)', () => {
     expect(rpc).not.toHaveBeenCalled()
   })
 
+  it('more than five minutes at Google: from the start page back to the campaign, for as long as its form is kept', async () => {
+    expect(await visit('/auth/callback?error=expired')).toBe('http://localhost:3000/go/binom?auth_error=google')
+    expect(jar.has(LAUNCH_COOKIE)).toBe(false)
+    expect(await visit('/auth/callback?error=expired')).toBe('http://localhost:3000/login?error=auth_callback')
+    jar.set(LAUNCH_COOKIE, 'garbage')
+    expect(await visit('/auth/callback?error=expired')).toBe('http://localhost:3000/login?error=auth_callback')
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
   it('never blocks the redirect, and logs a code instead of personal data', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     rpc.mockResolvedValue({ error: { code: 'P0001', message: 'Аружан already_onboarded' } })

@@ -14,6 +14,7 @@ import { getSiteUrl } from '@/lib/site-url'
 import { createClient, createLetterClient } from '@/lib/supabase/server'
 import { maskEmail } from './email'
 import { forgetSignUp, rememberSignUp, settleAfterCode } from './first-password'
+import { chooseAccount } from './google'
 import { syncLocaleCookie } from './locale'
 import { withAuthRetry } from './retry'
 import { Email, NewPassword, Otp } from './schemas'
@@ -71,7 +72,7 @@ export async function startGoogle(form: FormData): Promise<void> {
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}` },
+    options: { redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`, queryParams: chooseAccount },
   })
   if (error) log('auth.google', error)
   redirect(error || !data.url ? '/login?error=oauth_start' : data.url)

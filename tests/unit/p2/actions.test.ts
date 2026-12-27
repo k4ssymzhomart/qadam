@@ -118,6 +118,12 @@ describe('startGoogle', () => {
     expect(target().origin).toBe('https://preview-1.test')
     expect(target().searchParams.get('next')).toBe('/onboarding?role=teacher')
   })
+  it('has Google show its accounts: the next person on this phone is somebody else (docs/04 FM-24)', async () => {
+    await expect(a.startGoogle(form({}))).rejects.toThrow('REDIRECT https://google.test/o')
+    expect(auth.signInWithOAuth.mock.calls[0]![0]).toMatchObject({
+      options: { queryParams: { prompt: 'select_account' } },
+    })
+  })
   it('never forwards to a foreign address', async () => {
     await expect(a.startGoogle(form({ next: '//evil.test' }))).rejects.toThrow('REDIRECT')
     expect(target().origin).toBe('https://preview-2.test')

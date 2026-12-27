@@ -88,8 +88,14 @@ type Answer =
   | { person: TestUser; meanwhile?: () => Promise<unknown> }
   /** «Отмена» */
   | 'cancelled'
+  /** An answer after more than five minutes */
+  | 'late'
   /** «403: disallowed_useragent», a page that leads nowhere */
   | 'refused'
+
+/** Where Auth sends a sign-in that has run out: it no longer knows its page */
+export const LATE_RETURN =
+  '/?error=invalid_request&error_code=bad_oauth_state&error_description=OAuth+state+has+expired'
 
 /**
  * Google as this app meets it: people are sent there and come back as `answer` says, through the real `/auth/callback`. Gives
@@ -118,6 +124,7 @@ export async function meetGoogle(context: BrowserContext, answer: Answer): Promi
 
     const back = new URL(asked.searchParams.get('redirect_to')!)
     await keepLaunchCookie()
+    if (answer === 'late') return show(`<script>location.replace(${JSON.stringify(BASE_URL + LATE_RETURN)})</script>`)
     if (answer === 'cancelled') back.searchParams.set('error', 'access_denied')
     else {
       back.searchParams.set('code', await codeFor(context, answer.person, asked))

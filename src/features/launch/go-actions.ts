@@ -9,6 +9,7 @@ import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { getLocale } from 'next-intl/server'
 import { PRIVACY_VERSION } from '@/config/legal'
+import { chooseAccount } from '@/features/auth/google'
 import { flushTelegram } from '@/features/notifications/telegram-fanout'
 import { readClaims } from '@/lib/auth/claims'
 import { createClient } from '@/lib/supabase/server'
@@ -67,7 +68,10 @@ export async function startLaunchGoogle(
     await createClient()
   ).auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(goPath(slug))}` },
+    options: {
+      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(goPath(slug))}`,
+      queryParams: chooseAccount,
+    },
   })
   if (error) logFailure('google', error)
   redirect(error || !data?.url ? `${goPath(slug)}?auth_error=google` : data.url)

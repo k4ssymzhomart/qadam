@@ -21,6 +21,7 @@ import {
   createNewcomer,
   dropLaunch,
   IN_APP,
+  LATE_RETURN,
   launchCookieOf,
   meetGoogle,
   ON_ITS_OWN,
@@ -496,6 +497,8 @@ test('from the form through Google to the coupon: name and class come along in a
   await expect(page.getByTestId('coupon-holder')).toHaveText('Аружан · 9 класс')
 
   expect(visits.map((url) => url.searchParams.get('provider'))).toEqual(['google'])
+  // Google shows its accounts: on a phone that is handed on, the next student is somebody else (docs/04 FM-24, FM-42)
+  expect(visits[0]!.searchParams.get('prompt')).toBe('select_account')
   const coupon = await couponOf(campaign, person)
   expect(coupon).toMatchObject({ status: 'active', is_test: true })
   await expect(code(page)).toHaveText(printed(coupon!.short_code))
@@ -609,6 +612,27 @@ test('Google was cancelled: the form is there again with a word about it, and no
 
   await notice(page).getByRole('button', { name: 'Открыть в браузере' }).click()
   await expect(page.getByTestId('go-inapp-sheet')).toContainText('Скопировать ссылку')
+})
+
+// P6-S8 · L1, docs/04 §3.6: Auth keeps a sign-in for five minutes and then knows no other way back than the start page
+test('who needs longer than five minutes at Google comes back to the campaign and reads what to do', async ({
+  page,
+  context,
+}) => {
+  const { slug } = await createCampaign()
+  await meetGoogle(context, 'late')
+  await open(page, `/go/${slug}`)
+  await fillIn(page)
+  await toGoogle(page).click()
+  await expect(page).toHaveURL(`/go/${slug}?auth_error=google`)
+  await expect(notice(page)).toHaveAttribute('data-reason', 'google')
+  await hydrated(page)
+  await expect(firstName(page)).toHaveValue('')
+
+  // Nothing of the form is left, so another return like this one is nobody's
+  await page.goto(LATE_RETURN)
+  await expect(page).toHaveURL('/login?error=auth_callback')
+  await expect(page.getByRole('alert').filter({ visible: true }).first()).toContainText('Не получилось войти')
 })
 
 // P6-S8 · L1

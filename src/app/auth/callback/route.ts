@@ -2,7 +2,11 @@
 // goes to /login, which turns the code into copy through authError().
 import { NextResponse, type NextRequest } from 'next/server'
 import { syncLocaleCookie } from '@/features/auth/locale'
-import { completePendingLaunchProfile, dropPendingLaunchProfile } from '@/features/launch/complete-profile'
+import {
+  completePendingLaunchProfile,
+  dropPendingLaunchProfile,
+  pendingLaunchPath,
+} from '@/features/launch/complete-profile'
 import { safeNext } from '@/lib/auth/routes'
 import { isOtherBrowser } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
@@ -10,7 +14,8 @@ import { createClient } from '@/lib/supabase/server'
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const next = safeNext(searchParams.get('next'))
+  // From the start page nobody knows any more where to: then the form of a launch does, for as long as it is kept
+  const next = safeNext(searchParams.get('next') ?? (await pendingLaunchPath()))
   const launch = next.startsWith('/go/')
 
   if (code) {

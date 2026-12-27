@@ -61,6 +61,16 @@ export async function onboardStudent(
 // Never the message: it can quote the row, names included.
 const logFailure = (code: string) => console.error({ scope: 'launch.complete_profile', code })
 
+/** `/go/<slug>` while a sign-in begun there is under way */
+export async function pendingLaunchPath(): Promise<string | null> {
+  const raw = (await cookies()).get(LAUNCH_COOKIE)?.value
+  try {
+    return raw ? `/go/${decodeLaunchCookie(raw).slug}` : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * The form of /go belongs to the sign-in it was sent with. When that one is cancelled or fails, or when somebody starts
  * another one from /login, nothing of it may reach the next person on this phone.

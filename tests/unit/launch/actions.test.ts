@@ -140,7 +140,10 @@ describe('startLaunchGoogle', () => {
     expect(options).toEqual({ httpOnly: true, secure: false, sameSite: 'lax', path: '/', maxAge: 900 })
     expect(world.google).toHaveBeenCalledWith({
       provider: 'google',
-      options: { redirectTo: 'https://preview.example.test/auth/callback?next=%2Fgo%2Fbinom' },
+      options: {
+        redirectTo: 'https://preview.example.test/auth/callback?next=%2Fgo%2Fbinom',
+        queryParams: { prompt: 'select_account' }, // the next student on this phone is somebody else (FM-24)
+      },
     })
   })
 
