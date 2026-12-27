@@ -5,6 +5,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getLocale } from 'next-intl/server'
 import { z } from 'zod'
+import { dropPendingLaunchProfile } from '@/features/launch/complete-profile'
 import { loginHref } from '@/lib/auth/login-href'
 import { onboardingHref, safeNext } from '@/lib/auth/routes'
 import { requireUserId } from '@/lib/auth/viewer'
@@ -64,6 +65,7 @@ export async function startGoogle(form: FormData): Promise<void> {
     return typeof v === 'string' && v ? v : undefined
   }
   const next = destination({ next: text('next'), role: text('role') })
+  await dropPendingLaunchProfile()
   const h = await headers()
   const origin = h.get('origin') ?? `https://${h.get('x-forwarded-host') ?? h.get('host')}`
   const supabase = await createClient()

@@ -158,6 +158,22 @@ describe('completePendingLaunchProfile, through the callback (P2-S13)', () => {
     expect(jar.has(LAUNCH_COOKIE)).toBe(false)
   })
 
+  it('keeps nothing of the form when the sign-in is cancelled or fails: the next person has another name (N6)', async () => {
+    for (const [answer, code] of [
+      ['error=access_denied', undefined],
+      ['code=c', 'unexpected_failure'],
+      ['code=c', 'pkce_code_verifier_not_found'],
+    ] as const) {
+      exchange.mockResolvedValueOnce({ error: code ? { code } : null })
+      jar.set(LAUNCH_COOKIE, encodeLaunchCookie(launch))
+      expect(await visit(`/auth/callback?${answer}&next=/go/binom`)).toContain('/go/binom?auth_error=')
+      expect(jar.has(LAUNCH_COOKIE)).toBe(false)
+      exchange.mockReset().mockResolvedValue({ error: null })
+      await visit('/auth/callback?code=d&next=/go/binom')
+    }
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
   it('never blocks the redirect, and logs a code instead of personal data', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     rpc.mockResolvedValue({ error: { code: 'P0001', message: 'Аружан already_onboarded' } })

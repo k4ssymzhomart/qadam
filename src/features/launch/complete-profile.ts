@@ -61,6 +61,14 @@ export async function onboardStudent(
 // Never the message: it can quote the row, names included.
 const logFailure = (code: string) => console.error({ scope: 'launch.complete_profile', code })
 
+/**
+ * The form of /go belongs to the sign-in it was sent with. When that one is cancelled or fails, or when somebody starts
+ * another one from /login, nothing of it may reach the next person on this phone.
+ */
+export const dropPendingLaunchProfile = async (): Promise<void> => {
+  ;(await cookies()).delete(LAUNCH_COOKIE)
+}
+
 /** Never throws: a student who signed in always reaches /go, where the form shows again if this did not work. */
 export async function completePendingLaunchProfile(supabase: SupabaseClient<Database>, next: string): Promise<void> {
   try {

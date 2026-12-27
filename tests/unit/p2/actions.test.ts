@@ -26,6 +26,7 @@ let updateError: Answer['error'] = null
 const requestHeaders = new Map<string, string>()
 const track = vi.fn<(event: string, props: unknown, who: unknown) => Promise<void>>()
 const flushTelegram = vi.fn()
+const forget = vi.fn()
 
 vi.mock('next/navigation', () => ({
   redirect: (to: string) => {
@@ -34,7 +35,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('next/headers', () => ({
   headers: async () => ({ get: (n: string) => requestHeaders.get(n) ?? null }),
-  cookies: async () => ({ get: () => undefined, has: () => true, set: () => {}, delete: () => {} }),
+  cookies: async () => ({ get: () => undefined, has: () => true, set: () => {}, delete: forget }),
 }))
 vi.mock('next/server', () => ({ after: (fn: () => unknown) => fn() }))
 vi.mock('next/cache', () => ({ refresh: () => {} }))
@@ -121,6 +122,14 @@ describe('startGoogle', () => {
     await expect(a.startGoogle(form({ next: '//evil.test' }))).rejects.toThrow('REDIRECT')
     expect(target().origin).toBe('https://preview-2.test')
     expect(target().searchParams.get('next')).toBe('/')
+  })
+  it('takes along nothing that somebody else has typed on /go before (N6)', async () => {
+    forget.mockClear()
+    auth.signInWithOAuth.mockImplementationOnce(async () => {
+      expect(forget).toHaveBeenCalledExactlyOnceWith('qadam_launch')
+      return { data: { url: 'https://google.test/o' }, error: null }
+    })
+    await expect(a.startGoogle(form({ next: '/go/binom' }))).rejects.toThrow('REDIRECT https://google.test/o')
   })
   it('reports a failed start on /login', async () => {
     auth.signInWithOAuth.mockResolvedValueOnce({ data: { url: null }, error: { code: 'x' } })
