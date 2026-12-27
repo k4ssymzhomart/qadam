@@ -9,6 +9,7 @@ import { getWaitingCounts } from '@/features/admin/queries'
 import { ReapplyForm } from '@/features/onboarding/components/reapply-form'
 import { getActiveSchools } from '@/features/onboarding/queries'
 import { Inbox } from '@/features/reviews/components/inbox'
+import { DotInStep } from '@/features/reviews/components/inbox-dot'
 import { getTeacherInbox } from '@/features/reviews/queries'
 import { RefreshOnReturn } from '@/features/volunteer/components/refresh-on-return'
 import type { Locale } from '@/i18n/locales'
@@ -47,6 +48,7 @@ async function StaffInbox({ viewer }: { viewer: Viewer }) {
     <>
       <Inbox inbox={inbox} consent={waiting?.consent ?? 0} isSchoolAdmin={viewer.isSchoolAdmin} />
       <RefreshOnReturn />
+      <DotInStep waiting={inbox.sections.length > 0} />
     </>
   )
 }
