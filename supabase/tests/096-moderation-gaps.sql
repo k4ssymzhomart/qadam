@@ -1,7 +1,7 @@
--- P5 gap fills G1, G3, G5 to G10, G12 and G13 and the merge of Δ4's G7 (PROGRESS.md › P5 › Decisions): what a removed account keeps, who still reads a
+-- P5 gap fills G1, G3, G5 to G10, G12, G13 and G16 and the merge of Δ4's G7 (PROGRESS.md › P5 › Decisions): what a removed account keeps, who still reads a
 -- reported work, and that a decision is about the text the teacher has read. Team «Smart Astana»: timur leads, aru and s1 are members; work …0006 is theirs.
 begin;
-select plan(65);
+select plan(67);
 select tests.authenticate_as_service_role();
 -- a team work that waits for review, by timur
 insert into public.works (id, type, author_id, school_id, team_id, title, body, subject, visibility, author_display)
@@ -114,6 +114,10 @@ select tests.authenticate_as('committee');
 select results_eq($$ select count(*)::int, count(distinct r.student_id)::int from generate_series(0, 11) o,
                      lateral public.committee_search(p_query => 'Близнец', p_limit => 1, p_offset => o) r $$,
                   $$ values (12, 12) $$, 'nobody is skipped and nobody comes twice');
+-- G16: words without a letter are a question too
+select results_eq($$ select (select count(*)::int from public.committee_search(p_query => q)) from (values (' (( '), (':*'), ('\\\\'), ('%%')) as signs (q) $$,
+                  array[0, 0, 0, 0], 'signs without a letter find nobody, not everybody');
+select cmp_ok((select count(*)::int from public.committee_search(p_query => ' ')), '>', 0, 'no question lists everybody who is open');
 
 -- G. Two deputy heads hide the same work: the author hears it once (G6)
 select tests.authenticate_as('zavuch');

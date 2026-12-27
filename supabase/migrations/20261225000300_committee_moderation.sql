@@ -1,7 +1,7 @@
 -- Δ5 · P5 · committee masking, moderation, people search gate, defence date
 -- docs/03 §6.7 Δ5 [ROLE4, F1.3, F5.1, N9]; R6 (marks hidden from committees), R28 (school_admin-only moderation)
 -- Base bodies: get_work, showcase_works, showcase_work, global_search and can_view_work of 20261225000200 (Δ4 with G7), the rest of
--- 0600, 0900 and 1100. Gap fills (PROGRESS.md › P5 › Decisions): G1, G3 and G7 in review_work, G5 and G11 in
+-- 0600, 0900 and 1100. Gap fills (PROGRESS.md › P5 › Decisions): G1, G3 and G7 in review_work, G5, G11 and G16 in
 -- committee_search, G6 and G8 in moderate_work, G8 in reports_after_update, G9 at the grants of reports, G10 at the files in Storage,
 -- G12 in stats, G13 in global_search, G14 in set_committee_visibility, G15 is committee_shortlist_detail.
 
@@ -324,7 +324,7 @@ begin
          b.skills, b.interests, a.research_count, a.project_count, a.certificates_count, a.hours_total, a.rank
   from base b join agg a on a.id = b.id left join public.schools s on s.id = b.school_id
   where (a.research_count + a.project_count + a.certificates_count > 0 or a.hours_total > 0)   -- at least one verified item
-    and (v_tsq is null or b.search_tsv @@ v_tsq or b.display_name ilike v_like
+    and (v_like is null or b.search_tsv @@ v_tsq or b.display_name ilike v_like                          -- G16: signs alone leave no v_tsq
          or a.says_it)
     and (v_topics is null or b.interests && v_topics
          or a.on_topic)
