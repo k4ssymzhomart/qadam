@@ -192,7 +192,10 @@ export function Dialog({
       onClose()
     }
     onAfterClose?.()
-    restoreFocus(opener.current) // what was decided here may have taken the button away that has opened it
+    // What was decided here may have taken the button away that has opened it. A frame later: the page may know a better
+    // place than its heading, the next row for instance, and finds it with its next render (`useRowFocus`, `useNextFocus`).
+    const pressed = opener.current
+    requestAnimationFrame(() => restoreFocus(pressed))
   }
 
   // A tap on the backdrop targets the <dialog> itself; the inner wrapper covers the whole box.
