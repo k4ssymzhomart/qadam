@@ -257,7 +257,7 @@ describe('«Координаторы» (P6-S2)', () => {
     const [timur, dana] = screen.getAllByTestId('campaign-coordinator').map((row) => row.textContent)
     expect(timur).toContain('Тимур А. · 10 класс')
     expect(timur).toContain('11:03')
-    expect(timur).toContain('41')
+    expect(timur).toContain('погашено: 41')
     expect(dana).toContain(ru.launch.shift.recentEmpty)
     expect(dana).not.toContain('null')
   })

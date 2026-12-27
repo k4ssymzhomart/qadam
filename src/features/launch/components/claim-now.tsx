@@ -6,8 +6,9 @@ import { CouponStateView } from '@/components/launch/coupon-state'
 import { useServerClock } from '@/components/launch/use-server-clock'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
+import { usePolling } from '@/lib/polling'
 import { claimNow } from '../go-actions'
-import { CLAIM_RETRIES, CLAIM_RETRY_FROM_MS, CLAIM_RETRY_TO_MS } from '../config'
+import { CLAIM_RETRIES, CLAIM_RETRY_FROM_MS, CLAIM_RETRY_TO_MS, START_POLL_MS } from '../config'
 import { formatLeft } from '../time'
 import type { ClaimResult, CouponStateValues } from '../types'
 import { RefusalView } from './refusal-view'
@@ -42,8 +43,8 @@ const lost = (): ClaimResult => ({ retry: true })
 /** Three hundred phones must not come back in the same second. */
 const aMoment = () => CLAIM_RETRY_FROM_MS + Math.random() * (CLAIM_RETRY_TO_MS - CLAIM_RETRY_FROM_MS)
 
-type ClaimProps = Omit<ClaimNowProps, 'slug'> & { action: () => Promise<ClaimResult> }
-function Claim({ action, serverNow, opensAt, values, headingLevel: Heading = 'h1', account }: ClaimProps) {
+type ClaimProps = ClaimNowProps & { action: () => Promise<ClaimResult> }
+function Claim({ action, slug, serverNow, opensAt, values, headingLevel: Heading = 'h1', account }: ClaimProps) {
   const t = useTranslations('launch.go')
   const profile = useTranslations('launch.profile')
   const ui = useTranslations('ui')
@@ -76,7 +77,14 @@ function Claim({ action, serverNow, opensAt, values, headingLevel: Heading = 'h1
     return () => clearTimeout(timer)
   }, [asks, asked, early])
 
-  // The organiser has moved the start: the page is read again for the new time
+  // The organiser has moved the start: the page is read again for the new time. Earlier: a phone that counts down asks for it.
+  usePolling(
+    async () => {
+      if (opensAt && (await wasMoved(slug, opensAt))) router.refresh()
+    },
+    waiting ? START_POLL_MS : null,
+  )
+  // Later: the claim is refused.
   const refused = answer && !answer.retry ? answer : null
   const tooEarly = refused?.state === 'not_started'
   useEffect(() => {
@@ -132,6 +140,16 @@ function Claim({ action, serverNow, opensAt, values, headingLevel: Heading = 'h1
       {account}
     </form>
   )
+}
+
+async function wasMoved(slug: string, opensAt: string): Promise<boolean> {
+  const { createClient } = await import('@/lib/supabase/client') // `/go` loads without it, and few people wait here
+  const { data } = await createClient()
+    .from('campaigns')
+    .select('registration_starts_at')
+    .eq('slug', slug)
+    .maybeSingle()
+  return data !== null && Date.parse(data.registration_starts_at ?? '') !== Date.parse(opensAt)
 }
 
 const COLUMN = '@container flex w-full grow flex-col items-center gap-6 text-center md:grow-0'

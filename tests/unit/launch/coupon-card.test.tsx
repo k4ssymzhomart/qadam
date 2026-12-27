@@ -360,6 +360,18 @@ describe('the scan at the buffet', () => {
     expect(screen.queryByTestId('coupon-qr')).toBeNull()
     expect(vibrate).not.toHaveBeenCalled()
   })
+
+  it('and comes back by itself when the organiser gives it back', async () => {
+    await open(couponPage({ coupon: { status: 'void' } }))
+    says(row({ status: 'void', redeemed_at: null }))
+    await pass(CARD_POLL_SELDOM_MS)
+    expect(status()).toBe('void')
+    says(GOOD)
+    await pass(CARD_POLL_SELDOM_MS)
+    expect(status()).toBe('active')
+    expect(screen.getByTestId('coupon-qr')).toBeTruthy()
+    expect(saved()).toMatchObject({ status: 'active', qr_svg: SVG })
+  })
 })
 
 describe('without network', () => {

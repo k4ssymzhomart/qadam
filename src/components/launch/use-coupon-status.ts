@@ -109,7 +109,8 @@ export function useCouponStatus(
   }
 
   const pace = usePace()
-  const refresh = usePolling(ask, known.status === 'active' ? pace : null)
+  // A coupon that was cancelled by mistake is given back, often while its owner stands there with this page
+  const refresh = usePolling(ask, { active: pace, void: CARD_POLL_SELDOM_MS, redeemed: null }[known.status])
   useEffect(() => {
     const takeBack = () => asking.current?.abort(TAKEN_BACK)
     const intoPocket = () => {

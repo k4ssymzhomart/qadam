@@ -1,6 +1,12 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLAIM_RETRIES, CLAIM_RETRY_FROM_MS, CLAIM_RETRY_TO_MS, SLOW_NETWORK_AFTER_MS } from '@/features/launch/config'
+import {
+  CLAIM_RETRIES,
+  CLAIM_RETRY_FROM_MS,
+  CLAIM_RETRY_TO_MS,
+  SLOW_NETWORK_AFTER_MS,
+  START_POLL_MS,
+} from '@/features/launch/config'
 import type { ClaimResult, CouponStateName } from '@/features/launch/types'
 import ru from '../../../messages/ru.json'
 import { textOf } from '../p3/text-of'
@@ -12,6 +18,17 @@ const refresh = vi.fn()
 vi.mock('@/features/launch/go-actions', () => ({ claimNow: claim }))
 vi.mock('@/features/auth/actions', () => ({ signOut: vi.fn() }))
 vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useRouter: () => ({ refresh }) }))
+/** What the database says about the start, and what it was asked */
+const start = vi.fn<(...asked: string[]) => Promise<{ data: { registration_starts_at: string | null } | null }>>()
+vi.mock('@/lib/supabase/client', () => ({
+  createClient: () => ({
+    from: (table: string) => ({
+      select: (columns: string) => ({
+        eq: (column: string, value: string) => ({ maybeSingle: () => start(table, columns, column, value) }),
+      }),
+    }),
+  }),
+}))
 const { ClaimNow } = await import('@/features/launch/components/claim-now')
 
 const { go, coupon } = ru.launch
@@ -33,6 +50,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.stubGlobal('scrollTo', () => {})
   claim.mockImplementation(pending)
+  start.mockResolvedValue({ data: null })
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -128,6 +146,24 @@ describe('before it begins', () => {
     expect(claim).not.toHaveBeenCalled()
     await pass(CLAIM_RETRY_TO_MS)
     expect(claim).toHaveBeenCalledTimes(1)
+  })
+
+  it('the start is moved to an earlier hour: a phone that waits asks for it, and the page is read again', async () => {
+    start.mockResolvedValue({ data: { registration_starts_at: '2026-12-28T07:00:00+00:00' } })
+    const { rerender } = open(inSeconds(3_600))
+    await pass(START_POLL_MS * 3)
+    expect(start.mock.calls.length).toBeGreaterThanOrEqual(3)
+    expect(start).toHaveBeenLastCalledWith('campaigns', 'registration_starts_at', 'slug', 'binom')
+    expect(refresh).not.toHaveBeenCalled() // the same hour, written another way
+    start.mockResolvedValue({ data: { registration_starts_at: inSeconds(60) } })
+    await pass(START_POLL_MS)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    start.mockClear()
+    rerender(inIntl(ui(inSeconds(60), inSeconds(61))))
+    await pass(CLAIM_RETRY_TO_MS)
+    expect(claim).toHaveBeenCalledTimes(1)
+    await pass(START_POLL_MS * 2)
+    expect(start).not.toHaveBeenCalled() // it has begun: nothing to wait for
   })
 
   it('the start was moved meanwhile: the page is read again, and counts to the new one', async () => {

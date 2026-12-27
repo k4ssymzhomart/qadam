@@ -51,6 +51,8 @@ export const LAUNCH_COOKIE_MAX_AGE_S = 900
 export const GOOGLE_RECOVERY_MS = 180_000
 export const SLOW_NETWORK_AFTER_MS = 10_000
 export const CLAIM_RETRIES = 3
+/** A phone that waits for the start asks whether it was moved */
+export const START_POLL_MS = 15_000
 /** A random wait between these two, so that a full hall does not come back in the same second */
 export const CLAIM_RETRY_FROM_MS = 1_500
 export const CLAIM_RETRY_TO_MS = 3_000
