@@ -134,6 +134,21 @@ describe('ReviewPanel: what it asks', () => {
     expect(saysAbout(date)).toContain(t.defenceHelper)
   })
 
+  it('the date does not hide under the button: it comes into sight with the switch', async () => {
+    const seen: (string | null)[] = []
+    Element.prototype.scrollIntoView = function (this: Element, how) {
+      expect(how).toEqual({ block: 'nearest' }) // no further than it has to
+      seen.push(this.querySelector('input')?.getAttribute('data-testid') ?? null)
+    }
+    await opened()
+    await press(at('review-defence-toggle'))
+    expect(seen).toEqual(['review-defence-date'])
+    await press(at('review-defence-toggle'))
+    none('review-defence-date')
+    expect(seen).toHaveLength(1)
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+
   it('«Вернуть на доработку» asks only for the comment', async () => {
     await opened('Вернуть', 'reopen')
     none('review-decision-reviewed')

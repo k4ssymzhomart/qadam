@@ -37,6 +37,7 @@ export function ReviewFields({ mode, values, today, errors, onChange }: ReviewFi
   const tProjects = useTranslations('projects')
   const message = useMessage()
   const switchError = useId()
+  const date = useRef<HTMLDivElement>(null)
   const errorOf = (field: keyof ReviewFieldErrors) => {
     const error = errors[field]
     return error && message(error.key, error.values)
@@ -102,7 +103,11 @@ export function ReviewFields({ mode, values, today, errors, onChange }: ReviewFi
               trailingContent={
                 <Toggle
                   checked={defended}
-                  onCheckedChange={(on) => onChange('defended', on)}
+                  onCheckedChange={(on) => {
+                    flushSync(() => onChange('defended', on))
+                    // It comes under the button, which is always in sight: nobody signs a day that they have not seen
+                    if (on) date.current?.scrollIntoView?.({ block: 'nearest' })
+                  }}
                   aria-describedby={errors.defended ? switchError : undefined}
                   data-invalid={errors.defended ? true : undefined}
                   data-autofocus={mode === 'defence' || undefined}
@@ -118,17 +123,19 @@ export function ReviewFields({ mode, values, today, errors, onChange }: ReviewFi
             )}
           </div>
           {defended && (
-            <DateTimeField
-              type="date"
-              label={t('defenceDate')}
-              hint={t('defenceHelper')}
-              // A day that has not come yet is said at once: the picker of a phone lets it through
-              error={today && day > today ? t('dateInFuture') : errorOf('defendedOn')}
-              value={day}
-              max={today || undefined}
-              onChange={(event) => onChange('defendedOn', event.target.value)}
-              data-testid="review-defence-date"
-            />
+            <div ref={date} className="scroll-mb-4">
+              <DateTimeField
+                type="date"
+                label={t('defenceDate')}
+                hint={t('defenceHelper')}
+                // A day that has not come yet is said at once: the picker of a phone lets it through
+                error={today && day > today ? t('dateInFuture') : errorOf('defendedOn')}
+                value={day}
+                max={today || undefined}
+                onChange={(event) => onChange('defendedOn', event.target.value)}
+                data-testid="review-defence-date"
+              />
+            </div>
           )}
         </div>
       )}
