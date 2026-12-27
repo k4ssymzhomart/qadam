@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
 import { SectionHeader } from '@/components/ui/section-header'
 import { Tag } from '@/components/ui/tag'
 import type { HackathonStatus, OrganiserTeam, OrganiserView } from '../types'
@@ -8,14 +9,25 @@ import { SubmissionFiles } from './submission-files'
 /** Before that nobody expects materials */
 const WITH_MATERIALS: readonly HackathonStatus[] = ['in_progress', 'judging', 'finished']
 
-type OrganiserPanelProps = { view: OrganiserView; status: HackathonStatus; minTeamSize: number }
+type OrganiserPanelProps = {
+  view: OrganiserView
+  status: HackathonStatus
+  minTeamSize: number
+  /** «Итоги», above the teams (P7-S4) */
+  children?: ReactNode
+}
 
 /** The registered teams with their people and what they have handed in (P4-S16); for the organisers alone. */
-export function OrganiserPanel({ view: { teams }, status, minTeamSize }: OrganiserPanelProps) {
+export function OrganiserPanel({ view: { teams }, status, minTeamSize, children }: OrganiserPanelProps) {
   const t = useTranslations('hackathons.organiser')
   return (
     <section data-testid="organiser-panel">
-      <SectionHeader overline={t('title')} title={t('teams', { n: teams.length })} className="mt-0" />
+      {children}
+      <SectionHeader
+        overline={children ? undefined : t('title')}
+        title={t('teams', { n: teams.length })}
+        className="mt-0"
+      />
       {teams.length === 0 ? (
         <p className="text-body text-muted">{t('noTeams')}</p>
       ) : (

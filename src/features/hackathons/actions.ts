@@ -18,6 +18,7 @@ import { requireViewer, type Viewer } from '@/lib/auth/viewer'
 import { dbError, type ActionResult, type AppError } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/supabase/types'
+import { finishSchema, type FinishedHackathon } from './places'
 import { formValues, HACKATHON_FORM, lockedFields } from './queries'
 import * as S from './schemas'
 import { closesAt, takesMaterials } from './state'
@@ -534,4 +535,68 @@ async function handIn(
   after(flushTelegram)
   refresh()
   return DONE
+}
+
+// The results (P7-S4) ----------------------------------------------------------------------------------------
+
+/**
+ * «Завершить и выдать грамоты»: places 1–3, a certificate for everybody in a team with final materials and an award for the
+ * placed ones, in one transaction. The same places once more change nothing.
+ */
+export async function finishHackathon(input: unknown): Promise<ActionResult<FinishedHackathon>> {
+  const { stop, v, viewer, supabase } = await open(finishSchema, input)
+  if (stop) return stop
+  if (!viewer.isStaff && !viewer.isAdmin) return refuse('errors.forbidden')
+  const { data, error } = await supabase.rpc('finish_hackathon', {
+    p_hackathon_id: v.hackathonId,
+    p_places: v.places,
+  })
+  if (error) {
+    const { data: now, error: unread } = await supabase
+      .from('hackathons')
+      .select('status')
+      .eq('id', v.hackathonId)
+      .maybeSingle()
+    // Also when it exists where this person may not look
+    if (!now && !unread) return outdated('errors.hackathon_not_found')
+    // Somebody has published other places.
+    if (error.message === 'invalid_transition' && now?.status === 'finished')
+      return outdated('hackathons.results.final')
+    // One of these teams has no final materials: the list on the screen is an old one.
+    if (error.message === 'invalid_input') refresh()
+    return failed('finish', error)
+  }
+
+  const { issued, certificates: total } = data as { issued: number; certificates: number }
+  const given = await certificatesOf(supabase, v.hackathonId)
+  await Promise.all(given.kinds.slice(0, issued).map((kind) => track('certificate_issued', { kind }, person(viewer))))
+  after(flushTelegram)
+  refresh()
+  return { ok: true, data: { issued, total, leftOut: given.leftOut } }
+}
+
+/** The kinds of its certificates, newest first, and how many members of teams with final materials have none (G1) */
+async function certificatesOf(supabase: Client, hackathonId: string) {
+  const [certificates, handedIn, teams] = await Promise.all([
+    supabase
+      .from('certificates')
+      .select('kind, recipient_id')
+      .eq('hackathon_id', hackathonId)
+      .order('issued_at', { ascending: false }),
+    supabase.rpc('hackathon_submissions', { p_hackathon_id: hackathonId }),
+    supabase.from('hackathon_teams').select('team_id, teams(team_members(user_id))').eq('hackathon_id', hackathonId),
+  ])
+  const error = certificates.error ?? handedIn.error ?? teams.error
+  if (error) {
+    // The certificates are issued: what is only said about them does not turn that into an error.
+    console.error({ scope: 'hackathons.finish.count', code: error.code })
+    return { kinds: [], leftOut: 0 }
+  }
+  const holders = new Set(certificates.data!.map(({ recipient_id }) => recipient_id))
+  const finalists = new Set(handedIn.data!.map(({ team_id }) => team_id))
+  const members = teams.data!.flatMap((row) => (finalists.has(row.team_id) ? (row.teams?.team_members ?? []) : []))
+  return {
+    kinds: certificates.data!.map(({ kind }) => kind),
+    leftOut: members.filter(({ user_id }) => !holders.has(user_id)).length,
+  }
 }

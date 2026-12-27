@@ -5,7 +5,7 @@ import 'server-only'
 import { cache } from 'react'
 import type { Category } from '@/config/categories'
 import { shownStatus } from '@/features/hackathons/state'
-import type { HackathonCardItem, HackathonStatus, PartnerItem } from '@/features/hackathons/types'
+import type { HackathonStatus, PartnerItem } from '@/features/hackathons/types'
 import { deriveJoinState } from '@/features/volunteer/join-state'
 import { organiserLine } from '@/features/volunteer/organiser-line'
 import type { InitiativeFormat, InitiativeStatus, OrganiserLine } from '@/features/volunteer/types'
@@ -33,7 +33,7 @@ import {
 } from '@/lib/dates'
 import { createClient } from '@/lib/supabase/server'
 import { EXPLORE_PAGE, exploreQuery, type ExploreState } from './state'
-import type { PublicInitiative, PublicInitiativeCard, Showcase, ShowcaseList } from './types'
+import type { PublicHackathonCard, PublicInitiative, PublicInitiativeCard, Showcase, ShowcaseList } from './types'
 
 /** «Все» shows the first few of each kind; a chip lists its kind page by page, and nothing else is read. */
 const OVERVIEW = { works: 6, initiatives: 3, hackathons: 3 } as const
@@ -254,6 +254,10 @@ type HackathonRow = {
   registration_closes_at: string | null
   partner: unknown
   teams_count: number
+  min_team_size: number
+  max_team_size: number
+  /** null until it is finished */
+  results: unknown
 }
 
 /** All that the function gives: it knows neither pages nor a search. */
@@ -268,7 +272,7 @@ async function toHackathonCards(
   rows: HackathonRow[],
   locale: Locale,
   now: Date,
-): Promise<HackathonCardItem[]> {
+): Promise<PublicHackathonCard[]> {
   const slugOf = (row: HackathonRow) => (row.partner as { slug: string } | null)?.slug
   const partners = await partnersBySlug(
     supabase,
@@ -284,14 +288,18 @@ async function toHackathonCards(
       href: `/hackathons/${row.id}`,
       title: row.title,
       summary: row.summary,
-      // The function says when the registration ends, but not when it begins (known gap until P7)
+      // The function has looked at the window of the registration itself; its end is compared with the clock of the page too.
       status: shownStatus({ status: row.status, registrationOpensAt: null, registrationClosesAt: closes, now }),
       dates: formatDateRange(row.starts_at, row.ends_at, locale),
-      teamSize: null,
+      teamSize: { min: row.min_team_size, max: row.max_team_size },
       registrationUntil:
         open && closes && Date.parse(closes) > now.getTime() ? formatShortDateTime(closes, locale) : null,
       partners: partner ? [partner] : [],
       teams: row.teams_count,
+      results: ((row.results ?? []) as { place: number; team: string }[]).map(({ place, team }) => ({
+        rank: place,
+        team,
+      })),
     }
   })
 }
@@ -302,7 +310,7 @@ async function publicHackathons(
   count: number,
   locale: Locale,
   now: Date,
-): Promise<ShowcaseList<HackathonCardItem>> {
+): Promise<ShowcaseList<PublicHackathonCard>> {
   const words = (query ?? '').toLowerCase().split(/\s+/)
   const rows = (await readHackathons(supabase)).filter(({ title }) =>
     words.every((word) => title.toLowerCase().includes(word)),

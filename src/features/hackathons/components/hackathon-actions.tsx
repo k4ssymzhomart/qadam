@@ -46,7 +46,6 @@ export function HackathonActions({ hackathon, team, full }: HackathonActionsProp
   const t = useTranslations('hackathons')
   const tTeams = useTranslations('teams.sheet')
   const tErrors = useTranslations('errors')
-  const tVolunteer = useTranslations('volunteer.detail')
   const { id, title, state, teamSize, ledTeams, registrationFrom, registrationUntil, submitUntil, timeLeft, results } =
     hackathon
   const root = useRef<HTMLDivElement>(null)
@@ -171,7 +170,7 @@ export function HackathonActions({ hackathon, team, full }: HackathonActionsProp
         return (
           <>
             <Button block href="/me/certificates" data-testid="hackathon-certificate">
-              {tVolunteer('openCertificate')}
+              {t('results.openCertificate')}
             </Button>
             {results.length > 0 && (
               <Button variant="ghost" block onClick={open(ranks)} data-testid="hackathon-results">
@@ -186,7 +185,7 @@ export function HackathonActions({ hackathon, team, full }: HackathonActionsProp
             {t('seeResults')}
           </Button>
         ) : (
-          <p className="text-body text-muted">{t('noResults')}</p>
+          <p className="text-body text-muted">{t('results.noPlaces')}</p>
         )
       case 'readOnly':
         return null

@@ -1,18 +1,19 @@
 'use client'
 import { useTranslations } from 'next-intl'
 import { HackathonCard } from '@/components/hackathons/hackathon-card'
+import { PlaceRow } from '@/components/hackathons/place-row'
 import { Button } from '@/components/ui/button'
 import { Glyph, type GlyphName } from '@/components/ui/glyph'
 import { PartnerSeals } from '@/components/ui/partner-seals'
 import { Sheet } from '@/components/ui/sheet'
 import { StatusPill } from '@/components/ui/status-pill'
-import type { HackathonCardItem } from '@/features/hackathons/types'
 import { useSheet, type SheetState } from '@/lib/use-sheet'
+import type { PublicHackathonCard } from '../types'
 import { CardGrid } from './card-grid'
 
 /** Public hackathons. They have no page for guests: a card opens a sheet with what is announced (P4-S19). */
-export function HackathonList({ hackathons }: { hackathons: HackathonCardItem[] }) {
-  const { value, show, sheet } = useSheet<HackathonCardItem>()
+export function HackathonList({ hackathons }: { hackathons: PublicHackathonCard[] }) {
+  const { value, show, sheet } = useSheet<PublicHackathonCard>()
   return (
     <>
       <CardGrid>
@@ -25,14 +26,16 @@ export function HackathonList({ hackathons }: { hackathons: HackathonCardItem[] 
   )
 }
 
-function HackathonSheet({ hackathon, ...sheet }: SheetState & { hackathon: HackathonCardItem }) {
+function HackathonSheet({ hackathon, ...sheet }: SheetState & { hackathon: PublicHackathonCard }) {
   const t = useTranslations('hackathons')
   const tUi = useTranslations('ui')
-  const { title, summary, status, dates, registrationUntil, teams, partners } = hackathon
+  const { title, summary, status, dates, registrationUntil, teamSize, teams, partners, results } = hackathon
+  const size =
+    teamSize && (teamSize.min === teamSize.max ? t('teamSizeExact', { n: teamSize.max }) : t('teamSize', teamSize))
   const facts: [GlyphName, string | null][] = [
     ['calendar', dates],
     ['clock', registrationUntil && t('registrationUntil', { date: registrationUntil })],
-    ['users', teams === null ? null : t('teamsCount', { n: teams })],
+    ['users', [size, teams !== null && t('teamsCount', { n: teams })].filter(Boolean).join(' · ')],
   ]
   return (
     <Sheet
@@ -60,6 +63,17 @@ function HackathonSheet({ hackathon, ...sheet }: SheetState & { hackathon: Hacka
               ),
           )}
         </ul>
+        {/* Teams by their name; who is in them is not public (docs/01 §7.8) */}
+        {results.length > 0 && (
+          <div className="flex w-full flex-col gap-2" data-testid="hackathon-results">
+            <h3 className="text-body-strong">{t('stage.results')}</h3>
+            <ol className="flex flex-col gap-2">
+              {results.map(({ rank, team }, i) => (
+                <PlaceRow key={i} place={rank} team={team} />
+              ))}
+            </ol>
+          </div>
+        )}
         {partners.length > 0 && (
           <div className="flex flex-col gap-2">
             <h3 className="text-small-strong text-muted">{t('partners')}</h3>

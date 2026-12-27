@@ -18,6 +18,7 @@ const base: HackathonStateInput = {
   submissionDeadline: '2026-12-21T11:00:00+00:00',
   endsAt: '2026-12-21T13:00:00+00:00',
   eligible: true,
+  unconfirmed: false,
   registered: null,
   led: [],
   minTeamSize: 2,
@@ -120,11 +121,36 @@ describe('hackathonViewState', () => {
     expect(state({ ...viewers[viewer], status })).toBe(result)
   })
 
-  it('shows others the announcement only: another school, staff, an unconfirmed account', () => {
+  it('shows others the announcement only: another school, staff', () => {
     for (const status of statuses) expect(state({ status, eligible: false, led: [{ size: 3 }] })).toBe('readOnly')
     expect(state({ status: 'in_progress', eligible: false, registered: { isLead: false, submittedAt: null } })).toBe(
       'upload',
     )
+  })
+
+  it('sends an unconfirmed student to the school only while that would still open something here', () => {
+    const waiting = (change: Partial<HackathonStateInput>) => state({ eligible: false, unconfirmed: true, ...change })
+    expect(statuses.map((status) => [status, waiting({ status })])).toEqual([
+      ['announced', 'readOnly'],
+      ['registration_open', 'readOnly'],
+      ['in_progress', 'running'],
+      ['judging', 'judging'],
+      ['finished', 'results'],
+    ])
+    expect(waiting({ registrationOpensAt: '2026-12-15T07:00:01+00:00' })).toBe('readOnly')
+    expect(waiting({ registrationClosesAt: '2026-12-15T07:00:00+00:00' })).toBe('registrationClosed')
+    expect(waiting({ maxTeams: 8, teams: 8 })).toBe('registrationClosed')
+    expect(waiting({ status: 'finished', hasCertificate: true })).toBe('certificate') // from before the school took it back
+  })
+
+  it('sends the owner of a team that takes part there until its materials are due', () => {
+    const owner = (change: Partial<HackathonStateInput>) =>
+      state({ eligible: false, unconfirmed: true, registered: { isLead: true, submittedAt: null }, ...change })
+    expect(owner({ registrationClosesAt: '2026-12-15T07:00:00+00:00' })).toBe('readOnly')
+    expect(owner({ status: 'in_progress' })).toBe('readOnly')
+    expect(owner({ status: 'in_progress', submissionDeadline: '2026-12-15T06:59:59+00:00' })).toBe('submissionClosed')
+    expect(owner({ status: 'judging' })).toBe('judging')
+    expect(owner({ status: 'finished' })).toBe('results')
   })
 
   it('closes the registration when it is full', () => {

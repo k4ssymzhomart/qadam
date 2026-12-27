@@ -306,12 +306,17 @@ export async function getHackathonPage(
   check('hackathons.certificate', certificate.error)
   if (!row) return null
 
-  const eligible = viewer.isStudentMember && viewer.schoolId === row.school_id
-  const teams = seesTeams(viewer, row.school_id) ? places!.length : await publicCount(supabase, id)
+  const ownSchool = viewer.schoolId === row.school_id
+  const eligible = viewer.isStudentMember && ownSchool
+  const unconfirmed = viewer.role === 'student' && !viewer.isStudentMember && ownSchool
+  const { teams, results } = seesTeams(viewer, row.school_id)
+    ? { teams: places!.length, results: resultsOf(places!) }
+    : await publicFacts(supabase, id)
 
   const handedIn: HandedIn[] = sent.data!
+  const takesPart = mine!.find((team) => team.hackathon_teams?.hackathon_id === id)
   // Nobody who is not eligible: an owner whom the school has removed still reads the team, but not what it has handed in.
-  const registered = eligible ? mine!.find((team) => team.hackathon_teams?.hackathon_id === id) : undefined
+  const registered = eligible ? takesPart : undefined
   const led = eligible
     ? mine!
         .filter((team) => !team.hackathon_teams && leadsIt(team, viewer.id))
@@ -327,7 +332,8 @@ export async function getHackathonPage(
     submissionDeadline: row.submission_deadline,
     endsAt: row.ends_at,
     eligible,
-    registered: registered ? { isLead, submittedAt } : null,
+    unconfirmed,
+    registered: takesPart && (eligible || unconfirmed) ? { isLead, submittedAt } : null,
     led,
     minTeamSize: row.min_team_size,
     maxTeamSize: row.max_team_size,
@@ -363,7 +369,7 @@ export async function getHackathonPage(
       now,
     }).map(({ key, at, state: stage }) => ({ key, date: at && formatShortDateTime(at, locale), state: stage })),
     state,
-    ownSchool: viewer.schoolId === row.school_id,
+    ownSchool,
     registrationFrom: registrationTime(row.status, row.registration_opens_at, locale, now),
     registrationUntil: registrationTime(row.status, row.registration_closes_at, locale, now),
     submitUntil: formatShortDateTime(closesAt(row), locale),
@@ -384,22 +390,29 @@ export async function getHackathonPage(
       size: team.size,
       fits: teamFits(team.size, row.min_team_size, row.max_team_size),
     })),
-    results:
-      row.status === 'finished'
-        ? places!
-            .flatMap(({ rank, teams: team }) => (rank !== null && team ? [{ rank, team: team.name }] : []))
-            .toSorted((a, b) => a.rank - b.rank)
-        : [],
+    results: row.status === 'finished' ? results : [],
     organiser: organises
       ? { teams: await organiserTeams(supabase, row, handedIn, locale), next: nextOrganiserStatus(row.status) }
       : null,
   }
 }
 
-/** For readers of the announcement from elsewhere: the showcase knows the number, and nothing about the teams. */
-async function publicCount(supabase: Client, id: string): Promise<number> {
-  const { data } = await supabase.rpc('showcase_hackathons', { p_limit: 50 })
-  return data?.find((hackathon) => hackathon.id === id)?.teams_count ?? 0
+type Results = HackathonPage['results']
+const resultsOf = (places: { rank: number | null; teams: { name: string } | null }[]): Results =>
+  places
+    .flatMap(({ rank, teams: team }) => (rank !== null && team ? [{ rank, team: team.name }] : []))
+    .toSorted((a, b) => a.rank - b.rank)
+
+/**
+ * For readers of the announcement who cannot see the teams: the showcase knows how many there are and, after the end, who has
+ * which place. They find only public hackathons, and it holds the last 50 of those.
+ */
+async function publicFacts(supabase: Client, id: string): Promise<{ teams: number; results: Results }> {
+  const { data, error } = await supabase.rpc('showcase_hackathons', { p_limit: 50 })
+  check('hackathons.showcase', error)
+  const row = data!.find((hackathon) => hackathon.id === id)
+  const places = (row?.results ?? []) as { place: number; team: string }[]
+  return { teams: row?.teams_count ?? 0, results: places.map(({ place, team }) => ({ rank: place, team })) }
 }
 
 // The form ---------------------------------------------------------------------------------------------------

@@ -19,7 +19,7 @@ export type HackathonCardItem = {
   status: HackathonStatus
   /** «20–21 дек.» */
   dates: string
-  /** null on the showcase: the public function does not return it (P7) */
+  /** null: the card says nothing about it */
   teamSize: { min: number; max: number } | null
   /** «18 дек., 18:00», only while it is ahead */
   registrationUntil: string | null
@@ -29,7 +29,7 @@ export type HackathonCardItem = {
 
 /** The ink action of /hackathons/[id] (`hackathonViewState`) */
 export type HackathonViewState =
-  /** Announcement only: another school, staff, an account the school has not confirmed */
+  /** Announcement only: another school, staff, or a student who first needs the school to confirm them */
   | 'readOnly'
   /** Announced, or the registration window has not opened yet */
   | 'soon'
