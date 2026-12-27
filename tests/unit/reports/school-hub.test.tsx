@@ -15,6 +15,9 @@ vi.mock('next/navigation', async (original) => ({
   ...(await original<object>()),
   usePathname: () => '/teacher/school',
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  redirect: (to: string) => {
+    throw new Error(`REDIRECT ${to}`)
+  },
 }))
 const deputy = { id: 'me', role: 'school_admin', schoolId: 'binom', isStaff: true, isSchoolAdmin: true }
 let viewer: Partial<Viewer>
@@ -87,9 +90,10 @@ describe('the views', () => {
     ['only a complaint waits', { reports: 1 }, 'reports'],
     ['a teacher and a complaint wait', { teachers: 1, reports: 1 }, 'teachers'],
     ['a consent, a teacher and a complaint wait', { consent: 1, teachers: 1, reports: 1 }, 'students'],
-  ])('without ?view=, %s: %s opens %s', async (_name, waiting, first) => {
-    expect(await open(undefined, waiting)).toBe(first)
-    expect(await open('nonsense', waiting)).toBe(first)
+  ])('without ?view=, %s: %s leads to %s', async (_name, waiting, first) => {
+    // The address names the list from then on: after a decision it is still the same one
+    for (const asked of [undefined, 'nonsense'])
+      await expect(open(asked, waiting)).rejects.toThrow(`REDIRECT /teacher/school?view=${first}`)
   })
 
   it('reads the queue and the numbers only for the view that shows them', async () => {

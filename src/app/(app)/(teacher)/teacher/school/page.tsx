@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppHeader } from '@/components/shell/app-header'
 import { NoAccess } from '@/components/shell/no-access-screen'
@@ -51,7 +52,9 @@ export default async function SchoolPage({ searchParams }: PageProps<'/teacher/s
     students: waiting.students + waiting.consent,
     reports,
   }
-  const view = VIEWS.find((v) => v === asked) ?? WAITING_FIRST.find((v) => count[v]) ?? 'students'
+  const view = VIEWS.find((v) => v === asked)
+  // From here on the address names the list: a decision reads the page again, and must not lead to another one
+  if (!view) redirect(`/teacher/school?view=${WAITING_FIRST.find((v) => count[v]) ?? 'students'}`)
 
   return (
     <div className="lg:min-h-dvh lg:bg-mist" data-testid="school-hub">
