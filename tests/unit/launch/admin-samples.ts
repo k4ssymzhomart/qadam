@@ -32,6 +32,8 @@ export const live = (over: Partial<LiveStats> = {}): LiveStats => ({
   status: 'live',
   mode: 'test',
   state: 'open',
+  issuance_paused: false,
+  coordinators: 5,
   max: 300,
   issued: 132,
   remaining: 168,

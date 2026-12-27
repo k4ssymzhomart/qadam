@@ -267,10 +267,19 @@ const WORDS_EVERY_MS = 60_000
 
 function useWords(slug: string, first: PresenterWords) {
   const [read, setRead] = useState({ first, words: first })
-  const readAgain = usePolling(async () => {
-    const words = await readPresenterWords(slug)
-    if (words) setRead({ first, words })
+  /** Something has changed: an answer that was asked for before is already old */
+  const changed = useRef(false)
+  const ask = usePolling(async () => {
+    do {
+      changed.current = false
+      const words = await readPresenterWords(slug)
+      if (words) setRead({ first, words })
+    } while (changed.current)
   }, WORDS_EVERY_MS)
+  const readAgain = () => {
+    changed.current = true
+    ask()
+  }
   // Another language brings a new `first`
   return { words: read.first === first ? read.words : first, readAgain }
 }

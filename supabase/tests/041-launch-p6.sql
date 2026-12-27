@@ -417,7 +417,7 @@ select is(public.campaign_live_stats((pg_temp.camp('bar')).id), null, 'A07: a st
 reset role;
 update public.coordinator_grants set revoked_at = now() where user_id = tests.get_supabase_uid('zavuch');
 select tests.authenticate_as('zavuch');
-select ok(public.campaign_live_stats((pg_temp.camp('bar')).id) ?& array['status', 'mode', 'state', 'max', 'remaining', 'new_accounts', 'scan_ms_p95', 'by_provider'],
+select ok(public.campaign_live_stats((pg_temp.camp('bar')).id) ?& array['status', 'mode', 'issuance_paused', 'coordinators', 'state', 'max', 'remaining', 'new_accounts', 'scan_ms_p95', 'by_provider'],
           'A07: the school admin gets everything without a scan right');
 
 -- A04 direct writes

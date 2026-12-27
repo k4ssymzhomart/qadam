@@ -166,6 +166,21 @@ describe('while it stands', () => {
     expect(fake.words).toHaveBeenCalledTimes(1)
   })
 
+  it('the start is moved while the words are on their way: they are asked for once more', async () => {
+    let answer!: (words: PresenterWords) => void
+    fake.words.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+    await open()
+    const later = inState('not_started')
+    fake.words.mockResolvedValue(await presenterWords({ ...later, opensAt: '12:18' }, 'ru'))
+    await nextAnswer({ state: 'not_started' })
+    expect(fake.words).toHaveBeenCalledTimes(1)
+    await act(async () => answer(await presenterWords({ ...later, opensAt: '09:18' }, 'ru')))
+    await pass(0)
+    expect(text('presenter-state')).toContain('12:18')
+    await pass(PRESENTER_POLL_MS)
+    expect(fake.words).toHaveBeenCalledTimes(2)
+  })
+
   it('signed out, or an answer that fails: the words stay as they are', async () => {
     await open(inState('not_started'))
     await pass(60_000) // null

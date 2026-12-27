@@ -353,6 +353,9 @@ begin
   if not v_full then return v_out; end if;
   return v_out || jsonb_build_object(
     'status', v_c.status, 'mode', v_c.mode, 'max', v_c.max_coupons,
+    'issuance_paused', v_c.issuance_paused,                    -- before the start `state` does not say so
+    'coordinators', (select count(*) from public.coordinator_grants g
+                     where g.campaign_id = v_c.id and g.revoked_at is null and g.expires_at > now()),
     'state', case when v_c.status = 'draft' then 'not_found' when v_c.status = 'closed' then 'stopped'
                   when v_c.registration_starts_at is not null and now() < v_c.registration_starts_at then 'not_started'
                   when v_c.registration_ends_at is not null and now() >= v_c.registration_ends_at then 'issuing_ended'

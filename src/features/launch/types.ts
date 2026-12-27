@@ -201,6 +201,10 @@ export type LiveStats = Omit<CoordinatorStats, 'per_coordinator'> & {
   status: CampaignStatus
   mode: CampaignMode
   state: CampaignState
+  /** Also before the start, when `state` says `not_started` */
+  issuance_paused: boolean
+  /** How many may scan now */
+  coordinators: number
   max: number | null
   /** null without a limit */
   remaining: number | null

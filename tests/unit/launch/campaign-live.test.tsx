@@ -93,7 +93,9 @@ describe('the numbers of a campaign (P6-S5)', () => {
 
   it.each<[string, Partial<LiveStats>]>([
     ['a switch', { status: 'closed', state: 'stopped' }],
-    ['the pause', { state: 'paused' }],
+    ['the pause', { state: 'paused', issuance_paused: true }],
+    ['a pause before the start', { issuance_paused: true }],
+    ['another coordinator', { coordinators: 6 }],
     ['the mode', { mode: 'live' }],
     ['a coupon', { issued: 133 }],
     ['a redemption', { redeemed: 91 }],

@@ -23,13 +23,15 @@ export function useReadAgain() {
   }
 }
 
-/** Whatever happens to a campaign moves one of these: a switch, a coupon, a scan, also one that was refused. */
+/** Whatever happens to a campaign moves one of these: a switch, a coordinator, a coupon, a scan, also one that was refused. */
 const moment = (stats: LiveStats | null) =>
   stats &&
   JSON.stringify([
     stats.status,
     stats.mode,
     stats.state,
+    stats.issuance_paused,
+    stats.coordinators,
     stats.issued,
     stats.redeemed,
     stats.active,
