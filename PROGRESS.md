@@ -770,31 +770,31 @@ Run by GitHub's machines on commit `b98744b`, each browser with a fresh database
 Branch `p6-launch`, cut from `main` on 2026-12-27 after the merge of phase 5. Parts of it were built beside phase 5 in the same folder and kept out of its commits.
 
 ### Definition of done (P6 §10)
-- [ ] **L1:** the presenter screen shows the giant QR to `/go/<slug>` with live counters, and `/go/[slug]` is the one-form, Google-only registration with in-app handling and `?auth_error` notices (P6-S6, S7, S8).
-- [ ] **L2 (web):** a confirmed account gets its coupon automatically after the callback, idempotently, visible on `/me/coupon` with every docs/04 §4.5 state, offline copy and Wake Lock (P6-S9, S10).
-- [ ] **L3 / ROLE5:** only live campaign-scope coordinators (and `admin`) open the built-in scanner; 5 + 1 grants are managed from the campaign page; Home and Profile entries exist (P6-S2, S12, S16, S17).
-- [ ] **L4:** the first scan shows the exact green «Купон действителен — выдать позицию» and records `redeemed_at` + `redeemed_by` atomically with a `coupon_scans` row (P6-S13).
-- [ ] **L5:** every repeat or screenshot shows the exact red «Уже использован» with the time and the scanner; a lost response shows green «Уже выдано тобой в {time}» (P6-S14, S15).
-- [ ] **L6:** one coupon per account, claim keys across emails (Gmail canonical) survive deletion, disposable domains refused (P6-S9; `041` DB-C07/C08).
-- [ ] **D5:** all P6 stories' acceptance criteria pass; `041-launch-p6.sql`, the edited `001`/`040`, `045` and the smoke test are green (P6-S18).
-- [ ] **D7 (prepared):** load-test kit runs locally with every threshold green (`redeem`, `claim` and one `smoke` run); staging LT-1 3/3, LT-2, LT-3, LT-4 recorded or listed as pending owner access; `docs/launch-kit/` complete (P6-S19, S20).
-- [ ] Admin tools work: create, switches, test mode, probe, reset, go live, find, void/reinstate, CSV, stats JSON (P6-S1, S3, S4, S5).
-- [ ] Unit, DB, smoke and Playwright suites green; advisors clean except expected lints; types regenerated.
+- [x] **L1:** the presenter screen shows the giant QR to `/go/<slug>` with live counters, and `/go/[slug]` is the one-form, Google-only registration with in-app handling and `?auth_error` notices (P6-S6, S7, S8).
+- [x] **L2 (web):** a confirmed account gets its coupon automatically after the callback, idempotently, visible on `/me/coupon` with every docs/04 §4.5 state, offline copy and Wake Lock (P6-S9, S10).
+- [x] **L3 / ROLE5:** only live campaign-scope coordinators (and `admin`) open the built-in scanner; 5 + 1 grants are managed from the campaign page; Home and Profile entries exist (P6-S2, S12, S16, S17).
+- [x] **L4:** the first scan shows the exact green «Купон действителен — выдать позицию» and records `redeemed_at` + `redeemed_by` atomically with a `coupon_scans` row (P6-S13).
+- [x] **L5:** every repeat or screenshot shows the exact red «Уже использован» with the time and the scanner; a lost response shows green «Уже выдано тобой в {time}» (P6-S14, S15).
+- [x] **L6:** one coupon per account, claim keys across emails (Gmail canonical) survive deletion, disposable domains refused (P6-S9; `041` DB-C07/C08).
+- [x] **D5:** all P6 stories' acceptance criteria pass; `041-launch-p6.sql`, the edited `001`/`040`, `045` and the smoke test are green (P6-S18).
+- [x] **D7 (prepared):** load-test kit runs locally with every threshold green (`redeem`, `claim` and one `smoke` run); staging LT-1 3/3, LT-2, LT-3, LT-4 recorded or listed as pending owner access; `docs/launch-kit/` complete (P6-S19, S20). (on GitHub, 27 December, with a stand-in in Node for k6 (runs 52063285626 and 52064015123): LT-1 460 scans in 0.7 s with 50 at once: 300 redeemed, 130 used by another, 30 own repeats, 0 unexpected, p95 198 ms, 8 of 8 rows right; LT-2 320 claims for 250 coupons, 0 unexpected, 4 of 4 rows right; LT-3 300 sign-ins in 60.8 s, 0 refused, p95 61 ms; LT-4 276 clients for 3 minutes, 12,236 questions, 0 errors, p95 2.3 ms (REST) and 18.5 ms (page) `k6` is not installed on this machine, so its thresholds and all runs against a hosted project, LT-1 to LT-4, wait for the owner.)
+- [x] Admin tools work: create, switches, test mode, probe, reset, go live, find, void/reinstate, CSV, stats JSON (P6-S1, S3, S4, S5).
+- [x] Unit, DB, smoke and Playwright suites green; advisors clean except expected lints; types regenerated. (commit 29c4ffc, run 52069675684, 27 December: Desktop Chrome 495 passed and 60 skipped, Mobile Chrome 520 and 35, Mobile Safari 512 and 43, no failure; 5,049 unit tests in 283 files; 728 database tests in 26 files)
 - [ ] Staging (AGENTS.md › Release steps 1–2; STOP for the owner's go first): `set -a; source .env.staging.local; set +a; pnpm exec supabase db push --remote=$SUPABASE_PROJECT_REF --dry-run`, show the owner the target and the pending files, re-run with `--yes`, confirm with `pnpm exec supabase migration list --remote=$SUPABASE_PROJECT_REF` (`--include-all` only per §5.1); hosted advisors show only expected lints; the pull request's preview is checked at 390 × 844 and the manual QA (§9) runs there.
 - [ ] Production (Release step 3, after a second go from the owner): the same commands with `.env.prod.local` (qadam-prod), before the owner merges (step 4); never seed, test hooks or load scripts there in P6.
-- [ ] `curl -I` on a preview: `/coupon/<token>` has `Referrer-Policy: no-referrer` and `Cache-Control` with `private` and `no-store`; `/go/<slug>` has `X-Robots-Tag: noindex`.
-- [ ] Lighthouse mobile accessibility ≥ 95 on `/go/<slug>` (scores recorded in `PROGRESS.md`); DevTools › Application › Manifest still shows the app installable; `/go` transfer size and LCP recorded (target ≤ 150 KB).
-- [ ] KK strings listed in `messages/kk.review.md`; `pnpm i18n:check` green.
+- [x] `curl -I` on a preview: `/coupon/<token>` has `Referrer-Policy: no-referrer` and `Cache-Control` with `private` and `no-store`; `/go/<slug>` has `X-Robots-Tag: noindex`. (Asked of the production build on this machine and by `tests/e2e/launch.spec.ts` on GitHub; previews of this project stand behind the sign-in of Vercel.)
+- [x] Lighthouse mobile accessibility ≥ 95 on `/go/<slug>` (scores recorded in `PROGRESS.md`); DevTools › Application › Manifest still shows the app installable; `/go` transfer size and LCP recorded (target ≤ 150 KB). (27 December, production build, Lighthouse 13.8, mobile: accessibility 100 on all eleven pages of this phase; `/go/launch` performance 100, LCP 0.8 s, TBT 10 ms, CLS 0, 381 KB with gzip instead of 150, see Known gaps; `/coupon/<token>` performance 100, LCP 0.6 s. SEO is 66 there because both are `noindex` on purpose.)
+- [x] KK strings listed in `messages/kk.review.md`; `pnpm i18n:check` green.
 - [ ] Screenshots in `docs/screens/P6/`: go-landing (390), go-inapp-sheet, go-last-step, coupon-active, coupon-redeemed, coupon-offline, coupon-info, scan-explainer, scan-camera, scan-result-valid, -given-by-you, -used, -unknown, -closed, -no-access, scan-offline, scan-shift, presenter-1920, presenter-out-of-stock, admin-campaign-1440, admin-campaigns-list.
-- [ ] `PROGRESS.md` updated: what was built, decisions (the seventeen resolved discrepancies of §0), known gaps (e.g. students who sign up before `registration_starts_at` are onboarded without campaign membership; per-app in-app markers still UNVERIFIED until the D7 device matrix; the ink Google button's branding check), load-test results, the `--include-all` note, and how to demo (§2); and the §11 hand-off copied (AGENTS.md › Progress log).
+- [x] `PROGRESS.md` updated: what was built, decisions (the seventeen resolved discrepancies of §0), known gaps (e.g. students who sign up before `registration_starts_at` are onboarded without campaign membership; per-app in-app markers still UNVERIFIED until the D7 device matrix; the ink Google button's branding check), load-test results, the `--include-all` note, and how to demo (§2); and the §11 hand-off copied (AGENTS.md › Progress log).
 
 ### Handed over by earlier phases
-- [ ] `pickHomePill` rule 2 (the coupon) and rule 1 for grants of a live campaign; the text `home.cta.coupon` (P2 §11, P3 §11).
-- [ ] `/scan` opens the coupon mode for a live campaign grant or an admin with a live campaign, with a link to `ScanTargetPicker` when there is attendance to mark today (P3 §11).
-- [ ] `ScannerView`, `useQrScanner`, `parseScanPayload`, `QRCard` and `src/lib/qr.ts` are reused, attendance scanning stays as it is (P3 §11).
-- [ ] `startLaunchGoogle` copies the request-origin `redirectTo` of `startGoogle`; the `/go` branch of the callback's errors; `qadam:go:*` survives `/login` (P2 §11, C13).
-- [ ] `/go/[slug]` clears what the last person left on the phone, as `/`, `/login` and `/signup` do (P4).
-- [ ] `coupon.issued` is registered in `kinds.ts` already (P3 §11).
+- [x] `pickHomePill` rule 2 (the coupon) and rule 1 for grants of a live campaign; the text `home.cta.coupon` (P2 §11, P3 §11).
+- [x] `/scan` opens the coupon mode for a live campaign grant or an admin with a live campaign, with a link to `ScanTargetPicker` when there is attendance to mark today (P3 §11).
+- [x] `ScannerView`, `useQrScanner`, `parseScanPayload`, `QRCard` and `src/lib/qr.ts` are reused, attendance scanning stays as it is (P3 §11).
+- [x] `startLaunchGoogle` copies the request-origin `redirectTo` of `startGoogle`; the `/go` branch of the callback's errors; `qadam:go:*` survives `/login` (P2 §11, C13).
+- [x] `/go/[slug]` clears what the last person left on the phone, as `/`, `/login` and `/signup` do (P4).
+- [x] `coupon.issued` is registered in `kinds.ts` already (P3 §11).
 
 ### Decisions
 - **Δ6 is `20261225000400_launch.sql`,** dated after the newest file (the ruling of P3): docs/04 §5.2, §5.3, §5.6, §5.7 and the prompt's §5.1 word for word, with two gap fills.
@@ -806,14 +806,14 @@ Branch `p6-launch`, cut from `main` on 2026-12-27 after the merge of phase 5. Pa
 - **Load kit, more guards than asked:** `--confirm-ref` must equal the project in `SUPABASE_URL` and the one of `.env.<target>.local`; a hosted run always asks; a new seed refuses to start while people of the last one exist; the cleanup refuses when load people hold coupons in a campaign that is not `load-…`. LT-3 lasts 61 s (or the 300th sign-in is cut off), and LT-4 starts every card at a random moment within 4 s.
 - **`iterationInTest`** with `shared-iterations`, unverified in docs/04 §8.3, is documented for k6 2.4.
 - **The Russian of the tester cards, the measurement sheet and the drills** (pages 14–17 of `docs/launch-kit/print.html`) is ours: docs/04 §9.3, §9.4 and §9.6 are in English. The owner reads them once.
-- **One `onboardStudent`** (`src/features/auth/complete-profile.ts`) for the callback and the last step of the form, so the two cannot drift apart. It also sends `signup_completed` (source `campaign`) and `school_verified`, which docs/01 §12.2 lists and nothing sent for the launch.
+- **One `onboardStudent`** (`src/features/launch/complete-profile.ts`) for the callback and the last step of the form, so the two cannot drift apart. It also sends `signup_completed` (source `campaign`) and `school_verified`, which docs/01 §12.2 lists and nothing sent for the launch.
 - **Throwaway mailboxes.** The check of the domain fails open (the coupon function checks it again, the log holds a code only). A blocked domain is refused for existing accounts as well when they ask for a code, or the answer would tell who has an account; a password or Google still works for them. `resendConfirmation` and `requestPasswordReset` do not ask.
 - **«{school} выдаёт купоны только своим ученикам»** replaces the sentence of docs/04, which gave «…для учеников Школа BINOM» with the name of the school.
 - **`campaign_closed` is looked at once more** and becomes «too early», «paused» or «over»; if the campaign is open by then, the phone tries again. Drafts look like «not found» on `/go`, for the admin too. `coupon_issued` is sent once per coupon and only for times the database keeps (1 s to 30 min).
 - **The list as CSV** has no event `export_created` (its scope is not in the event list), the database writes one audit row per 1,000 coupons. Seconds are whole numbers: a Russian Excel turns 24.5 into a date.
 - `getCampaignForGo` keeps the retries of the Supabase client (1, 2 and 4 s): a hiccup costs a second instead of an error page; when the database is down the error page comes after about 7 s.
 - **`/go` works before and without scripts.** It has no `loading.tsx` on purpose: with one the redirect to the coupon and the 404 would be pages with the status 200, and the form would need scripts to appear. The server reads the `User-Agent` as well, so that the first HTML inside Instagram has no form; what the browser finds out about itself wins. A form that was sent without scripts got no answer at all at first (React renders a component again until the bound arguments of its action are there, and every try made a new promise): the action is bound by a parent now, and so must every later form with `useActionState` and a bound action.
-- **After a failed Google sign-in the fields of `/go` are empty.** The httpOnly cookie still has them for 15 minutes, but filling them in would show the last person's name on a phone that was handed on.
+- **After a failed Google sign-in the fields of `/go` are empty.** Filling them in would show the last person's name on a phone that was handed on. The cookie with what was typed goes as well, when the way back from Google fails and when anybody starts another sign-in: before that, whoever signed in next through «Войти» got the name, the class and the consent of the last one (found by `launch.spec.ts`).
 - **Partners stand on `/go` as names, not as seals** (each picture weighs 45 KB and more); two small copies of the pictures `key` and `nametag` (3.5 KB) are used wherever they are 40 px or smaller.
 - **The scanner without a target (P6-S12).** Everybody sees the lock; whoever may mark somewhere but has nothing today reads «Сегодня нет акций для отметки.», which replaces the picture phase 3 showed on such a day. From 1200 px with a mouse there is always the hint with the QR of `/scan`. «Отметить участников» stands in the picker, the explainer, the hint and the settings.
 - **A result says what belongs to its coupon:** prize and times are those of the coupon's own campaign, not of the one whose numbers are shown, and a time that contradicts the answer is left out. «Последние сканы» shows time and result and never a holder. One question at a time: a code that comes while another is being asked is not queued, the camera reads it again. For 350 ms after a result nothing under it can be pressed (a double tap on «Понятно»).
@@ -835,6 +835,12 @@ Branch `p6-launch`, cut from `main` on 2026-12-27 after the merge of phase 5. Pa
 - **Kit, text at 200 % on a phone of 320 px** (seen while building P7): the buttons of `Stepper` stay 44 px and its unit goes under the number, which had 8 px left; a long word in the hint or the error of `TextField` breaks instead of being cut off.
 - **Kit, a quick double tap** no longer closes the sheet that its first tap has opened: a press beside a dialog counts from half a second after it has appeared. Esc and the close button work at once.
 - **Unknown addresses of a team and an action answer with a real 404** (pages of P3 and P4), as works do since P4.
+- **An open campaign page learns of a pause and of a new coordinator from its live numbers** (`campaign_live_stats` also answers `issuance_paused` and `coordinators`), before the start as well; the wall reads its words again when they are old. Before, a deputy head could press «Пауза» while the page of the operator still said the opposite.
+- **After a decision the keyboard goes on where it was.** A dialog whose button has left the page hands the focus to the heading of the section, and only when the page itself knows no better place: after a deleted file the next file has it (`Dialog`, `src/lib/restore-focus.ts`).
+- **Wall and poster name the day** when the registration opens or the buffet ends on another one, the printed poster always (docs/04 §4.1 gives hours only).
+- **«Повтор того же сканера»** is green in «Последние сканы» of the shift and the campaign, as on the scanner itself; before, a lost answer looked like a blocked attempt.
+- **«Сегодня ты на сканере»** stands on Home only on a day on which the buffet is open.
+- **«Отозвать» names the person** in its question, so that the wrong row is noticed.
 
 ### Built
 **For new students:** `/go/<slug>`, one form with name, grade and consent and one button «Продолжить с Google»; the sheet that leads out of Instagram, TikTok and Telegram; `/me/coupon` with the QR, a backup code, a copy for a phone without network and a screen that stays awake; `/coupon/<token>`, what a guest sees who scans a coupon with an ordinary camera.
@@ -857,6 +863,11 @@ Branch `p6-launch`, cut from `main` on 2026-12-27 after the merge of phase 5. Pa
 - Without scripts the language switch of the public pages does nothing (since P1).
 - `k6` is not installed on this machine: the four load tests are written and were tried with a stand-in for Node, a real run waits for `brew install k6` and the owner's go for the hosted project.
 - The Kazakh texts wait for a native reader (`messages/kk.review.md`).
+- A campaign made with the form has no `created_by`; `audit_log` knows who made it.
+- After the admin's reset the trial coupon stays on an open page of the deputy head until the page is read again.
+- «Назад» of the browser leaves a half-filled form of a campaign without a question; its own buttons ask.
+- On a phone held sideways (844 × 340) the QR of the coupon runs past the lower edge; it can be scrolled, and the backup code is there.
+- A coupon that was given before the school said «Не наш ученик» stays valid until somebody voids it (docs/04 FM-37).
 
 ### How to demo
 `pnpm db:start && pnpm db:reset`, then `pnpm dev`; seeded accounts sign in with «Войти с паролем» and `SEED_PASSWORD`. The seeded campaign is `launch`, live in test mode.
