@@ -1,7 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { isStandalone } from '@/components/pwa/install-store'
 import { trackClientEvent } from '@/features/analytics/actions'
 import { ALMATY_OFFSET_MIN } from '@/lib/almaty'
@@ -11,6 +11,8 @@ import type { AttendanceBoardData, AttendanceRowData, MarkRow } from '../types'
 import { callMark, type MarkAnswer, type MarkRequest } from './mark-call'
 
 const OTHERS_EVERY_MS = 10_000
+/** So long a list may be on its way before it is asked for again. */
+const LIST_LIMIT_MS = 60_000
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 const LIST = 1000
@@ -83,6 +85,7 @@ export function useMarks(data: AttendanceBoardData, nameOf: (userId: string) => 
   const [marks, setMarks] = useState<Marks>(new Map())
   /** `since`: when the list was last asked for. `due`: another window has begun, so it has to be. */
   const [reading, setReading] = useState({ data, since: 0, due: false })
+  const [asking, startAsking] = useTransition()
   const inFlight = useRef(new Set<string>())
 
   // A fresh list replaces the marks that were in the database before it was asked for
@@ -94,12 +97,14 @@ export function useMarks(data: AttendanceBoardData, nameOf: (userId: string) => 
   function readAgain() {
     const since = performance.now()
     setReading((now) => ({ ...now, since }))
-    router.refresh()
+    startAsking(() => router.refresh())
   }
 
   const marking = data.status === 'published' && (data.window === 'open' || data.window === 'manualOnly')
   const checkOthers = usePolling(
     async () => {
+      // A newer question throws the last answer away: on a slow line nothing would ever arrive
+      if (asking && performance.now() - reading.since < LIST_LIMIT_MS) return
       const { data: signups, error } = await createClient()
         .from('initiative_signups')
         .select('id, status, confirmed_at')

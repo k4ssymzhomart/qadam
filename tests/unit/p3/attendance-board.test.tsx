@@ -307,6 +307,50 @@ describe('AttendanceBoard · a mark that somebody else has changed since', () =>
   })
 })
 
+// On a slow line the list takes longer than the 10 s between two looks, and a newer question throws its answer away
+describe('AttendanceBoard · a list that takes long to come', () => {
+  const pass = async (ms: number) => {
+    for (let i = 0; i < ms; i += 1000) await act(async () => vi.advanceTimersByTimeAsync(1000))
+  }
+  const listed = (attended: number) =>
+    [1, 2, 3].map((n) => person(n, n <= attended ? { status: 'attended' } : { status: 'registered' }))
+  const saved = (attended: number) =>
+    listed(attended).map((row) => ({ id: row.signupId, status: row.status, confirmed_at: null }))
+  const answers: (() => void)[] = []
+  const arrive = () => act(async () => answers.splice(0).forEach((answer) => answer()))
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] })
+    refresh.mockImplementation(() => new Promise<void>((resolve) => answers.push(resolve)))
+  })
+  afterEach(async () => {
+    await arrive() // React ties every later transition to one that is still open
+    refresh.mockReset()
+    vi.useRealTimers()
+  })
+
+  it('is asked for once, until it is here', async () => {
+    signups = saved(1)
+    const { update } = show(board({ rows: listed(0) }))
+    await pass(45_000)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    await arrive()
+    update(board({ rows: listed(1) }))
+    expect(counts()).toBe('Записались 3 · Отмечено 1')
+    signups = saved(2)
+    await pass(11_000)
+    expect(refresh).toHaveBeenCalledTimes(2)
+  })
+
+  it('is asked for again when nothing has come for a minute', async () => {
+    signups = saved(1)
+    show(board({ rows: listed(0) }))
+    await pass(58_000)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    await pass(15_000)
+    expect(refresh).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('AttendanceBoard · the next moment comes (P3-S12)', () => {
   const MINUTE = 60_000
   const HOUR = 60 * MINUTE
