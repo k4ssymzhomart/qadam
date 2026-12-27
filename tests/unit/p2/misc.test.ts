@@ -62,16 +62,16 @@ describe('defaultGrantExpiry (P2 §6 GrantSheet)', () => {
 
 describe('pickHomePill (P2 §6)', () => {
   it('puts a live grant before the unconfirmed school, then falls back to finding an action', () => {
-    expect(pickHomePill({ liveGrantToday: true, membershipUnconfirmed: true })).toEqual({
+    expect(pickHomePill({ liveCampaignGrant: true, membershipUnconfirmed: true })).toEqual({
       kind: 'scanner',
       href: '/scan',
       art: 'pegboard',
     })
-    expect(pickHomePill({ liveGrantToday: false, membershipUnconfirmed: true })).toEqual({
+    expect(pickHomePill({ liveCampaignGrant: false, membershipUnconfirmed: true })).toEqual({
       kind: 'confirmSchool',
       art: 'gradcap',
     })
-    expect(pickHomePill({ liveGrantToday: false, membershipUnconfirmed: false })).toEqual({
+    expect(pickHomePill({ liveCampaignGrant: false, membershipUnconfirmed: false })).toEqual({
       kind: 'findAction',
       href: '/volunteer',
       art: 'compass',

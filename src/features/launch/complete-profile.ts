@@ -1,9 +1,10 @@
 // The launch hand-over (docs/04 §3.6, §3.8; P2-S13): /go stores the profile form in an httpOnly cookie before the
 // Google redirect, and /auth/callback finishes onboarding from it. P6's startLaunchGoogle writes the cookie.
 import 'server-only'
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { cookies } from 'next/headers'
+import type { JwtPayload, SupabaseClient } from '@supabase/supabase-js'
+import { cookies, headers } from 'next/headers'
 import { z } from 'zod'
+import { track } from '@/features/analytics/track'
 import type { Database } from '@/lib/supabase/types'
 
 export const LAUNCH_COOKIE = 'qadam_launch' // httpOnly, Secure, SameSite=Lax, 15 min
@@ -21,6 +22,42 @@ export const encodeLaunchCookie = (v: LaunchProfile) => Buffer.from(JSON.stringi
 export const decodeLaunchCookie = (raw: string): LaunchProfile =>
   LaunchCookie.parse(JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')))
 
+/** The first way this account signed in; Auth counts a password and a code as one. */
+export const signInMethod = (claims: JwtPayload): 'google' | 'email_code' =>
+  claims.app_metadata?.provider === 'google' ? 'google' : 'email_code'
+
+/** `complete_onboarding` for a student of a launch: from the cookie after Google, or from the form of «Последний шаг» */
+export async function onboardStudent(
+  supabase: SupabaseClient<Database>,
+  claims: JwtPayload,
+  launch: LaunchProfile,
+  schoolId: string | undefined,
+): Promise<{ code: string; message: string } | null> {
+  const { data: profile, error } = await supabase.rpc('complete_onboarding', {
+    p_role: 'student',
+    p_first_name: launch.first_name,
+    p_last_name: launch.last_name,
+    p_grade: launch.grade,
+    p_campaign_slug: launch.slug,
+    p_school_id: schoolId,
+    p_accept_terms: true,
+    p_privacy_version: launch.privacy_version,
+    p_locale: launch.locale,
+  })
+  if (error) return error
+  const who = {
+    userId: claims.sub,
+    role: 'student' as const,
+    schoolId: profile?.school_id,
+    grade: profile?.grade,
+    locale: launch.locale,
+    userAgent: (await headers()).get('user-agent'),
+  }
+  await track('signup_completed', { method: signInMethod(claims), source: 'campaign' }, who)
+  if (profile?.school_verified_at) await track('school_verified', { method: profile.school_verified_via }, who)
+  return null
+}
+
 // Never the message: it can quote the row, names included.
 const logFailure = (code: string) => console.error({ scope: 'launch.complete_profile', code })
 
@@ -36,9 +73,9 @@ export async function completePendingLaunchProfile(supabase: SupabaseClient<Data
     if (next !== `/go/${launch.slug}`) return
 
     const { data: auth } = await supabase.auth.getClaims()
-    const userId = auth?.claims?.sub
-    if (!userId) return
-    const { data: profile } = await supabase.from('profiles').select('onboarded_at').eq('id', userId).maybeSingle()
+    const claims = auth?.claims
+    if (!claims?.sub) return
+    const { data: profile } = await supabase.from('profiles').select('onboarded_at').eq('id', claims.sub).maybeSingle()
     if (profile?.onboarded_at) return
 
     const { data: campaign } = await supabase
@@ -46,17 +83,7 @@ export async function completePendingLaunchProfile(supabase: SupabaseClient<Data
       .select('school_id')
       .eq('slug', launch.slug)
       .maybeSingle()
-    const { error } = await supabase.rpc('complete_onboarding', {
-      p_role: 'student',
-      p_first_name: launch.first_name,
-      p_last_name: launch.last_name,
-      p_grade: launch.grade,
-      p_campaign_slug: launch.slug,
-      p_school_id: campaign?.school_id,
-      p_accept_terms: true,
-      p_privacy_version: launch.privacy_version,
-      p_locale: launch.locale,
-    })
+    const error = await onboardStudent(supabase, claims, launch, campaign?.school_id)
     if (error) logFailure(error.code)
   } catch {
     logFailure('exception')

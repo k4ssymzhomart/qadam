@@ -42,7 +42,7 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'kk' }))
 vi.mock('@/features/analytics/track', () => ({ track }))
 vi.mock('@/features/notifications/telegram-fanout', () => ({ flushTelegram }))
 vi.mock('@/lib/supabase/server', () => ({
-  createLetterClient: () => ({ auth }),
+  createLetterClient: () => ({ auth, rpc: async () => ({ data: true, error: null }) }),
   createClient: async () => ({
     auth,
     rpc,

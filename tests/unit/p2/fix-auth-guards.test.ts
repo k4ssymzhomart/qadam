@@ -52,6 +52,11 @@ const modules = {
   'src/features/certificates/actions.ts': await import('@/features/certificates/actions'),
   'src/features/committee/actions.ts': await import('@/features/committee/actions'),
   'src/features/hackathons/actions.ts': await import('@/features/hackathons/actions'),
+  'src/features/launch/actions.ts': await import('@/features/launch/actions'),
+  'src/features/launch/go-actions.ts': await import('@/features/launch/go-actions'),
+  'src/features/launch/legal-text.tsx': await import('@/features/launch/legal-text'),
+  'src/features/launch/presenter-actions.ts': await import('@/features/launch/presenter-actions'),
+  'src/features/launch/telemetry.ts': await import('@/features/launch/telemetry'),
   'src/features/notifications/actions.ts': await import('@/features/notifications/actions'),
   'src/features/onboarding/actions.ts': await import('@/features/onboarding/actions'),
   'src/features/privacy/actions.ts': await import('@/features/privacy/actions'),
@@ -66,18 +71,37 @@ const modules = {
 }
 
 /**
- * For signed-out people too: signing in and out, the language, events that say nothing without a session, and the files of
- * the showcase.
+ * For signed-out people too: signing in and out, the language, events that say nothing without a session, the files of the
+ * showcase, and the way to a coupon, which begins on /go.
  */
 const OPEN = new Set(
   [
     'startGoogle sendEmailCode verifyEmailCode signInWithPassword signUpWithPassword resendConfirmation',
-    'requestPasswordReset signOut setLocale setPseudoLocale trackClientEvent pingActivity getPublicWorkFileUrl goToCertificate',
+    'requestPasswordReset signOut setLocale setPseudoLocale trackClientEvent pingActivity getPublicWorkFileUrl goToCertificate reportClientError',
+    'startLaunchGoogle completeLaunchProfile claimNow readLegalText reportCouponTiming trackCouponScan',
+    'readPresenterWords', // the projector: it keeps its picture instead of showing the sign-in page
   ].flatMap((names) => names.split(' ')),
 )
 
 const id = '11111111-1111-4111-8111-111111111111'
 const person = { firstName: 'A', lastName: 'B', consent: true }
+const formData = (fields: Record<string, string>) => {
+  const form = new FormData()
+  for (const [name, value] of Object.entries(fields)) form.set(name, value)
+  return form
+}
+const campaign = formData({
+  slug: 'binom',
+  school_id: id,
+  title: 'Launch',
+  'prize_label.ru': '1 item',
+  'redeem_location.ru': 'Buffet',
+  registration_starts_at: '2030-01-01T08:00',
+  registration_ends_at: '2030-01-01T11:00',
+  redeem_starts_at: '2030-01-01T08:00',
+  redeem_ends_at: '2030-01-01T15:30',
+  max_coupons: '250',
+})
 /** Input that passes validation, so that the session check is what answers. */
 const INPUT: Record<string, unknown> = {
   updatePassword: { password: 'correct horse' },
@@ -152,6 +176,7 @@ const INPUT: Record<string, unknown> = {
     grade: 5,
     defended: false,
   },
+  decideStudent: { userId: id, verified: true },
   toggleShortlist: { studentId: id, on: true },
   saveShortlistNote: { studentId: id, note: 'x' },
   loadMoreStudents: { query: {}, offset: 0 },
@@ -173,7 +198,6 @@ const INPUT: Record<string, unknown> = {
     registrationOpensAt: '',
     registrationClosesAt: '',
     startsAt: '2030-01-01T10:00',
-  decideStudent: { userId: id, verified: true },
     endsAt: '2030-01-02T10:00',
     submissionDeadline: '',
     minTeamSize: 2,
@@ -194,7 +218,32 @@ const INPUT: Record<string, unknown> = {
     version: '2026-12-26T10:00:00+00:00',
     noSurnameConfirmed: true,
   },
+  createCampaign: campaign,
+  setCampaignSwitches: { campaignId: id, status: 'live' },
+  grantCampaignCoordinator: { campaignId: id, userId: id },
+  revokeCampaignCoordinator: { grantId: id },
+  issueProbeCoupon: { campaignId: id },
+  findCoupons: { campaignId: id, query: 'K7MP' },
+  voidCoupon: { couponId: id, reason: 'Issued twice', reinstate: false },
+  setCampaignMode: { campaignId: id, mode: 'live' },
+  resetCampaignTestData: { campaignId: id },
+  getVerifyQrSvg: { code: 'QDM-7F3K-9X2M' },
+  verifyCode: { code: 'QDM-7F3K-9X2M' },
+  issueAward: { userId: id, title: 'Best talk' },
+  revokeCertificate: { code: 'QDM-7F3K-9X2M', reason: 'Wrong person' },
+  reinstateCertificate: { code: 'QDM-7F3K-9X2M' },
+  reissueCertificate: { code: 'QDM-7F3K-9X2M', reason: 'Wrong hours', hours: 2.5 },
+  searchSchoolStudents: { q: 'Om' },
+  finishHackathon: { hackathonId: id, places: {} },
+  createPartner: { slug: 'ab', nameRu: 'AB', kind: 'other', order: 5, isActive: false },
+  updatePartner: { partnerId: id, isActive: true },
+  setPartnerAsset: { partnerId: id, asset: 'seal', path: `ab/seal-${id}.png` },
+  setSchoolPartner: { partnerId: id, schoolId: id, on: true },
+  saveNotificationPrefs: { telegram: true, muted: [] },
+  sendCouponToTelegram: { slug: 'binom' },
 }
+/** Actions with more than one argument */
+const ARGS: Record<string, unknown[]> = { updateCampaign: [id, campaign] }
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -203,7 +252,7 @@ const walk = (dir: string): string[] =>
   })
 
 const guarded = Object.values(modules)
-  .flatMap((m) => Object.entries(m) as [string, (input?: unknown) => Promise<unknown>][])
+  .flatMap((m) => Object.entries(m) as [string, (...input: unknown[]) => Promise<unknown>][])
   .filter(([name]) => !OPEN.has(name))
 
 beforeEach(() => {
@@ -219,7 +268,8 @@ describe('Server Actions without a session', () => {
   })
 
   it.each(guarded)('%s sends the person to /login', async (name, action) => {
-    await expect(action(INPUT[name]), `${name}: give it valid input here, or add it to OPEN`).rejects.toThrow(
+    const input = ARGS[name] ?? [INPUT[name]]
+    await expect(action(...input), `${name}: give it valid input here, or add it to OPEN`).rejects.toThrow(
       /^REDIRECT \/login/,
     )
     expect(touched).toEqual([])
@@ -229,6 +279,18 @@ describe('Server Actions without a session', () => {
     await modules['src/features/analytics/actions.ts'].pingActivity()
     await modules['src/features/analytics/actions.ts'].trackClientEvent('app_opened', {}, false)
     expect(await modules['src/features/profile/actions.ts'].setLocale('kk')).toEqual({ ok: true, data: undefined })
+    const { reportCouponTiming, trackCouponScan } = modules['src/features/launch/telemetry.ts']
+    expect(await reportCouponTiming({ couponId: id, ms: 25_000, src: 'screen' })).toEqual({ ok: true })
+    expect(await trackCouponScan({ result: 'redeemed', redeemedByMe: false, latencyMs: 300 })).toEqual({ ok: true })
+    expect(await modules['src/features/launch/presenter-actions.ts'].readPresenterWords('binom')).toBeNull()
+    expect(touched).toEqual([])
+  })
+
+  it('a coupon is asked for on /go, so that is where a signed-out student starts again', async () => {
+    const { claimNow, completeLaunchProfile } = modules['src/features/launch/go-actions.ts']
+    const profile = formData({ first_name: 'A', last_name: 'B', grade: '9', accept_terms: 'on' })
+    await expect(claimNow('binom')).rejects.toThrow(/^REDIRECT \/go\/binom$/)
+    await expect(completeLaunchProfile('binom', null, profile)).rejects.toThrow(/^REDIRECT \/go\/binom$/)
     expect(touched).toEqual([])
   })
 
