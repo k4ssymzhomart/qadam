@@ -319,6 +319,8 @@ test('a picture that has broken off on its way is refused as well', async ({ pag
     // Some cameras write more behind the end of a picture
     await field(form, 'seal-upload').setInputFiles(file(name, Buffer.concat([whole, Buffer.alloc(200, 7)]), type))
     await expect(field(form, 'seal-error'), name).toHaveCount(0)
+    // Safari loads a picture only once it is in sight
+    await preview(form, partner.name_ru).evaluate((image) => image.scrollIntoView({ block: 'center' }))
     await expect(preview(form, partner.name_ru), name).toBeVisible()
   }
 })

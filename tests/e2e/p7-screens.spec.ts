@@ -20,9 +20,12 @@ import { hydrated } from './helpers'
 const DIR = 'docs/screens/P7'
 const PHONE = { width: 390, height: 844 }
 const DESKTOP = { width: 1440, height: 900 }
-/** The seed: two hours of volunteering and the defence of a project, both of «Star-9» */
-const HOURS = 'QDM-Z3N3-BFRS'
-const DEFENCE = 'QDM-C38Y-6929'
+/** Of «Star-9» in the seed: two hours of volunteering, or the defence of a project. Every seed gives them new codes. */
+async function codeOf(kind: 'volunteer_hours' | 'project_defense') {
+  const aru = await seeded('aru@binom.test')
+  const { data } = await aru.from('certificates').select('code').eq('kind', kind).single().throwOnError()
+  return data.code
+}
 
 /** `whole`: as tall as the page, so that the bars stay at its edges; an open sheet is shown as the screen shows it. */
 async function shot(page: Page, name: string, { size = PHONE, whole = true } = {}) {
@@ -92,8 +95,9 @@ test.describe('@screens P7', () => {
     await expect(shown(aru, 'certificate-pdf')).toBeVisible()
     await aru.waitForTimeout(400)
     await shot(aru, 'certificate-sheet', { whole: false })
+    const hours = await codeOf('volunteer_hours')
     for (const lang of ['ru', 'kk']) {
-      const answer = await aru.request.get(`/api/certificates/${HOURS}/pdf?lang=${lang}`)
+      const answer = await aru.request.get(`/api/certificates/${hours}/pdf?lang=${lang}`)
       expect(answer.status(), lang).toBe(200)
       const file = test.info().outputPath(`${lang}.pdf`)
       writeFileSync(file, await answer.body())
@@ -102,7 +106,7 @@ test.describe('@screens P7', () => {
     }
 
     const guest = await browser.newPage({ viewport: PHONE })
-    await open(guest, `/verify/${DEFENCE}`, 'verify-result')
+    await open(guest, `/verify/${await codeOf('project_defense')}`, 'verify-result')
     await both(guest, 'verify-valid')
     await open(guest, '/verify/QDM-0000-0000', 'verify-result')
     await both(guest, 'verify-not-found')
