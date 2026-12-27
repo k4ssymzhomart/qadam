@@ -33,6 +33,9 @@ type Own = {
 /** Native input props (name, required, data-testid, ref…) go to the number input. */
 export type StepperProps = Own & Omit<ComponentProps<'input'>, keyof Own | 'type' | 'size' | 'prefix' | 'children'>
 
+/** With large text the buttons stay 44 px: on a phone they would leave no room for the number between them. */
+const BUTTON = 'size-[min(2.75rem,44px)] *:size-[min(2.5rem,40px)]'
+
 /** Places, hours and team size (docs/02 §5.5.7): [− IconButton] value + unit [+ IconButton] in a mist pill. */
 export function Stepper({
   label,
@@ -127,7 +130,7 @@ export function Stepper({
       <div
         className={cn(
           // With very large text the pill is wider than a phone: then the field between the buttons gives way
-          'flex min-h-14 max-w-full items-center gap-1 rounded-pill bg-mist px-1.5',
+          'flex min-h-14 max-w-full items-center gap-1 rounded-pill bg-mist px-1.5 py-1',
           'transition-shadow duration-(--dur-fast) ease-standard',
           'has-[input:focus]:inset-ring-2 has-[input:focus]:inset-ring-violet contrast-more:border contrast-more:border-gray',
         )}
@@ -135,12 +138,14 @@ export function Stepper({
         <IconButton
           glyph="minus"
           variant="white"
+          className={BUTTON}
           label={t('decrease')}
           aria-controls={id}
           disabled={disabled || atMin}
           onClick={(e) => bump(-1, e)}
         />
-        <span className="flex min-w-0 items-baseline justify-center gap-1">
+        {/* 3ch: where three figures and the unit do not fit beside each other, the unit goes under them */}
+        <span className="flex min-w-0 flex-wrap items-baseline justify-center gap-x-1">
           <input
             {...rest}
             ref={input}
@@ -156,7 +161,7 @@ export function Stepper({
             onBlur={handleBlur}
             aria-describedby={[unit ? unitId : null, describedByProp].filter(Boolean).join(' ') || undefined}
             className={cn(
-              'h-11 w-14 min-w-0 bg-transparent text-center text-heading text-ink tabular-nums focus:outline-hidden',
+              'h-11 w-14 max-w-14 min-w-0 grow basis-[3ch] bg-transparent text-center text-heading text-ink tabular-nums focus:outline-hidden',
               '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
             )}
           />
@@ -169,6 +174,7 @@ export function Stepper({
         <IconButton
           glyph="plus"
           variant="white"
+          className={BUTTON}
           label={t('increase')}
           aria-controls={id}
           disabled={disabled || atMax}

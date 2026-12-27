@@ -239,7 +239,7 @@ describe.each([
   }
   const OF_THIS_VISIT = {
     localStorage: ['qadam:go:binom', 'qadam:invite:v1', 'qadam-pref:segment'],
-    sessionStorage: ['qadam:next', 'qadam:portal:viewed', 'qadam:signup_src'],
+    sessionStorage: ['qadam:google_started_at', 'qadam:next', 'qadam:portal:viewed', 'qadam:signup_src'],
   }
   const areas = ['localStorage', 'sessionStorage'] as const
   const SESSION = 'sb-127-auth-token'

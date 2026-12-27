@@ -247,10 +247,11 @@ select pg_temp.act_as('10000000-0000-4000-a000-000000000003');
 select public.review_work('50000000-0000-4000-a000-000000000006', 'reviewed', 5::smallint, 'Сильная защита', true);   -- 3 defence certificates
 
 -- Launch campaign (L1–L6) ----------------------------------------------------------------------------
-insert into public.campaigns (id, slug, school_id, title, description, prize_label, status, registration_starts_at, registration_ends_at,
+insert into public.campaigns (id, slug, school_id, title, description, prize_label, redeem_location, status, registration_starts_at, registration_ends_at,
                               redeem_starts_at, redeem_ends_at, max_coupons, created_by) values
   ('60000000-0000-4000-a000-000000000001', 'launch', '00000000-0000-4000-a000-000000000001', 'Запуск Qadam в BINOM',
    'Зарегистрируйся и получи купон в буфет', '{"ru": "1 бесплатная позиция в буфете", "kk": "Буфеттен 1 тегін тағам", "en": "1 free item at the buffet"}',
+   '{"ru": "Буфет, 1 этаж", "kk": "Буфет, 1-қабат", "en": "Buffet, 1st floor"}',
    'live', now() - interval '1 hour', now() + interval '1 day', now() - interval '1 hour', now() + interval '1 day', 300,
    '10000000-0000-4000-a000-000000000002');
 select pg_temp.act_as('10000000-0000-4000-a000-000000000002');

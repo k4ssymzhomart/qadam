@@ -14,7 +14,7 @@ select set_eq(
   $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') $$,
   array['showcase_works', 'showcase_work', 'showcase_initiatives', 'showcase_initiative', 'showcase_hackathons',
-        'verify_certificate', 'coupon_public_info', 'global_search', 'stats'],
+        'verify_certificate', 'coupon_public_info', 'global_search', 'stats', 'email_domain_allowed'],
   'guests can execute exactly the allowlist');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
            where n.nspname = 'public' and c.relkind = 'v'

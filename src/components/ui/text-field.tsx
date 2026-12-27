@@ -167,13 +167,13 @@ export function TextField({
           {error ? (
             <p
               id={ids.message}
-              className="flex flex-1 basis-[min-content] items-start gap-1.5 text-small text-danger-ink"
+              className="flex max-w-full flex-1 basis-[min-content] items-start gap-1.5 text-small text-danger-ink"
             >
               <Glyph name="alert" size={16} className="mt-px shrink-0 text-danger" />
-              <span>{error}</span>
+              <span className="min-w-0 wrap-break-word">{error}</span>
             </p>
           ) : hint ? (
-            <p id={ids.message} className="flex-1 basis-[min-content] text-small text-muted">
+            <p id={ids.message} className="max-w-full flex-1 basis-[min-content] wrap-break-word text-small text-muted">
               {hint}
             </p>
           ) : (

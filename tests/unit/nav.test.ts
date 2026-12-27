@@ -17,6 +17,8 @@ describe('activeNavKey (P1 §9.1, docs/02 §6.3)', () => {
     ['teacher', '/teacher/reviews/1', 'tabbar', 'reviews'],
     ['school_admin', '/teacher/school?view=stats', 'tabbar', 'profile'],
     ['school_admin', '/teacher/school?view=stats', 'rail', 'school'],
+    ['school_admin', '/admin/campaigns/launch', 'tabbar', 'profile'],
+    ['school_admin', '/admin/campaigns/launch', 'rail', 'school'],
     ['committee', '/committee/students/1', 'tabbar', 'search'],
     ['committee', '/verify/QDM-7K2M-9XQ4', 'tabbar', 'verify'],
     ['admin', '/admin', 'tabbar', 'overview'],

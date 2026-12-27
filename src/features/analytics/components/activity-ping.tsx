@@ -12,7 +12,8 @@ export function ActivityPing() {
       const today = almatyDay()
       if (!shouldPing(localStorage.getItem(ACTIVITY_KEY), today)) return
       localStorage.setItem(ACTIVITY_KEY, today)
-      void pingActivity(window.matchMedia?.('(display-mode: standalone)').matches ?? false)
+      // Safari reports the question as an error of the page when somebody leaves before the answer
+      void pingActivity(window.matchMedia?.('(display-mode: standalone)').matches ?? false).catch(() => {})
     } catch {
       /* storage blocked: skip */
     }

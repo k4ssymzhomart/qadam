@@ -19,7 +19,7 @@ type ArtProps = {
 export function Art({ name, size, off = false, priority = false, float = false, className, ...rest }: ArtProps) {
   return (
     <Image
-      src={artSrc(name, off)}
+      src={artSrc(name, off, size)}
       width={size}
       height={size}
       alt=""

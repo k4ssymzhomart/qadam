@@ -9,8 +9,9 @@ import { IconButton } from '@/components/ui/icon-button'
 import { Notice } from '@/components/ui/notice'
 import { Spinner } from '@/components/ui/spinner'
 import { useInApp } from '@/features/launch/use-in-app'
-import { cn } from '@/lib/cn'
+import { CouponScannerView } from './coupon-scanner-view'
 import { useQrScanner, type OnDecode, type ScannerStatus } from './use-qr-scanner'
+import { Brackets } from './viewfinder'
 
 /** Every text of the scanner. Attendance fills them from `scan.*` and `attendance.*`, coupons from `launch.scan.*`. */
 export type ScannerLabels = {
@@ -56,39 +57,39 @@ type AttendanceProps = Common & {
   onDecode: OnDecode<boolean | void>
   counters?: undefined
 }
-/** docs/02 §5.7.9, full screen. P6 adds the layout. */
-type CouponProps = Common & {
+/** `useCouponLabels` has them ready */
+export type CouponScannerLabels = ScannerLabels & {
+  /** Opens the field for a typed code */
+  manual: string
+}
+/** Full screen (docs/02 §5.7.9) */
+export type CouponProps = Omit<Common, 'labels'> & {
   mode: 'coupon'
+  labels: CouponScannerLabels
+  /** Settles when the code is dealt with, however long that takes: until then nothing else is read. */
   onDecode: OnDecode
-  counters?: { issued: number; mine: number }
+  /** `false` under an open sheet: nothing is read, but the camera stays on. `paused` turns it off, and it takes a second to come back. */
+  reading?: boolean
+  /** A `ScanResult`, over everything: while it is there nothing is read, afterwards the scanner has the focus again */
+  result?: ReactNode
+  /** The way out, top left */
+  closeHref: string
+  /** «Ввести код вручную»: the only way to go on without a camera */
+  onManual: () => void
+  /** Behind the title: a `ConnectionChip` */
+  headerActions?: ReactNode
+  /** «Выдано: 132 · ты: 41» */
+  counters?: ReactNode
+  /** Behind «Ввести код вручную» and the torch: `IconButton`s */
+  footer?: ReactNode
+  /** Below the buttons while there is no picture: what else this person may do here, a `TextLink` */
+  elsewhere?: ReactNode
 }
 export type ScannerViewProps = AttendanceProps | CouponProps
 
 /** The QR scanner (docs/02 §5.7.9): it reads codes and explains the camera; what a code means is the caller's part. */
 export function ScannerView(props: ScannerViewProps) {
-  if (props.mode === 'coupon') throw new Error('ScannerView: the coupon layout comes with P6')
-  return <AttendanceScanner {...props} />
-}
-
-const CORNERS = ['top-0 left-0', 'top-0 right-0 rotate-90', 'right-0 bottom-0 rotate-180', 'bottom-0 left-0 -rotate-90']
-
-function Viewfinder() {
-  return (
-    <div aria-hidden="true" className="absolute inset-0 m-auto size-7/10">
-      {CORNERS.map((corner) => (
-        <svg key={corner} width={30} height={30} viewBox="0 0 30 30" className={cn('absolute', corner)}>
-          <path
-            d="M2 28V2h26"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={4}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      ))}
-    </div>
-  )
+  return props.mode === 'coupon' ? <CouponScannerView {...props} /> : <AttendanceScanner {...props} />
 }
 
 const RUNNING: ScannerStatus[] = ['starting', 'scanning', 'paused']
@@ -127,7 +128,11 @@ function AttendanceScanner({ title, labels, onDecode, paused = false }: Attendan
             aria-label={labels.view}
             className="absolute inset-0 size-full object-cover"
           />
-          {online && <Viewfinder />}
+          {online && (
+            <div aria-hidden="true" className="absolute inset-0 m-auto size-7/10">
+              <Brackets />
+            </div>
+          )}
           {/* always there, so that a screen reader hears what appears in it */}
           <div role="status" className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
             {!online ? (

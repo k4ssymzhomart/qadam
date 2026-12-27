@@ -1,12 +1,12 @@
 'use client'
 
 import { formatCertificateCode } from '@/features/certificates/code'
+import { formatBackupCode } from '@/features/launch/backup-code'
 import { cn } from '@/lib/cn'
 import { latinLetters } from '@/lib/code-letters'
 import { TextField, type TextFieldProps } from './text-field'
 
-/** P6 adds `coupon` (docs/02 §5.5.3). */
-export type CodeMask = 'otp' | 'school' | 'invite' | 'certificate'
+export type CodeMask = 'otp' | 'school' | 'invite' | 'certificate' | 'coupon'
 
 /** What a code always begins with; the dash after it comes by itself. */
 const PREFIX: Partial<Record<CodeMask, string>> = { invite: 'KOM', certificate: 'QDM' }
@@ -23,8 +23,14 @@ const FORMAT: Record<CodeMask, (raw: string) => string> = {
     return [prefix, body.slice(0, 4), body.slice(4, 8)].filter(Boolean).join('-')
   },
   certificate: formatCertificateCode,
+  coupon: formatBackupCode,
 }
-const FULL_LENGTH: Record<CodeMask, number> = { otp: 6, school: 6, invite: 13, certificate: 13 }
+const FULL_LENGTH: Record<CodeMask, number> = { otp: 6, school: 6, invite: 13, certificate: 13, coupon: 9 }
+const PLACEHOLDER: Partial<Record<CodeMask, string>> = {
+  invite: 'KOM-XXXX-XXXX',
+  certificate: 'QDM-XXXX-XXXX',
+  coupon: 'XXXX-XXXX',
+}
 
 /** The text after an edit, and where the caret stands in it: `raw` and `caret` are what the browser made of `before`. */
 function edited(mask: CodeMask, before: string, raw: string, caret: number, forwards: boolean) {
@@ -63,7 +69,7 @@ export function CodeField({ mask, value, onValueChange, onComplete, locked, clas
       autoCorrect="off"
       spellCheck={false}
       enterKeyHint="go"
-      placeholder={PREFIX[mask] && `${PREFIX[mask]}-XXXX-XXXX`}
+      placeholder={PLACEHOLDER[mask]}
       {...rest}
       size="xl"
       inputMode={otp ? 'numeric' : 'text'}

@@ -505,13 +505,3 @@ describe('window.__qadamScan', () => {
     expect(window.__qadamScan).toBeUndefined()
   })
 })
-
-it('leaves the coupon layout to P6', async () => {
-  const { ScannerView: View } = await import('@/components/qr/scanner-view')
-  vi.spyOn(console, 'error').mockImplementation(() => {})
-  expect(() =>
-    renderWithIntl(
-      <View mode="coupon" title="Буфет" labels={LABELS} onDecode={() => {}} counters={{ issued: 1, mine: 0 }} />,
-    ),
-  ).toThrow('P6')
-})

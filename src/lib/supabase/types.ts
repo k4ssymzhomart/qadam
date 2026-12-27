@@ -79,14 +79,14 @@ isOneToOne: false
                   ]
                 },"campaigns": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"description": string | null,"eligible_roles": (Database["public"]['Enums']["app_role"])[],"id": string,"issued_count": number,"max_coupons": number | null,"prize_label": NonNullable<Json>,"redeem_ends_at": string | null,"redeem_starts_at": string | null,"redeemed_count": number,"registration_ends_at": string | null,"registration_starts_at": string | null,"require_telegram": boolean,"school_id": string,"slug": string,"status": Database["public"]['Enums']["campaign_status"],"title": string,"updated_at": string
+                    "created_at": string,"created_by": string | null,"description": string | null,"eligible_roles": (Database["public"]['Enums']["app_role"])[],"id": string,"initiative_id": string | null,"issuance_paused": boolean,"issued_count": number,"live_since": string | null,"max_coupons": number | null,"mode": Database["public"]['Enums']["campaign_mode"],"prize_label": NonNullable<Json>,"redeem_ends_at": string | null,"redeem_location": NonNullable<Json>,"redeem_starts_at": string | null,"redeemed_count": number,"registration_ends_at": string | null,"registration_starts_at": string | null,"require_telegram": boolean,"school_id": string,"slug": string,"status": Database["public"]['Enums']["campaign_status"],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"eligible_roles"?: (Database["public"]['Enums']["app_role"])[],"id"?: string,"issued_count"?: number,"max_coupons"?: number | null,"prize_label"?: NonNullable<Json>,"redeem_ends_at"?: string | null,"redeem_starts_at"?: string | null,"redeemed_count"?: number,"registration_ends_at"?: string | null,"registration_starts_at"?: string | null,"require_telegram"?: boolean,"school_id": string,"slug": string,"status"?: Database["public"]['Enums']["campaign_status"],"title": string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"eligible_roles"?: (Database["public"]['Enums']["app_role"])[],"id"?: string,"initiative_id"?: string | null,"issuance_paused"?: boolean,"issued_count"?: number,"live_since"?: string | null,"max_coupons"?: number | null,"mode"?: Database["public"]['Enums']["campaign_mode"],"prize_label"?: NonNullable<Json>,"redeem_ends_at"?: string | null,"redeem_location"?: NonNullable<Json>,"redeem_starts_at"?: string | null,"redeemed_count"?: number,"registration_ends_at"?: string | null,"registration_starts_at"?: string | null,"require_telegram"?: boolean,"school_id": string,"slug": string,"status"?: Database["public"]['Enums']["campaign_status"],"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"eligible_roles"?: (Database["public"]['Enums']["app_role"])[],"id"?: string,"issued_count"?: number,"max_coupons"?: number | null,"prize_label"?: NonNullable<Json>,"redeem_ends_at"?: string | null,"redeem_starts_at"?: string | null,"redeemed_count"?: number,"registration_ends_at"?: string | null,"registration_starts_at"?: string | null,"require_telegram"?: boolean,"school_id"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["campaign_status"],"title"?: string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"eligible_roles"?: (Database["public"]['Enums']["app_role"])[],"id"?: string,"initiative_id"?: string | null,"issuance_paused"?: boolean,"issued_count"?: number,"live_since"?: string | null,"max_coupons"?: number | null,"mode"?: Database["public"]['Enums']["campaign_mode"],"prize_label"?: NonNullable<Json>,"redeem_ends_at"?: string | null,"redeem_location"?: NonNullable<Json>,"redeem_starts_at"?: string | null,"redeemed_count"?: number,"registration_ends_at"?: string | null,"registration_starts_at"?: string | null,"require_telegram"?: boolean,"school_id"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["campaign_status"],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -94,6 +94,18 @@ isOneToOne: false
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "campaigns_initiative_id_fkey"
+      columns: ["initiative_id"]
+isOneToOne: false
+      referencedRelation: "initiative_feed"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "campaigns_initiative_id_fkey"
+      columns: ["initiative_id"]
+isOneToOne: false
+      referencedRelation: "initiatives"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "campaigns_school_id_fkey"
@@ -281,14 +293,14 @@ isOneToOne: false
                   ]
                 },"coupon_scans": {
                   Row: {
-                    "campaign_id": string | null,"coupon_id": string | null,"id": number,"result": Database["public"]['Enums']["scan_result"],"scanned_at": string,"scanned_by": string | null,"token_prefix": string | null
+                    "campaign_id": string | null,"client_latency_ms": number | null,"coupon_id": string | null,"id": number,"input_kind": string | null,"is_test": boolean,"reason": string | null,"result": Database["public"]['Enums']["scan_result"],"scanned_at": string,"scanned_by": string | null,"self_repeat": boolean,"server_ms": number | null,"token_prefix": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "campaign_id"?: string | null,"coupon_id"?: string | null,"id"?: never,"result": Database["public"]['Enums']["scan_result"],"scanned_at"?: string,"scanned_by"?: string | null,"token_prefix"?: string | null
+                    "campaign_id"?: string | null,"client_latency_ms"?: number | null,"coupon_id"?: string | null,"id"?: never,"input_kind"?: string | null,"is_test"?: boolean,"reason"?: string | null,"result": Database["public"]['Enums']["scan_result"],"scanned_at"?: string,"scanned_by"?: string | null,"self_repeat"?: boolean,"server_ms"?: number | null,"token_prefix"?: string | null
                   }
                   Update: {
-                    "campaign_id"?: string | null,"coupon_id"?: string | null,"id"?: never,"result"?: Database["public"]['Enums']["scan_result"],"scanned_at"?: string,"scanned_by"?: string | null,"token_prefix"?: string | null
+                    "campaign_id"?: string | null,"client_latency_ms"?: number | null,"coupon_id"?: string | null,"id"?: never,"input_kind"?: string | null,"is_test"?: boolean,"reason"?: string | null,"result"?: Database["public"]['Enums']["scan_result"],"scanned_at"?: string,"scanned_by"?: string | null,"self_repeat"?: boolean,"server_ms"?: number | null,"token_prefix"?: string | null
                   }
                   Relationships: [
                     {
@@ -313,14 +325,14 @@ isOneToOne: false
                   ]
                 },"coupons": {
                   Row: {
-                    "campaign_id": string,"created_at": string,"id": string,"issued_at": string,"redeemed_at": string | null,"redeemed_by": string | null,"status": Database["public"]['Enums']["coupon_status"],"token": string,"updated_at": string,"user_id": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                    "campaign_id": string,"created_at": string,"entry_source": string | null,"id": string,"is_test": boolean,"issued_at": string,"redeemed_at": string | null,"redeemed_by": string | null,"short_code": string,"status": Database["public"]['Enums']["coupon_status"],"time_to_coupon_ms": number | null,"token": string,"updated_at": string,"user_id": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "campaign_id": string,"created_at"?: string,"id"?: string,"issued_at"?: string,"redeemed_at"?: string | null,"redeemed_by"?: string | null,"status"?: Database["public"]['Enums']["coupon_status"],"token": string,"updated_at"?: string,"user_id": string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "campaign_id": string,"created_at"?: string,"entry_source"?: string | null,"id"?: string,"is_test"?: boolean,"issued_at"?: string,"redeemed_at"?: string | null,"redeemed_by"?: string | null,"short_code": string,"status"?: Database["public"]['Enums']["coupon_status"],"time_to_coupon_ms"?: number | null,"token": string,"updated_at"?: string,"user_id": string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Update: {
-                    "campaign_id"?: string,"created_at"?: string,"id"?: string,"issued_at"?: string,"redeemed_at"?: string | null,"redeemed_by"?: string | null,"status"?: Database["public"]['Enums']["coupon_status"],"token"?: string,"updated_at"?: string,"user_id"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "campaign_id"?: string,"created_at"?: string,"entry_source"?: string | null,"id"?: string,"is_test"?: boolean,"issued_at"?: string,"redeemed_at"?: string | null,"redeemed_by"?: string | null,"short_code"?: string,"status"?: Database["public"]['Enums']["coupon_status"],"time_to_coupon_ms"?: number | null,"token"?: string,"updated_at"?: string,"user_id"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1086,6 +1098,12 @@ isOneToOne: false
             "adjust_hours":
 { Args: { "p_hours": number,"p_note": string,"p_signup_id": string }; Returns: undefined
                            },
+"admin_reset_campaign_test_data":
+{ Args: { "p_campaign_id": string }; Returns: Json
+                           },
+"admin_set_campaign_mode":
+{ Args: { "p_campaign_id": string,"p_mode": Database["public"]['Enums']["campaign_mode"] }; Returns: Json
+                           },
 "apply_to_team":
 { Args: { "p_message"?: string,"p_team_id": string,"p_team_role_id"?: string }; Returns: string
                            },
@@ -1168,6 +1186,9 @@ isOneToOne: false
 "dispute_hours":
 { Args: { "p_message": string,"p_signup_id": string }; Returns: undefined
                            },
+"email_domain_allowed":
+{ Args: { "p_email": string }; Returns: boolean
+                           },
 "export_my_data":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1235,11 +1256,17 @@ isOneToOne: false
                            },
 "redeem_coupon":
 { Args: { "p_token": string }; Returns: {
-              "campaign_id": string,"campaign_title": string,"holder_first_name": string,"redeemed_at": string,"result": Database["public"]['Enums']["scan_result"]
+              "campaign_id": string,"campaign_title": string,"holder_first_name": string,"holder_grade": number,"is_test": boolean,"reason": string,"redeemed_at": string,"redeemed_by_me": boolean,"redeemed_by_name": string,"result": Database["public"]['Enums']["scan_result"],"scan_ref": number,"seconds_since_redeemed": number
             }[]
                            },
 "register_hackathon_team":
 { Args: { "p_hackathon_id": string,"p_team_id": string }; Returns: string
+                           },
+"report_scan_latency":
+{ Args: { "p_ms": number,"p_scan_ref": number }; Returns: undefined
+                           },
+"report_time_to_coupon":
+{ Args: { "p_coupon_id": string,"p_ms": number,"p_src": string }; Returns: undefined
                            },
 "request_account_deletion":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -1328,6 +1355,22 @@ isOneToOne: false
               "dispute_message": string,"hours": number,"signup_id": string
             }[]
                            },
+"staff_export_campaign":
+{ Args: { "p_campaign_id": string }; Returns: {
+              "coordinator": string,"entry_source": string,"holder_grade": number,"is_test": boolean,"issued_at": string,"redeemed_at": string,"short_code": string,"status": Database["public"]['Enums']["coupon_status"],"time_to_coupon_ms": number
+            }[]
+                           },
+"staff_find_coupons":
+{ Args: { "p_campaign_id": string,"p_query": string }; Returns: Json
+                           },
+"staff_issue_probe_coupon":
+{ Args: { "p_campaign_id": string }; Returns: {
+              "coupon_id": string,"short_code": string,"token": string
+            }[]
+                           },
+"staff_set_campaign_switches":
+{ Args: { "p_campaign_id": string,"p_issuance_paused"?: boolean,"p_status"?: Database["public"]['Enums']["campaign_status"] }; Returns: Json
+                           },
 "stats":
 { Args: { "p_school_id"?: string }; Returns: Json
                            },
@@ -1368,7 +1411,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "student"|"teacher"|"school_admin"|"committee"|"admin","application_status": "pending"|"accepted"|"declined"|"withdrawn","author_display": "name"|"pseudonym"|"anonymous","campaign_status": "draft"|"live"|"closed","certificate_kind": "participation"|"volunteer_hours"|"project_defense"|"hackathon"|"award","certificate_status": "issued"|"revoked","coordinator_scope": "school"|"initiative"|"campaign","coupon_status": "active"|"redeemed"|"void","hackathon_status": "announced"|"registration_open"|"in_progress"|"judging"|"finished","initiative_format": "offline"|"online"|"hybrid","initiative_status": "draft"|"pending_approval"|"published"|"cancelled"|"completed","scan_result": "redeemed"|"already_used"|"invalid"|"not_authorized"|"campaign_closed","signup_status": "registered"|"waitlisted"|"cancelled"|"attended"|"no_show","teacher_status": "none"|"pending"|"verified"|"rejected"|"revoked","visibility": "private"|"school"|"public","work_status": "draft"|"submitted"|"needs_revision"|"reviewed","work_type": "project"|"research"
+            "app_role": "student"|"teacher"|"school_admin"|"committee"|"admin","application_status": "pending"|"accepted"|"declined"|"withdrawn","author_display": "name"|"pseudonym"|"anonymous","campaign_mode": "test"|"live","campaign_status": "draft"|"live"|"closed","certificate_kind": "participation"|"volunteer_hours"|"project_defense"|"hackathon"|"award","certificate_status": "issued"|"revoked","coordinator_scope": "school"|"initiative"|"campaign","coupon_status": "active"|"redeemed"|"void","hackathon_status": "announced"|"registration_open"|"in_progress"|"judging"|"finished","initiative_format": "offline"|"online"|"hybrid","initiative_status": "draft"|"pending_approval"|"published"|"cancelled"|"completed","scan_result": "redeemed"|"already_used"|"invalid"|"not_authorized"|"campaign_closed","signup_status": "registered"|"waitlisted"|"cancelled"|"attended"|"no_show","teacher_status": "none"|"pending"|"verified"|"rejected"|"revoked","visibility": "private"|"school"|"public","work_status": "draft"|"submitted"|"needs_revision"|"reviewed","work_type": "project"|"research"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1484,7 +1527,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["student", "teacher", "school_admin", "committee", "admin"],"application_status": ["pending", "accepted", "declined", "withdrawn"],"author_display": ["name", "pseudonym", "anonymous"],"campaign_status": ["draft", "live", "closed"],"certificate_kind": ["participation", "volunteer_hours", "project_defense", "hackathon", "award"],"certificate_status": ["issued", "revoked"],"coordinator_scope": ["school", "initiative", "campaign"],"coupon_status": ["active", "redeemed", "void"],"hackathon_status": ["announced", "registration_open", "in_progress", "judging", "finished"],"initiative_format": ["offline", "online", "hybrid"],"initiative_status": ["draft", "pending_approval", "published", "cancelled", "completed"],"scan_result": ["redeemed", "already_used", "invalid", "not_authorized", "campaign_closed"],"signup_status": ["registered", "waitlisted", "cancelled", "attended", "no_show"],"teacher_status": ["none", "pending", "verified", "rejected", "revoked"],"visibility": ["private", "school", "public"],"work_status": ["draft", "submitted", "needs_revision", "reviewed"],"work_type": ["project", "research"]
+            "app_role": ["student", "teacher", "school_admin", "committee", "admin"],"application_status": ["pending", "accepted", "declined", "withdrawn"],"author_display": ["name", "pseudonym", "anonymous"],"campaign_mode": ["test", "live"],"campaign_status": ["draft", "live", "closed"],"certificate_kind": ["participation", "volunteer_hours", "project_defense", "hackathon", "award"],"certificate_status": ["issued", "revoked"],"coordinator_scope": ["school", "initiative", "campaign"],"coupon_status": ["active", "redeemed", "void"],"hackathon_status": ["announced", "registration_open", "in_progress", "judging", "finished"],"initiative_format": ["offline", "online", "hybrid"],"initiative_status": ["draft", "pending_approval", "published", "cancelled", "completed"],"scan_result": ["redeemed", "already_used", "invalid", "not_authorized", "campaign_closed"],"signup_status": ["registered", "waitlisted", "cancelled", "attended", "no_show"],"teacher_status": ["none", "pending", "verified", "rejected", "revoked"],"visibility": ["private", "school", "public"],"work_status": ["draft", "submitted", "needs_revision", "reviewed"],"work_type": ["project", "research"]
           }
         }
 } as const

@@ -2,6 +2,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { createClient as createPlainClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
+import { authFetch } from './auth-fetch'
 import type { Database } from './types'
 
 export async function createClient() {
@@ -10,6 +11,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      global: { fetch: authFetch },
       cookies: {
         getAll() {
           return cookieStore.getAll()

@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('next/headers', () => ({
   headers: async () => new Headers({ origin: 'https://qadam.test' }),
-  cookies: async () => ({ has: () => true }),
+  cookies: async () => ({ has: () => true, delete: () => {} }),
 }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'ru' }))
 vi.mock('@/lib/supabase/server', () => ({

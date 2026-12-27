@@ -2,6 +2,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ActivityStrip } from '@/components/ui/activity-strip'
+import { Dialog } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SettingsSection } from '@/components/ui/settings-section'
 import { SummaryCard } from '@/components/ui/summary-card'
@@ -141,6 +142,42 @@ describe('restoreFocus', () => {
     ;(document.activeElement as HTMLElement).blur()
     restoreFocus(null)
     expect(document.activeElement).toBe(document.body)
+  })
+
+  it('in an open sheet the focus stays in it: its title takes it', () => {
+    const sheet = (row: boolean) => (
+      <section>
+        <h2>Координаторы</h2>
+        <dialog open aria-label="Добавить">
+          <h2>Добавить координатора</h2>
+          {row && <button type="button">Выдать статус</button>}
+        </dialog>
+      </section>
+    )
+    const { rerender } = renderWithIntl(sheet(true))
+    screen.getByRole('button').focus()
+    const pressed = whatWasPressed()
+    rerender(inIntl(sheet(false)))
+    restoreFocus(pressed)
+    expect(textOf(document.activeElement)).toBe('Добавить координатора')
+  })
+
+  it('a decision that takes away the button which has opened its sheet', async () => {
+    const decide = (open: boolean, button: boolean) => (
+      <section>
+        <h2>Статус</h2>
+        {button && <button type="button">Остановить</button>}
+        <Dialog open={open} onClose={() => {}} title="Остановить кампанию?">
+          <button type="button">Да</button>
+        </Dialog>
+      </section>
+    )
+    const { rerender } = renderWithIntl(decide(false, true))
+    screen.getByRole('button', { name: 'Остановить' }).focus()
+    rerender(inIntl(decide(true, true)))
+    screen.getByRole('button', { name: 'Да' }).focus()
+    rerender(inIntl(decide(false, false)))
+    await waitFor(() => expect(textOf(document.activeElement)).toBe('Статус'))
   })
 
   it('after the moment of a first join: its button has left Home meanwhile', async () => {

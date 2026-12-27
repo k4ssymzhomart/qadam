@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within, type RenderOptions } from '@testing-library/react'
-import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider, Toaster } from '@/components/ui/toast'
 import type { EditableFile, WorkLink } from '@/features/works/types'
@@ -82,6 +82,13 @@ const show = (props: Partial<Props> = {}, options?: RenderOptions) => {
 }
 /** Where the final materials of a hackathon are handed in */
 const InSheet = ({ children }: { children: ReactNode }) => <dialog open>{children}</dialog>
+/** With the heading that a lost focus falls back to: the next row comes before it */
+const OnPage = ({ children }: { children: ReactNode }) => (
+  <main>
+    <h1>Редактирование</h1>
+    {children}
+  </main>
+)
 
 const by = (id: string) => screen.getByTestId(id)
 const rows = () => screen.queryAllByTestId('file-row')
@@ -247,7 +254,7 @@ describe('files on their way', () => {
 })
 
 describe.each([
-  ['on a page', Fragment],
+  ['on a page', OnPage],
   ['in a sheet', InSheet],
 ])('the focus %s', (_, wrapper) => {
   const cancel = (name: string) => screen.getByRole('button', { name: named(t.cancelUpload, name) })

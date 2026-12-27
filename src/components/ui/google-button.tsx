@@ -7,6 +7,8 @@ type GoogleButtonProps = {
   onClick?: (e: MouseEvent<HTMLButtonElement>) => void
   /** loading until the redirect (P2) */
   loading?: boolean
+  /** The form on `/go` is sent with it */
+  type?: 'submit'
   className?: string
   'data-testid'?: string
 }

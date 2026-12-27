@@ -2,8 +2,9 @@ import { getTranslations } from 'next-intl/server'
 import { brand } from '@/config/brand'
 import { PRIVACY_VERSION } from '@/config/legal'
 
-// Legal drafts (P1 §6.6): copy lives in messages under privacy.policy.* and privacy.terms.*; a section body is
-// paragraphs separated by a blank line, and a block whose lines all start with "- " is a bulleted list.
+// Legal drafts (P1 §6.6): the copy lives in messages under legal.policy.* and legal.terms.*, a namespace of its own that
+// no list of texts for the browser names (17 KB): only the server draws it. A section body is paragraphs separated by a
+// blank line, and a block whose lines all start with "- " is a bulleted list.
 const POLICY_SECTIONS = [
   'responsible',
   'stored',
@@ -49,8 +50,8 @@ function Body({ text }: { text: string }) {
 }
 
 export async function LegalDocument({ doc }: { doc: 'policy' | 'terms' }) {
-  const t = await getTranslations(`privacy.${doc}`)
-  const tTable = await getTranslations('privacy.policy.table')
+  const t = await getTranslations(`legal.${doc}`)
+  const tTable = await getTranslations('legal.policy.table')
   const values = { brand: brand.name, version: PRIVACY_VERSION }
   const sections: readonly string[] = doc === 'policy' ? POLICY_SECTIONS : TERMS_SECTIONS
   // Section ids come from the fixed lists above; the keys exist in every locale (pnpm i18n:check).

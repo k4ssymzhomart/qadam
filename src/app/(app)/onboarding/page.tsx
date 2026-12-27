@@ -30,7 +30,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<'/onboa
     getActiveSchools(locale as Locale),
     supabase
       .from('profile_private')
-      .select('first_name, last_name, pseudonym, author_display_default')
+      .select('first_name, last_name, pseudonym, author_display_default, signup_campaign_id')
       .eq('user_id', viewer.id)
       .maybeSingle(),
     supabase.from('profiles').select('interests, committee_visible').eq('id', viewer.id).maybeSingle(),
@@ -58,6 +58,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<'/onboa
                 interests: (profile.data?.interests ?? []).filter(isCategory),
                 signature: own.data?.author_display_default ?? 'pseudonym',
                 committees: profile.data?.committee_visible ?? false,
+                launch: Boolean(own.data?.signup_campaign_id),
               }
             : null
         }

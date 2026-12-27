@@ -17,6 +17,8 @@ import {
   getTeachers,
   getWaitingCounts,
 } from '@/features/admin/queries'
+import { SchoolCampaigns } from '@/features/launch/components/admin/school-campaigns'
+import { getCampaignList } from '@/features/launch/queries'
 import { ReportsView } from '@/features/reports/components/reports-view'
 import { countReported, getReportQueue } from '@/features/reports/queries'
 import { StatsView } from '@/features/stats/components/stats-view'
@@ -28,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${(await getTranslations('nav'))('school')} · ${brand.name}` }
 }
 
-const VIEWS = ['teachers', 'students', 'coordinators', 'reports', 'stats'] as const
+const VIEWS = ['teachers', 'students', 'coordinators', 'reports', 'stats', 'campaigns'] as const
 type View = (typeof VIEWS)[number]
 /** Without `?view=`: the first of these with somebody or something that waits */
 const WAITING_FIRST = ['students', 'teachers', 'reports'] as const satisfies View[]
@@ -83,6 +85,8 @@ export default async function SchoolPage({ searchParams }: PageProps<'/teacher/s
 async function Panel({ view, viewer, schoolId }: { view: View; viewer: Viewer; schoolId: string }) {
   if (view === 'reports') return <ReportsView groups={await getReportQueue(viewer, (await getLocale()) as Locale)} />
   if (view === 'stats') return <StatsView stats={await getSchoolStats(schoolId)} />
+  if (view === 'campaigns')
+    return <SchoolCampaigns campaigns={await getCampaignList(viewer, (await getLocale()) as Locale)} />
   if (view === 'teachers') return <TeachersView teachers={await getTeachers(schoolId)} selfId={viewer.id} />
   if (view === 'coordinators') {
     const [grants, options] = await Promise.all([getGrants(schoolId), getGrantOptions(schoolId)])

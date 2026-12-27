@@ -81,8 +81,8 @@ export const readSignupHint = () => ({
   source: get('sessionStorage', SOURCE) ?? undefined,
 })
 
-/** Of the visit that is going on, whoever it is: its campaign, invite code, look at the portal, way back and origin */
-const THIS_VISIT = ['qadam:go:', 'qadam:invite:', 'qadam:portal:', NEXT, SOURCE]
+/** Of the visit that is going on, whoever it is: its campaign, trip to Google, invite code, look at the portal, way back and origin */
+const THIS_VISIT = ['qadam:go:', 'qadam:google_started_at', 'qadam:invite:', 'qadam:portal:', NEXT, SOURCE]
 /** The cookie of a session, which scripts may read (`@supabase/ssr`); the one of a sign-in with Google ends otherwise. */
 const SESSION = /(?:^|; )sb-[^=;]+-auth-token(?:\.\d+)?=/
 /**

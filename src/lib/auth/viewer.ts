@@ -6,6 +6,7 @@ import { cache } from 'react'
 import { defaultLocale, isLocale, type Locale } from '@/i18n/locales'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/supabase/types'
+import { readClaims } from './claims'
 import { loginHref } from './login-href'
 import { onboardingHref, roleHome, type Role, type SelfServiceRole } from './routes'
 
@@ -37,11 +38,20 @@ export type Viewer = {
   committeeSeatRevoked: boolean
 }
 
-/** `null` when signed out. Throws on a database error: guessing "not onboarded" would restart onboarding. */
+type Client = Awaited<ReturnType<typeof createClient>>
+async function readUserId(supabase: Client): Promise<string | null> {
+  const claims = await readClaims(supabase)
+  if (claims === undefined) throw new Error('viewer: no answer from auth')
+  return claims?.sub ?? null
+}
+
+/**
+ * `null` when signed out. Throws when Auth or the database does not answer: guessing «signed out» would lead to /login, where
+ * the phone forgets its owner, and guessing «not onboarded» would restart onboarding.
+ */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const supabase = await createClient()
-  const { data: auth } = await supabase.auth.getClaims()
-  const id = auth?.claims?.sub
+  const id = await readUserId(supabase)
   if (!id) return null
 
   const now = new Date().toISOString()
@@ -133,7 +143,6 @@ export function staffGate(viewer: Viewer): 'teacherPending' | null {
 }
 
 /** For Server Actions that write the caller's own rows: the RPC or RLS decides the rest, so no profile is read. */
-export async function requireUserId(supabase: Awaited<ReturnType<typeof createClient>>): Promise<string> {
-  const { data } = await supabase.auth.getClaims()
-  return data?.claims?.sub ?? redirect(await loginHref())
+export async function requireUserId(supabase: Client): Promise<string> {
+  return (await readUserId(supabase)) ?? redirect(await loginHref())
 }

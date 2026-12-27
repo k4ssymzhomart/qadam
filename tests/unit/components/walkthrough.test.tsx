@@ -126,6 +126,7 @@ describe('messages while a sheet is open', () => {
 
 describe('a form that is being saved', () => {
   it('cannot be closed, so a refusal always finds it', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] })
     let settle: (result: ActionResult) => void = () => {}
     function Page() {
       const [open, setOpen] = useState(true)
@@ -150,6 +151,7 @@ describe('a form that is being saved', () => {
       async () => void fireEvent.submit(screen.getByLabelText('Пароль', { selector: 'input' }).closest('form')!),
     )
     fireEvent(sheet, new Event('cancel', { cancelable: true })) // Esc
+    vi.advanceTimersByTime(501) // from then on a press beside a sheet counts
     fireEvent.pointerDown(sheet)
     fireEvent.click(sheet) // the backdrop
     await act(async () => settle(refused))

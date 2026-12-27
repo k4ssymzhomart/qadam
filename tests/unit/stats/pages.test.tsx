@@ -36,13 +36,17 @@ vi.mock('@/components/shell/language-switcher', () => ({ LanguageSwitcher: () =>
 vi.mock('@/features/auth/components/portal-auth', () => ({ PortalAuth: () => <p data-testid="portal-auth" /> }))
 vi.mock('@/features/analytics/components/portal-viewed', () => ({ PortalViewed: () => null }))
 vi.mock('@/features/admin/actions', () => ({ confirmUserEmail: vi.fn(), setUserRole: vi.fn() }))
+// Asks the database and Telegram, and an async part inside <Suspense> does not render in jsdom: tests/unit/admin/health-card.test.tsx
+vi.mock('@/components/admin/health-card', () => ({ HealthCard: () => null, HealthCardLoading: () => null }))
 vi.mock('@/features/admin/queries', () => ({
   getAdminTeacherQueues: async () => ({ pending: [], deputies: [] }),
   getSchoolCount: async () => 3,
   getUnconfirmedEmails: async () => [],
 }))
-const { default: PortalPage } = await import('@/app/(public)/page')
+const { default: Portal } = await import('@/app/(public)/page')
 const { default: AdminPage } = await import('@/app/(app)/(admin)/admin/page')
+const PortalPage = (query: Record<string, string> = {}) =>
+  Portal({ params: Promise.resolve({}), searchParams: Promise.resolve(query) })
 
 const totals: SchoolStats['totals'] = {
   students: 1240,
@@ -68,7 +72,7 @@ describe('the strip on the portal', () => {
 
   it('stands in the violet panel, which a phone never shows, when all three numbers have ten', async () => {
     db.answers({ 'rpc/stats': { rows: totals } })
-    await open(PortalPage)
+    await open(() => PortalPage())
     expect(textOf(strip())).toBe('1 240 часов · 86 работ · 34 акции')
     const panel = strip()!.closest('[data-surface="violet"]')!
     expect(panel.className).toMatch(/(^| )hidden( |$)/)
@@ -83,7 +87,7 @@ describe('the strip on the portal', () => {
     ['nine actions', { initiatives: 9 }],
   ])('%s are too few: no strip, and no words about it', async (_name, change) => {
     db.answers({ 'rpc/stats': { rows: { ...totals, ...change } } })
-    await open(PortalPage)
+    await open(() => PortalPage())
     expect(strip()).toBeNull()
     expect(screen.getByTestId('portal-auth')).not.toBeNull()
   })
@@ -92,13 +96,13 @@ describe('the strip on the portal', () => {
     db.answers({
       'rpc/stats': { rows: { ...totals, volunteer_hours: 10, projects: 4, research: 6, initiatives: 10 } },
     })
-    await open(PortalPage)
+    await open(() => PortalPage())
     expect(textOf(strip())).toBe('10 часов · 10 работ · 10 акций')
   })
 
   it('without the numbers people still sign in', async () => {
     db.answers({ 'rpc/stats': refused('boom', 'XX000') })
-    await open(PortalPage)
+    await open(() => PortalPage())
     expect(strip()).toBeNull()
     expect(screen.getByTestId('portal-auth')).not.toBeNull()
   })
@@ -107,6 +111,13 @@ describe('the strip on the portal', () => {
     viewer = { id: 'me', role: 'student', onboarded: true }
     await expect(PortalPage()).rejects.toThrow('REDIRECT')
     expect(db.calls).toEqual([])
+  })
+
+  it('a sign-in that Google finished too late ends here: on to the callback, which knows where it began', async () => {
+    const late = { error: 'invalid_request', error_code: 'bad_oauth_state', error_description: 'expired' }
+    await expect(PortalPage(late)).rejects.toThrow('REDIRECT /auth/callback?error=expired')
+    viewer = { id: 'me', role: 'student', onboarded: true }
+    await expect(PortalPage(late)).rejects.toThrow('REDIRECT /home')
   })
 })
 

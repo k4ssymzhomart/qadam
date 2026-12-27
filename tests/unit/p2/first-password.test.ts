@@ -58,7 +58,7 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'ru' }))
 vi.mock('@/features/auth/locale', () => ({ syncLocaleCookie: async () => {} }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({ auth: withCookies }),
-  createLetterClient: () => ({ auth: letters }),
+  createLetterClient: () => ({ auth: letters, rpc: async () => ({ data: true, error: null }) }),
 }))
 const actions = await import('@/features/auth/actions')
 const { GET, HEAD } = await import('@/app/auth/confirm/route')

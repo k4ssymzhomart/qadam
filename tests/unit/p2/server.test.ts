@@ -1,3 +1,4 @@
+import { AuthRetryableFetchError } from '@supabase/supabase-js'
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,6 +10,7 @@ const rpc = vi.fn<(name: string, args?: unknown) => Promise<{ error: Row }>>()
 const exchange = vi.fn<(code: string) => Promise<{ error: Row }>>()
 const verifyOtp = vi.fn<(args: unknown) => Promise<{ data: { user: Row }; error: Row }>>()
 let claims: Row = null
+let authError: Error | null = null
 let tables: Record<string, { data: unknown; error?: Row }> = {}
 const selected: Record<string, string> = {}
 
@@ -30,7 +32,7 @@ vi.mock('next/headers', () => ({
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: {
-      getClaims: async () => ({ data: claims ? { claims } : null, error: null }),
+      getClaims: async () => ({ data: claims ? { claims } : null, error: authError }),
       exchangeCodeForSession: exchange,
       verifyOtp,
     },
@@ -53,7 +55,9 @@ vi.mock('@/lib/supabase/server', () => ({
 const { decodeLaunchCookie, encodeLaunchCookie, LAUNCH_COOKIE } = await import('@/features/launch/complete-profile')
 const callback = await import('@/app/auth/callback/route')
 const confirm = await import('@/app/auth/confirm/route')
-const { getViewer, requireOnboarded, requireRole, requireViewer, staffGate } = await import('@/lib/auth/viewer')
+const { getViewer, requireOnboarded, requireRole, requireUserId, requireViewer, staffGate } =
+  await import('@/lib/auth/viewer')
+const { createClient } = await import('@/lib/supabase/server')
 
 const launch = {
   slug: 'binom',
@@ -71,6 +75,7 @@ const visit = async (path: string) => {
 beforeEach(() => {
   jar.clear()
   claims = null
+  authError = null
   tables = {}
   vi.clearAllMocks()
   exchange.mockResolvedValue({ error: null })
@@ -158,6 +163,31 @@ describe('completePendingLaunchProfile, through the callback (P2-S13)', () => {
     expect(jar.has(LAUNCH_COOKIE)).toBe(false)
   })
 
+  it('keeps nothing of the form when the sign-in is cancelled or fails: the next person has another name (N6)', async () => {
+    for (const [answer, code] of [
+      ['error=access_denied', undefined],
+      ['code=c', 'unexpected_failure'],
+      ['code=c', 'pkce_code_verifier_not_found'],
+    ] as const) {
+      exchange.mockResolvedValueOnce({ error: code ? { code } : null })
+      jar.set(LAUNCH_COOKIE, encodeLaunchCookie(launch))
+      expect(await visit(`/auth/callback?${answer}&next=/go/binom`)).toContain('/go/binom?auth_error=')
+      expect(jar.has(LAUNCH_COOKIE)).toBe(false)
+      exchange.mockReset().mockResolvedValue({ error: null })
+      await visit('/auth/callback?code=d&next=/go/binom')
+    }
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('more than five minutes at Google: from the start page back to the campaign, for as long as its form is kept', async () => {
+    expect(await visit('/auth/callback?error=expired')).toBe('http://localhost:3000/go/binom?auth_error=google')
+    expect(jar.has(LAUNCH_COOKIE)).toBe(false)
+    expect(await visit('/auth/callback?error=expired')).toBe('http://localhost:3000/login?error=auth_callback')
+    jar.set(LAUNCH_COOKIE, 'garbage')
+    expect(await visit('/auth/callback?error=expired')).toBe('http://localhost:3000/login?error=auth_callback')
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
   it('never blocks the redirect, and logs a code instead of personal data', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     rpc.mockResolvedValue({ error: { code: 'P0001', message: 'Аружан already_onboarded' } })
@@ -222,6 +252,13 @@ describe('viewer (docs/03 §5.13)', () => {
   it('is null when signed out, and requireViewer goes to /login', async () => {
     expect(await getViewer()).toBeNull()
     await expect(requireViewer()).rejects.toThrow('REDIRECT /login')
+  })
+
+  it('an Auth that does not answer signs nobody out: the page fails and can be asked again', async () => {
+    authError = new AuthRetryableFetchError('HTTP 503', 503)
+    await expect(getViewer()).rejects.toThrow('no answer from auth')
+    await expect(requireViewer()).rejects.toThrow('no answer from auth')
+    await expect(requireUserId(await createClient())).rejects.toThrow('no answer from auth')
   })
 
   it('describes a verified student', async () => {

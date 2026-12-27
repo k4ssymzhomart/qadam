@@ -1,8 +1,11 @@
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
+import { Art } from '@/components/ui/art'
 import { Glyph } from '@/components/ui/glyph'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { ArtName } from '@/config/art'
 import { cn } from '@/lib/cn'
+import { QrSvg } from './qr-svg'
 
 type QRCardProps = {
   state?: 'active' | 'used' | 'offlineCached' | 'loading'
@@ -12,11 +15,17 @@ type QRCardProps = {
   /** Defaults to «QR-код участника»; a coupon says so (docs/02 §4.10) */
   alt?: string
   /** The typed form of the code: coupons and certificates */
-  code?: string
+  code?: ReactNode
   /** Whose code it is. Without `code` it takes the code's place. */
-  holder?: string
+  holder?: ReactNode
   /** `used`: the ready line, «Погашен в 12:41» */
-  usedAt?: string
+  usedAt?: ReactNode
+  /** `used`: a picture in place of the check (docs/02 §7.25) */
+  usedArt?: ArtName
+  /** Over the QR: what it is for */
+  header?: ReactNode
+  /** Under the holder: until when, and where */
+  footer?: ReactNode
   className?: string
   'data-testid'?: string
 }
@@ -32,6 +41,9 @@ export function QRCard({
   code,
   holder,
   usedAt,
+  usedArt,
+  header,
+  footer,
   className,
   'data-testid': testId,
 }: QRCardProps) {
@@ -41,16 +53,13 @@ export function QRCard({
     square = <Skeleton variant="card" cardHeight={size} className="w-full" />
   } else if (state === 'used') {
     square = (
-      <div className="flex size-full flex-col items-center justify-center gap-3 rounded-field bg-mist p-4">
-        <Glyph name="check" width={48} height={48} />
-        {usedAt && <p className="text-body-strong">{usedAt}</p>}
+      <div className="col-start-1 row-start-1 flex flex-col items-center justify-center gap-3 rounded-field bg-mist p-4">
+        {usedArt ? <Art name={usedArt} size={124} priority /> : <Glyph name="check" width={48} height={48} />}
+        {usedAt && <div className="text-body-strong">{usedAt}</div>}
       </div>
     )
-  } else if (svg?.startsWith('<svg')) {
-    // Our own server drew it from a token; no person's text is in it
-    square = (
-      <div role="img" aria-label={alt ?? t('alt')} data-testid={testId} dangerouslySetInnerHTML={{ __html: svg }} />
-    )
+  } else {
+    square = <QrSvg svg={svg} alt={alt ?? t('alt')} data-testid={testId} />
   }
 
   return (
@@ -61,9 +70,20 @@ export function QRCard({
         className,
       )}
     >
-      {/* smaller on a 320 px phone rather than wider than the card */}
-      <div className={cn('aspect-square max-w-full', SIZE[size])}>{square}</div>
-      {code && <p className="text-heading tracking-code whitespace-nowrap tabular-nums">{code}</p>}
+      {header}
+      {/* Smaller on a 320 px phone rather than wider than the card. The used square grows with its words. */}
+      <div
+        className={cn(
+          'max-w-full',
+          state === 'used'
+            ? 'grid grid-cols-1 before:col-start-1 before:row-start-1 before:aspect-square before:self-start'
+            : 'aspect-square',
+          SIZE[size],
+        )}
+      >
+        {square}
+      </div>
+      {code && <p className="max-w-full text-heading tracking-code tabular-nums">{code}</p>}
       {holder && (
         <p
           data-testid={testId && `${testId}-holder`}
@@ -73,6 +93,7 @@ export function QRCard({
         </p>
       )}
       {state === 'offlineCached' && <p className="text-small text-muted">{t('savedOnPhone')}</p>}
+      {footer}
     </div>
   )
 }

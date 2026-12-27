@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pickHomePill } from '@/features/profile/home-pill'
 
-const nothing = { liveGrantToday: false, membershipUnconfirmed: false, scanTargets: [], eventSoon: null }
+const nothing = { membershipUnconfirmed: false, scanTargets: [], eventSoon: null }
 const needsRevision = { id: '50000000-0000-4000-a000-000000000004' }
 const draft = { id: '50000000-0000-4000-a000-000000000005' }
 

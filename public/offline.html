@@ -25,18 +25,20 @@
   .saved { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
   .saved[hidden] { display: none; }
   .label { text-align: left; font-size: 13px; line-height: 18px; color: #66666E; font-weight: 600; }
-  button { font: inherit; width: 100%; min-height: 48px; padding: 0 20px; border: 0; border-radius: 9999px; background: #F5F5F7; color: #0B0B0F;
+  button { font: inherit; width: 100%; min-height: 48px; padding: 8px 20px; border: 0; border-radius: 9999px; background: #F5F5F7; color: #0B0B0F;
     font-size: 15px; line-height: 20px; font-weight: 600; cursor: pointer; }
   button:hover { background: #E8E8ED; }
   button:focus-visible { outline: 2px solid #5B52FF; outline-offset: 2px; }
   .card { border: 1px solid #E8E8ED; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .card[hidden] { display: none; }
-  /* /me/qr: the QR is what the person came for, so it goes to the top */
+  /* /me/qr and /me/coupon: the QR is what the person came for, so it goes to the top */
   .show-qr .tile { display: none; }
   .head { margin: 0; font-size: 22px; line-height: 28px; letter-spacing: -0.02em; font-weight: 600; text-align: center; }
+  .prize { font-weight: 600; text-align: center; overflow-wrap: anywhere; }
   .note { font-size: 13px; line-height: 18px; color: #66666E; text-align: center; }
   .card .qr { display: block; width: 100%; max-width: 280px; height: auto; }
-  .code { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; white-space: nowrap; font-size: 22px; line-height: 28px; }
+  .code { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; font-size: 22px; line-height: 28px; text-align: center; }
+  .code::before { content: attr(data-label) " "; font-size: 13px; letter-spacing: 0; color: #66666E; }
   .holder { font-size: 15px; line-height: 20px; color: #66666E; text-align: center; overflow-wrap: anywhere; }
   .show-qr .holder { font-size: 17px; line-height: 24px; font-weight: 600; color: #0B0B0F; }
   .retry { margin-top: auto; }
@@ -65,11 +67,17 @@
 (function () {
   var COPY = {
     ru: { title: 'Нет сети', body: 'Страница обновится, когда сеть вернётся.', saved: 'Сохранено на телефоне',
-          qr: 'Показать мой QR', qrAlt: 'QR-код', myQr: 'Мой QR участника', shown: 'Показан сохранённый код', coupon: 'Показать купон', retry: 'Повторить', grade: function (g) { return g + ' класс' } },
+          qr: 'Показать мой QR', qrAlt: 'QR-код', myQr: 'Мой QR участника', shown: 'Показан сохранённый код', retry: 'Повторить', grade: function (g) { return g + ' класс' },
+          coupon: 'Показать купон', couponTitle: 'Купон в буфет', code: 'Код', until: function (time) { return 'Действует до ' + time }, savedCoupon: 'Нет интернета — показан сохранённый купон',
+          used: 'Купон использован', void: 'Купон аннулирован', voidBody: 'Если это ошибка, подойди к организатору акции.' },
     kk: { title: 'Желі жоқ', body: 'Желі қайта қосылғанда бет жаңарады.', saved: 'Телефонда сақталған',
-          qr: 'Менің QR-кодымды көрсету', qrAlt: 'QR-код', myQr: 'Қатысушының QR-коды', shown: 'Сақталған код көрсетілді', coupon: 'Купонды көрсету', retry: 'Қайталау', grade: function (g) { return g + '-сынып' } },
+          qr: 'Менің QR-кодымды көрсету', qrAlt: 'QR-код', myQr: 'Қатысушының QR-коды', shown: 'Сақталған код көрсетілді', retry: 'Қайталау', grade: function (g) { return g + '-сынып' },
+          coupon: 'Купонды көрсету', couponTitle: 'Буфетке купон', code: 'Код', until: function (time) { return 'Соңғы мерзім: ' + time }, savedCoupon: 'Интернет жоқ — сақталған купон көрсетілді',
+          used: 'Купон пайдаланылды', void: 'Купон жойылды', voidBody: 'Егер бұл қате болса, акция ұйымдастырушысына жүгін.' },
     en: { title: "You're offline", body: "The page will refresh when you're back online.", saved: 'Saved on this phone',
-          qr: 'Show my QR', qrAlt: 'QR code', myQr: 'My participant QR', shown: 'Showing the saved code', coupon: 'Show my coupon', retry: 'Try again', grade: function (g) { return 'Grade ' + g } }
+          qr: 'Show my QR', qrAlt: 'QR code', myQr: 'My participant QR', shown: 'Showing the saved code', retry: 'Try again', grade: function (g) { return 'Grade ' + g },
+          coupon: 'Show my coupon', couponTitle: 'Buffet coupon', code: 'Code', until: function (time) { return 'Valid until ' + time }, savedCoupon: 'Offline — showing your saved coupon',
+          used: 'Coupon used', void: 'Coupon cancelled', voidBody: 'If this is a mistake, talk to the organiser.' }
   };
   function pickLocale() {
     var m = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=([^;]+)/);
@@ -86,64 +94,115 @@
   for (var i = 0; i < nodes.length; i++) nodes[i].textContent = t[nodes[i].getAttribute('data-i18n')];
 
   document.getElementById('retry').addEventListener('click', function () { location.reload(); });
+  // «Страница обновится, когда сеть вернётся»: two seconds later, because the first request on a new network often fails
+  var soon;
+  function stop() { clearTimeout(soon); }
+  addEventListener('online', function () { stop(); soon = setTimeout(function () { location.reload(); }, 2000); });
+  addEventListener('offline', stop);
+  addEventListener('beforeunload', stop);
 
   // Saved cards (docs/03 §11.4): qadam:qr:v1 and qadam:coupon:v1:<slug>. The stored QR SVG is shown as an <img> from a
   // data URL, never parsed into the page: an SVG image runs no script and loads nothing. Text goes through textContent.
   function read(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
-  // `open` = { head, note } shows the card at once, under a title and over a note.
-  function addCard(label, testId, value, lines, open) {
+  function text(value) { return typeof value === 'string' ? value : ''; }
+  // Each line is { cls, text, label?, testId? }; `open` shows the card at once. Without `button` it has none.
+  function addCard(card) {
     var section = document.getElementById('saved');
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.setAttribute('data-testid', testId);
-    button.setAttribute('aria-expanded', String(!!open));
-    button.textContent = label;
-    var card = document.createElement('div');
-    card.className = 'card';
-    card.hidden = !open;
-    card.setAttribute('data-testid', 'offline-card');
-    function addLine(tag, cls, text) {
-      var line = document.createElement(tag);
-      line.className = cls;
-      line.textContent = text;
-      card.appendChild(line);
+    var box = document.createElement('div');
+    box.className = 'card';
+    box.hidden = !card.open;
+    box.setAttribute('data-testid', 'offline-card');
+    function addLine(line) {
+      if (!line || !line.text) return;
+      var node = document.createElement(line.cls === 'head' ? 'h2' : 'div');
+      node.className = line.cls;
+      node.textContent = line.text;
+      if (line.label) node.setAttribute('data-label', line.label);
+      if (line.testId) node.setAttribute('data-testid', line.testId);
+      box.appendChild(node);
     }
-    if (open) addLine('h2', 'head', open.head);
-    if (value && typeof value.qr_svg === 'string' && value.qr_svg.indexOf('<svg') === 0) {
+    card.above.forEach(addLine);
+    if (text(card.svg).indexOf('<svg') === 0) {
       var img = document.createElement('img');
       img.className = 'qr';
       img.alt = t.qrAlt;
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(value.qr_svg);
-      card.appendChild(img);
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(card.svg);
+      box.appendChild(img);
     }
-    for (var j = 0; j < lines.length; j++) if (lines[j].text) addLine('div', lines[j].cls, lines[j].text);
-    if (open) addLine('div', 'note', open.note);
-    button.addEventListener('click', function () {
-      card.hidden = !card.hidden;
-      button.setAttribute('aria-expanded', String(!card.hidden));
-    });
-    section.appendChild(button);
-    section.appendChild(card);
+    card.below.forEach(addLine);
+    if (card.button) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('data-testid', card.testId);
+      button.setAttribute('aria-expanded', String(!!card.open));
+      button.textContent = card.button;
+      button.addEventListener('click', function () {
+        box.hidden = !box.hidden;
+        button.setAttribute('aria-expanded', String(!box.hidden));
+      });
+      section.appendChild(button);
+    }
+    section.appendChild(box);
     section.hidden = false;
+    if (card.open) document.documentElement.classList.add('show-qr');
   }
-  try {
-    var qr = read('qadam:qr:v1');
-    var onQrPage = !!qr && location.pathname === '/me/qr';
-    if (onQrPage) document.documentElement.classList.add('show-qr');
-    if (qr) addCard(t.qr, 'offline-show-qr', qr, [{ cls: 'holder', text: typeof qr.display_name === 'string' ? qr.display_name : '' }],
-      onQrPage && { head: t.myQr, note: t.shown });
+
+  // «17:30», on another day «31.12, 17:30» like `formatMoment`: Almaty is UTC+5 all year, whatever the phone thinks
+  function moment(iso) {
+    function wall(ms) { return new Date(ms + 5 * 3600000).toISOString(); }
+    var ms = Date.parse(iso);
+    if (isNaN(ms)) return '';
+    var at = wall(ms);
+    return (at.slice(0, 10) === wall(Date.now()).slice(0, 10) ? '' : at.slice(8, 10) + '.' + at.slice(5, 7) + ', ') + at.slice(11, 16);
+  }
+
+  // The coupons on this phone, the newest first
+  function savedCoupons() {
+    var coupons = [];
     for (var k = 0; k < localStorage.length; k++) {
-      var key = localStorage.key(k);
-      if (!key || key.indexOf('qadam:coupon:v1:') !== 0) continue;
-      var c = read(key);
-      if (!c) continue;
-      var h = c.holder || {};
-      var holderLine = h.first_name ? h.first_name + (h.grade ? ' · ' + t.grade(h.grade) : '') : '';
-      addCard(t.coupon, 'offline-show-coupon', c, [
-        { cls: 'code', text: typeof c.short_code === 'string' ? c.short_code : '' },
-        { cls: 'holder', text: String(holderLine) }
-      ]);
+      var key = localStorage.key(k) || '', slug = key.replace('qadam:coupon:v1:', '');
+      var copy = slug !== key && read(key);
+      if (copy) coupons.push({ slug: slug, copy: copy });
     }
+    return coupons.sort(function (a, b) { return text(a.copy.saved_at) < text(b.copy.saved_at) ? 1 : -1; });
+  }
+  function addCoupon(copy, open, several) {
+    if (copy.status === 'redeemed' || copy.status === 'void') {
+      if (open) addCard({ open: true, above: [
+        { cls: 'head', text: copy.status === 'void' ? t.void : t.used },
+        { cls: 'prize', text: text(copy.prize_label) }
+      ], below: [{ cls: 'note', text: copy.status === 'void' ? t.voidBody : '' }] });
+      return;
+    }
+    var h = copy.holder || {}, time = moment(copy.redeem_ends_at), prize = text(copy.prize_label);
+    addCard({
+      button: several && prize ? t.coupon + ' · ' + prize : t.coupon, testId: 'offline-show-coupon', open: open, svg: copy.qr_svg,
+      above: [{ cls: 'head', text: t.couponTitle }, { cls: 'prize', text: prize }],
+      below: [
+        { cls: 'code', text: text(copy.short_code), label: t.code },
+        { cls: 'holder', text: h.first_name ? h.first_name + (h.grade ? ' · ' + t.grade(h.grade) : '') : '' },
+        { cls: 'note', text: [time && t.until(time), text(copy.redeem_location)].filter(Boolean).join(' · ') },
+        { cls: 'note', text: t.savedCoupon, testId: 'coupon-offline-banner' }
+      ]
+    });
+  }
+
+  try {
+    var coupons = savedCoupons(), good = coupons.filter(function (one) { return one.copy.status === 'active'; }), wanted;
+    if (location.pathname === '/me/coupon') {
+      var slug = new URLSearchParams(location.search).get('c');
+      wanted = slug ? coupons.filter(function (one) { return one.slug === slug; })[0] : good[0] || coupons[0];
+    }
+    if (wanted) addCoupon(wanted.copy, true, good.length > 1);
+
+    var qr = read('qadam:qr:v1');
+    var onQrPage = location.pathname === '/me/qr';
+    if (qr) addCard({
+      button: t.qr, testId: 'offline-show-qr', open: onQrPage, svg: qr.qr_svg,
+      above: [onQrPage && { cls: 'head', text: t.myQr }],
+      below: [{ cls: 'holder', text: text(qr.display_name) }, onQrPage && { cls: 'note', text: t.shown }]
+    });
+    coupons.forEach(function (one) { if (one !== wanted) addCoupon(one.copy, false, good.length > 1); });
   } catch (e) { /* storage blocked: the page still explains what happened */ }
 })();
 </script>

@@ -53,9 +53,17 @@ export function readDraft(): string | null {
   }
 }
 
-export function writeDraft(draft: Draft | null): void {
+/**
+ * /go asks none of the optional questions, so a launch account without interests gets them all, once on a device (P6-S21).
+ * This stands in the place of its draft afterwards: a skipped question has been asked too.
+ */
+const ASKED = 'asked'
+export const isUnasked = (raw: string | null, fromLaunch: boolean): boolean => fromLaunch && raw !== ASKED
+
+export function writeDraft(draft: Draft | null, fromLaunch = false): void {
   try {
     if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+    else if (fromLaunch) localStorage.setItem(DRAFT_KEY, ASKED)
     else localStorage.removeItem(DRAFT_KEY)
   } catch {
     /* storage blocked: the answers live as long as the page */

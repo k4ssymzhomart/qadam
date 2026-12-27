@@ -1,4 +1,5 @@
-export type Pressed = { control: Element; section: Element | null; main: Element | null; path: string }
+/** `around`: what the control stands in, from the inside out */
+export type Pressed = { control: Element; around: (Element | null)[]; path: string }
 
 /** What was clicked last: Safari gives no focus to a button that is clicked, so the focus alone does not tell. */
 let clicked: HTMLElement | null = null
@@ -29,20 +30,24 @@ export function whatWasPressed(): Pressed | null {
   if (!control || control === document.body) return null
   return {
     control,
-    section: control.closest('section'),
-    main: document.querySelector('main'),
+    around: [control.closest('dialog'), control.closest('section'), document.querySelector('main')],
     path: window.location.pathname,
   }
 }
 
-/** Gives a lost focus to the heading of the section the control stood in, else to the page's. */
+/** Also when the browser has not noticed yet that the button it names went out of sight with a closed dialog */
+const focusIsLost = () =>
+  document.activeElement === document.body || document.activeElement?.closest('dialog:not([open])') != null
+
+/** Gives a lost focus to the heading of the sheet or the section the control stood in, else to the page's. */
 export function restoreFocus(pressed: Pressed | null) {
-  if (!pressed || pressed.control.isConnected || document.activeElement !== document.body) return
+  if (!pressed || pressed.control.isConnected || !focusIsLost()) return
   if (window.location.pathname !== pressed.path) return // another page has its own start
-  const root = [pressed.section, pressed.main].find((el) => el?.isConnected)
   // Not the title of a closed sheet: on phones the language menu in the header comes before the h1
-  const headings = [...(root?.querySelectorAll<HTMLElement>('h1, h2, h3') ?? [])]
-  const heading = headings.find((h) => !h.closest('dialog:not([open])'))
+  const heading = pressed.around
+    .filter((el) => el?.isConnected)
+    .flatMap((el) => [...el!.querySelectorAll<HTMLElement>('h1, h2, h3')])
+    .find((h) => !h.closest('dialog:not([open])'))
   if (!heading) return
   if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
   heading.focus({ preventScroll: true })

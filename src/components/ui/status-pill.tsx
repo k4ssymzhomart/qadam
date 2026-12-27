@@ -19,6 +19,8 @@ type StatusValues = {
   campaign_status: DbEnum['campaign_status']
   /** docs/03 Δ6 creates this enum in P6 */
   campaign_mode: 'test' | 'live'
+  /** A row of «Последние сканы» (docs/02 §7.26); the answer itself fills the screen, `ScanResult` */
+  scan_result: DbEnum['scan_result']
 }
 export type StatusKind = keyof StatusValues
 export type StatusValue<K extends StatusKind> = StatusValues[K]
@@ -85,6 +87,14 @@ const STATUS: { [K in StatusKind]: Record<StatusValues[K], StatusLook> } = {
   campaign_mode: {
     test: { tone: 'warning', glyph: null },
     live: { tone: 'success', glyph: null },
+  },
+  // as on the full screen (docs/02 §5.7.10)
+  scan_result: {
+    redeemed: { tone: 'success', glyph: 'check' },
+    already_used: { tone: 'danger', glyph: 'x-circle' },
+    invalid: { tone: 'danger', glyph: 'qr-off' },
+    not_authorized: { tone: 'warning', glyph: 'lock' },
+    campaign_closed: { tone: 'warning', glyph: 'clock' },
   },
 }
 

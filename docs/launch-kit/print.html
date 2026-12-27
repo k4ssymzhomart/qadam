@@ -1,0 +1,771 @@
+<!doctype html>
+<!--
+  Everything the launch needs on paper (P6 §5.11). Open it in a browser and print it on A4, without margins and headers.
+  Texts: docs/04 §1.7, §2.7, §6.2, §9.3, §9.4, §9.6; the words in «…» are the ones on the screens.
+  print.html?domain=example.vercel.app puts another address on the cards.
+  data-times="6" makes six of a card. Colour is only in letters and lines: browsers may leave out backgrounds.
+-->
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="robots" content="noindex" />
+    <title>Qadam · Печать для запуска</title>
+    <style>
+      :root {
+        --ink: #0b0b0f;
+        --violet: #5b52ff;
+        --mist: #f5f5f7;
+        --gray: #76767e;
+        --muted: #66666e;
+        --success: #0a7a6e;
+        --danger: #cc1f45;
+        --warning: #a35200;
+      }
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        width: 210mm;
+        margin: 0 auto;
+        font:
+          10.5pt/1.35 Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          Arial,
+          sans-serif;
+        color: var(--ink);
+      }
+      h1,
+      h2 {
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+      }
+      ol,
+      ul {
+        padding: 0;
+        list-style: none;
+      }
+      .domain {
+        overflow-wrap: anywhere;
+      }
+      .success {
+        --tone: var(--success);
+      }
+      .danger {
+        --tone: var(--danger);
+      }
+      .warning {
+        --tone: var(--warning);
+      }
+      b {
+        color: var(--tone, inherit);
+      }
+
+      /* A page is a hair shorter than A4, so that rounding never makes an empty one */
+      .page {
+        height: 296.8mm;
+        padding: 14mm;
+        overflow: hidden;
+        break-before: page;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        break-before: page;
+      }
+      body > :first-child {
+        break-before: auto;
+      }
+      .card {
+        height: 148.4mm;
+        padding: 8mm 7mm;
+        overflow: hidden;
+        break-inside: avoid;
+        border: dashed var(--gray);
+        border-width: 0 0.2mm 0.2mm 0;
+      }
+      .card h2 {
+        margin-bottom: 3mm;
+        font-size: 10pt;
+        letter-spacing: 0;
+      }
+      .card ul {
+        font-size: 10pt;
+        line-height: 1.3;
+      }
+      .card li {
+        margin-bottom: 2.2mm;
+        padding-left: 3mm;
+        border-left: 0.8mm solid var(--tone, var(--gray));
+      }
+      .card .first {
+        padding: 0;
+        border: 0;
+        font-size: 13.5pt;
+        font-weight: 700;
+        line-height: 1.22;
+      }
+      .buffet li {
+        margin-bottom: 6mm;
+        font-size: 15pt;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .cue h3 {
+        margin: 5mm 0 1.5mm;
+        color: var(--violet);
+        font-size: 13pt;
+      }
+      .cue p {
+        margin-bottom: 2.5mm;
+        font-size: 12.5pt;
+      }
+      .cue .reserve {
+        margin-top: 6mm;
+      }
+
+      .poster {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 18mm;
+        counter-increment: poster;
+      }
+      .poster h1 {
+        color: var(--violet);
+        font-size: 48pt;
+      }
+      .poster .number {
+        color: var(--violet);
+        font-size: 540pt;
+        font-weight: 800;
+        line-height: 0.8;
+      }
+      .poster .number::before {
+        content: counter(poster);
+      }
+      .poster p {
+        font-size: 45pt;
+        font-weight: 800;
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+      }
+
+      .lane {
+        counter-increment: lane;
+        counter-reset: row;
+      }
+      .lane h1::after {
+        content: counter(lane);
+      }
+      .title {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 5mm;
+      }
+      .title h1 {
+        font-size: 18pt;
+      }
+      .title > * {
+        white-space: nowrap;
+      }
+      .line {
+        display: inline-block;
+        min-width: 16mm;
+        border-bottom: 0.2mm solid var(--gray);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      th,
+      td {
+        padding: 1.6mm 2mm;
+        border: 0.2mm solid var(--gray);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        font-size: 9.5pt;
+      }
+      .lane td {
+        height: 7mm;
+        padding: 0.8mm 2mm;
+      }
+      .lane tbody tr {
+        counter-increment: row;
+      }
+      .lane td:first-child::before {
+        content: counter(row);
+        color: var(--muted);
+      }
+      .note {
+        margin-top: 4mm;
+        font-size: 9.5pt;
+      }
+
+      .testers {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        break-before: page;
+      }
+      .tester {
+        display: grid;
+        grid-template-columns: 22mm 1fr;
+        height: 59.3mm;
+        padding: 7mm 7mm 4mm;
+        overflow: hidden;
+        break-inside: avoid;
+        border: dashed var(--gray);
+        border-width: 0 0.2mm 0.2mm 0;
+        font-size: 10pt;
+        line-height: 1.3;
+      }
+      .tester h2 {
+        color: var(--violet);
+        font-size: 28pt;
+      }
+      .tester p {
+        margin-top: 1.5mm;
+      }
+
+      .times {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 5mm 6mm;
+        margin: 4mm 0 10mm;
+        font-weight: 600;
+      }
+      .times li {
+        display: flex;
+        gap: 2mm;
+      }
+      .times .line {
+        flex: 1;
+        min-width: 0;
+      }
+      .sheet h2 {
+        margin-top: 10mm;
+        font-size: 13pt;
+      }
+      .drills {
+        font-size: 9.5pt;
+      }
+
+      @media screen {
+        body {
+          background: var(--mist);
+        }
+        .page,
+        .card,
+        .tester {
+          background: #fff;
+        }
+        .page,
+        .cards,
+        .testers {
+          margin-bottom: 8mm;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- §2.7 · six coordinators, two for the buffet, one for the presenter: A6, four on a sheet -->
+    <div class="cards">
+      <article class="card" data-times="6">
+        <h2>QADAM · СКАНЕР КУПОНОВ — ПАМЯТКА КООРДИНАТОРА</h2>
+        <ul>
+          <li class="first">
+            Выдавай позицию ТОЛЬКО на <b class="success">ЗЕЛЁНОМ</b> экране «Купон действителен — выдать позицию».
+          </li>
+          <li class="success">
+            <b>ЗЕЛЁНЫЙ «Уже выдано тобой»</b> → по купону одна позиция: если ещё не выдана — выдай, вторую не давай.
+          </li>
+          <li class="danger">
+            <b>КРАСНЫЙ «Уже использован»</b> → не выдавай. Назови время с экрана. Спор → к организатору.
+          </li>
+          <li class="danger"><b>КРАСНЫЙ «Код не найден» / «Купон аннулирован»</b> → не выдавай.</li>
+          <li class="warning">
+            <b>КОРИЧНЕВЫЙ «Акция завершена» / «Нет доступа к сканеру» / «Слишком много проверок»</b> → не выдавай, позови
+            организатора.
+          </li>
+          <li><b>«Нет сети — сканер на паузе»</b> → не выдавай без зелёного. Включи мобильный интернет.</li>
+          <li>
+            Камера не читает 3 с → «Ввести код вручную» (8&nbsp;символов под QR) или камера iPhone → «Погасить».
+          </li>
+          <li>Свой купон погасить нельзя — попроси соседа.</li>
+          <li>
+            Телефон: Safari/Chrome, яркость 100 %, заряд ≥&nbsp;80&nbsp;% + пауэрбанк. Вопросы → чат смены.
+          </li>
+        </ul>
+      </article>
+
+      <article class="card buffet" data-times="2">
+        <h2>QADAM · БУФЕТ — ПАМЯТКА</h2>
+        <ol>
+          <li>1. Разложите позиции на 5 подносов и посчитайте каждый поднос.</li>
+          <li class="success">2. Отдавайте позицию только после <b>ЗЕЛЁНОГО</b> экрана у волонтёра.</li>
+          <li class="danger">3. <b>Красный</b> или любой другой цвет — не отдавать.</li>
+          <li>4. После акции посчитайте остаток на каждом подносе и передайте организатору.</li>
+        </ol>
+      </article>
+
+      <article class="card cue">
+        <h2>QADAM · ВЕДУЩИЙ — ПАМЯТКА</h2>
+        <h3>T+0</h3>
+        <p>
+          <b>«Достаньте телефоны и наведите обычную камеру на QR. Через 30 секунд у вас будет купон в буфет.»</b>
+        </p>
+        <p>«Wi-Fi тормозит — включите мобильный интернет.»</p>
+        <p>
+          Задние ряды не сканируют → прочитать адрес: <b><span class="domain">&lt;domain&gt;</span>/go/binom</b>
+        </p>
+        <h3>T+1:30</h3>
+        <p>
+          Демо: C1 сканирует купон добровольца → <b class="success">зелёный</b> → C2 сканирует тот же купон →
+          <b class="danger">красный</b>.
+        </p>
+        <p class="reserve"><b>Резерв:</b> хотспот (оператор) · «Ввести код вручную» · запись экрана 30 с.</p>
+      </article>
+    </div>
+
+    <!-- §1.7 · one poster for each lane -->
+    <section class="page poster" data-times="5">
+      <h1>Линия</h1>
+      <div class="number"></div>
+      <p>Покажи QR из Qadam<br />→ получи позицию</p>
+    </section>
+
+    <!-- §6.2 · one sheet for each lane; two copies hold the 60 students of a lane -->
+    <section class="page lane" data-times="5">
+      <div class="title">
+        <h1>Бумажный режим · линия&nbsp;</h1>
+        <p>Координатор <span class="line"></span><span class="line"></span> Лист <span class="line"></span></p>
+      </div>
+      <table>
+        <colgroup>
+          <col style="width: 11mm" />
+          <col style="width: 48mm" />
+          <col />
+          <col style="width: 20mm" />
+          <col style="width: 48mm" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>№</th>
+            <th>Код (8 символов)</th>
+            <th>Имя</th>
+            <th>Время</th>
+            <th>Отметка после ввода</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-times="30">
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">
+        Сначала запиши строку, потом выдай позицию. Когда система вернётся, введи все коды: «Ввести код вручную».
+        <b class="success">Зелёный</b> — всё в порядке. <b class="danger">Красный «Уже использован»</b> — повтор, отметь
+        его. <b class="warning">Коричневый «Акция завершена»</b> — позови организатора. Лист отдай организатору.
+      </p>
+    </section>
+
+    <!-- §9.3 · twenty testers, ten on a sheet -->
+    <div class="testers">
+      <article class="tester">
+        <h2>T1</h2>
+        <div>
+          <b>iPhone, Safari</b>
+          <p>Наведи обычную камеру на QR на экране и получи купон через Google.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T2</h2>
+        <div>
+          <b>iPhone, Safari</b>
+          <p>Наведи обычную камеру на QR на экране и получи купон через Google.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T3</h2>
+        <div>
+          <b>iPhone, Safari</b>
+          <p>Наведи обычную камеру на QR на экране и получи купон через Google.</p>
+          <p>Потом сделай скриншот купона и отправь его T4.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T4</h2>
+        <div>
+          <b>iPhone, Safari</b>
+          <p>Наведи обычную камеру на QR на экране и получи купон через Google.</p>
+          <p>T3 пришлёт тебе скриншот своего купона: в буфете покажи его раньше, чем T3 покажет оригинал.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T5</h2>
+        <div>
+          <b>iPhone, Safari</b>
+          <p>Наведи обычную камеру на QR на экране и получи купон через Google.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T6</h2>
+        <div>
+          <b>iPhone, Safari</b>
+          <p>Наведи обычную камеру на QR на экране и получи купон через Google.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T7</h2>
+        <div>
+          <b>Android, Chrome</b>
+          <p>Наведи обычную камеру на QR на экране и получи купон через Google.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T8</h2>
+        <div>
+          <b>Android, Google Lens</b>
+          <p>Открой приложение Google, сканируй QR на экране через Google Lens и получи купон через Google.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T9</h2>
+        <div>
+          <b>Android, Chrome</b>
+          <p>Наведи обычную камеру на QR на экране и получи купон через Google.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T10</h2>
+        <div>
+          <b>Android, Chrome</b>
+          <p>Наведи обычную камеру на QR на экране и получи купон через Google.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T11</h2>
+        <div>
+          <b>iPhone, Safari, без входа в Google</b>
+          <p>
+            Наведи обычную камеру на QR на экране. Войди с аккаунтом Google, который в этом браузере ещё не открыт:
+            почту, пароль и второй шаг введи прямо в браузере.
+          </p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T12</h2>
+        <div>
+          <b>iPhone, Safari, без входа в Google</b>
+          <p>
+            Наведи обычную камеру на QR на экране. Войди с аккаунтом Google, который в этом браузере ещё не открыт:
+            почту, пароль и второй шаг введи прямо в браузере.
+          </p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T13</h2>
+        <div>
+          <b>Android, Chrome, другой аккаунт</b>
+          <p>
+            Наведи обычную камеру на QR на экране. В списке аккаунтов нажми «Использовать другой аккаунт»: почту, пароль
+            и второй шаг введи прямо в браузере.
+          </p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T14</h2>
+        <div>
+          <b>Android, Chrome, другой аккаунт</b>
+          <p>
+            Наведи обычную камеру на QR на экране. В списке аккаунтов нажми «Использовать другой аккаунт»: почту, пароль
+            и второй шаг введи прямо в браузере.
+          </p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T15</h2>
+        <div>
+          <b>Ссылка в Telegram</b>
+          <p>Тебе перешлют ссылку в Telegram. Открой её там и делай то, что просит страница.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T16</h2>
+        <div>
+          <b>Ссылка в Instagram</b>
+          <p>Ссылка придёт в личные сообщения Instagram. Открой её там и делай то, что просит страница.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T17</h2>
+        <div>
+          <b>Ссылка в WhatsApp</b>
+          <p>Ссылка придёт в WhatsApp. Открой её там и делай то, что просит страница.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T18</h2>
+        <div>
+          <b>Старый Android</b>
+          <p>Наведи обычную камеру на QR на экране и получи купон через Google.</p>
+          <p>Перед буфетом включи авиарежим и покажи купон без сети.</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T19</h2>
+        <div>
+          <b>Запасной телефон</b>
+          <p>Купон пока не получай. Организатор позовёт тебя на проверки «Выдача на паузе» и «Купоны закончились».</p>
+        </div>
+      </article>
+      <article class="tester">
+        <h2>T20</h2>
+        <div>
+          <b>Аккаунт уже есть</b>
+          <p>
+            За полчаса до репетиции зарегистрируйся через Google на <span class="domain">&lt;domain&gt;</span>/signup
+            (ученик BINOM) и выйди.
+          </p>
+          <p>
+            На репетиции наведи обычную камеру на QR на экране и нажми «Уже есть аккаунт? Войти». Купон появится сам.
+          </p>
+        </div>
+      </article>
+    </div>
+
+    <!-- §9.6 -->
+    <section class="page sheet">
+      <div class="title">
+        <h1>Репетиция: измерения</h1>
+        <p>Дата <span class="line"></span></p>
+      </div>
+      <table>
+        <colgroup>
+          <col />
+          <col style="width: 33mm" />
+          <col style="width: 26mm" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Показатель</th>
+            <th>Цель</th>
+            <th>Результат</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Время до купона, Google (медиана T1–T10)</td>
+            <td>≤ 30 с</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>Время до купона, вход в Google с паролем (медиана T11–T14)</td>
+            <td>≤ 75 с</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>Время до купона, ссылка в приложении → браузер (T15–T17)</td>
+            <td>≤ 90 с</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>Скан → цвет, p50 / p95 (страница кампании)</td>
+            <td>≤ 0,6 с / ≤ 1,5 с</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>Время на одного ученика в линии (скан и выдача)</td>
+            <td>≤ 10 с</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>QR читается с последнего ряда (3 телефона)</td>
+            <td>3 из 3</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>Проверки пройдены</td>
+            <td>13 из 13</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>Открытые ошибки P0</td>
+            <td>0</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Секунды от QR до купона</h2>
+      <ol class="times" id="testers">
+        <li>T1 <span class="line"></span></li>
+      </ol>
+      <h2>Секунды на одного ученика в линии</h2>
+      <ol class="times" id="lanes">
+        <li>1 <span class="line"></span></li>
+      </ol>
+    </section>
+
+    <!-- §9.4 -->
+    <section class="page">
+      <div class="title">
+        <h1>Репетиция: проверки</h1>
+        <p>Дата <span class="line"></span></p>
+      </div>
+      <table class="drills">
+        <colgroup>
+          <col style="width: 15mm" />
+          <col />
+          <col style="width: 52mm" />
+          <col style="width: 14mm" />
+          <col style="width: 36mm" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>№</th>
+            <th>Проверка</th>
+            <th>Должно быть</th>
+            <th>✓ / ✗</th>
+            <th>Заметка</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>DR-01</td>
+            <td>T4 показывает скриншот купона T3, потом T3 показывает оригинал.</td>
+            <td>T4 — зелёный. T3 — красный, со временем и именем того, кто сканировал.</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>DR-02</td>
+            <td>C1 и C2 одновременно сканируют купон T5.</td>
+            <td>Ровно один зелёный и один красный.</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>DR-03</td>
+            <td>
+              C3 десять секунд держит камеру на купоне T6. После «Сканировать дальше» сканирует его ещё раз, пока не
+              прошла минута.
+            </td>
+            <td>Один результат, потом зелёный «Уже выдано тобой».</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>DR-04</td>
+            <td>
+              C4 сканирует купон T7 и включает авиарежим, как только появится «Проверяем…». Потом выключает его.
+            </td>
+            <td>Повтор даёт зелёный «Уже выдано тобой» или первый зелёный. Красного нет.</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>DR-05</td>
+            <td>Наклейка с платёжным QR, потом плакат с QR регистрации.</td>
+            <td>«Код не найден», потом «Это QR регистрации, а не купон.»</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>DR-06</td>
+            <td>Оператор отзывает доступ C6, C6 сканирует. Оператор возвращает доступ.</td>
+            <td>Коричневый «Нет доступа к сканеру». Потом сканер снова работает.</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>DR-07</td>
+            <td>C5 включает авиарежим, потом выключает его.</td>
+            <td>«Нет сети — сканер на паузе». Потом сканер сам работает дальше.</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>DR-08</td>
+            <td>T18 показывает сохранённый купон без сети.</td>
+            <td>Зелёный.</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>DR-09</td>
+            <td>Код вводят вручную, с буквой O вместо нуля.</td>
+            <td>Зелёный.</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>DR-10</td>
+            <td>Экран T9 на самой малой яркости.</td>
+            <td>Засечь время. Если камера не читает — «Ввести код вручную».</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>DR-11</td>
+            <td>
+              «Пауза выдачи», потом «Возобновить выдачу». Потом «Сколько купонов» — ровно столько, сколько уже выдано, и
+              снова больше.
+            </td>
+            <td>T19 видит «Выдача на паузе», потом «Купоны закончились», потом получает купон.</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>DR-12</td>
+            <td>C1 наводит камеру iPhone (не сканер) на купон T10, открывает страницу и нажимает «Погасить».</td>
+            <td>Зелёный.</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>DR-13</td>
+            <td>В самом конце: «Приём в буфете» — до текущей минуты. Сканировать, потом вернуть время.</td>
+            <td>Коричневый «Акция завершена» со временем.</td>
+            <td></td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <script>
+      // From the end, so that the rows of a sheet are there before the sheet is copied
+      for (const one of [...document.querySelectorAll('[data-times]')].reverse())
+        for (let n = 1; n < one.dataset.times; n++) one.after(one.cloneNode(true))
+      const numbered = (id, name, count) =>
+        Array.from({ length: count }, (_, i) => {
+          const item = document.querySelector(`#${id} li:first-child`).cloneNode(true)
+          item.firstChild.textContent = `${name}${i + 1}`
+          return item
+        })
+      document.getElementById('testers').replaceChildren(...numbered('testers', 'T', 20))
+      document.getElementById('lanes').replaceChildren(...numbered('lanes', 'Линия ', 5))
+      const domain = new URLSearchParams(location.search).get('domain') || 'qadam.vercel.app'
+      for (const place of document.querySelectorAll('.domain')) place.textContent = domain
+    </script>
+  </body>
+</html>

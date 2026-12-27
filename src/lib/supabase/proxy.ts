@@ -2,7 +2,9 @@
 // Session refresh and the signed-out redirect only; layouts, Server Actions, Route Handlers and RLS authorise.
 import { createServerClient, serializeCookieHeader } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { readClaims } from '@/lib/auth/claims'
 import { PAGE_HEADER } from '@/lib/auth/routes'
+import { authFetch } from './auth-fetch'
 
 const PUBLIC = ['/', '/explore', '/verify', '/go', '/coupon', '/login', '/signup', '/auth', '/privacy', '/terms', '/offline', '/dev', '/api']
 const isPublic = (p: string) => PUBLIC.some((x) => p === x || (x !== '/' && p.startsWith(x + '/')))
@@ -31,6 +33,7 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      global: { fetch: authFetch },
       cookies: {
         getAll() {
           return request.cookies.getAll()
@@ -48,8 +51,9 @@ export async function updateSession(request: NextRequest) {
     },
   )
   // No code between createServerClient and getClaims() (random sign-outs otherwise).
-  const { data } = await supabase.auth.getClaims()
-  if (!data?.claims && !isPublic(request.nextUrl.pathname) && !isServerAction(request)) {
+  const claims = await readClaims(supabase)
+  // `undefined`: Auth did not answer. Such a request goes on too: its page asks once more, and fails instead of signing out.
+  if (claims === null && !isPublic(request.nextUrl.pathname) && !isServerAction(request)) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.search = ''

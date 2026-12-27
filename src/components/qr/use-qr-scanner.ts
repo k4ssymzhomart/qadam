@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
+import { CHECKING_AFTER_MS, DECODE_EVERY_MS, DEDUPE_MS, SLOW_AFTER_MS } from '@/features/launch/config'
 
 declare global {
   interface Window {
@@ -26,8 +27,15 @@ type ScannerOptions = {
   onDecode: OnDecode
   /** Turns the camera off, e.g. while a sheet is open or the phone is offline */
   paused?: boolean
-  /** How long the same text is ignored after it was handled */
+  /** `false`: nothing is read, but the camera stays on, e.g. behind a result: to start it anew takes a second each time */
+  reading?: boolean
+  /** How long the same text is ignored after it was handled. Read once, when the scanner mounts. */
   dedupeMs?: number
+  /**
+   * How long an answer may hold up the next code. `null`: as long as it takes, for a question that has a limit of its own
+   * (`redeemWithRetry`) and must not be mixed up with the next one.
+   */
+  holdAtMostMs?: number | null
 }
 
 export type QrScanner = {
@@ -46,10 +54,6 @@ const CAMERA: MediaStreamConstraints = {
   audio: false,
   video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
 }
-const DECODE_EVERY_MS = 120
-const DEDUPE_MS = 4000
-const CHECKING_AFTER_MS = 300
-const SLOW_AFTER_MS = 4000
 /** A request that never answers must not stop the queue at the door. */
 const HOLD_AT_MOST_MS = 8000
 /** The browser's own detector may take a picture and never answer: seen in Chromium on a Mac. */
@@ -139,11 +143,39 @@ function subscribeVisibility(onChange: () => void) {
 }
 
 /**
+ * Tells a new code from one that was handled less than `ms` ago: the camera reads the same picture many times a second. Its
+ * clock only goes forward, whatever the phone does to its own.
+ */
+export function createDeduper(ms: number) {
+  const handledAt = new Map<string, number>()
+  return {
+    /** `true` when the value is new; from now on it counts as handled */
+    take(value: string): boolean {
+      const now = performance.now()
+      for (const [old, at] of handledAt) if (now - at >= ms) handledAt.delete(old)
+      if (handledAt.has(value)) return false
+      handledAt.set(value, now)
+      return true
+    },
+    /** Its time starts again: the answer took long, or its result was closed only now */
+    handled(value: string): void {
+      handledAt.set(value, performance.now())
+    },
+  }
+}
+
+/**
  * The camera engine of every scanner (docs/03 §17.4): one stream while it is wanted, no track left running after a
  * pause, in a hidden tab or after unmount. Render `<video ref={videoRef} playsInline muted autoPlay>` for every status
  * except `idle` and the errors.
  */
-export function useQrScanner({ onDecode, paused = false, dedupeMs = DEDUPE_MS }: ScannerOptions): QrScanner {
+export function useQrScanner({
+  onDecode,
+  paused = false,
+  reading = true,
+  dedupeMs = DEDUPE_MS,
+  holdAtMostMs = HOLD_AT_MOST_MS,
+}: ScannerOptions): QrScanner {
   const videoRef = useRef<HTMLVideoElement>(null)
   const trackRef = useRef<MediaStreamTrack | null>(null)
   const [started, setStarted] = useState(() => allowed)
@@ -155,7 +187,8 @@ export function useQrScanner({ onDecode, paused = false, dedupeMs = DEDUPE_MS }:
     () => document.visibilityState !== 'hidden',
     () => true,
   )
-  const seen = useRef(new Map<string, number>())
+  const [dedupe] = useState(() => createDeduper(dedupeMs))
+  const last = useRef<string | null>(null)
   const held = useRef(0)
 
   async function hold(text: string, answer: Promise<unknown>) {
@@ -166,25 +199,33 @@ export function useQrScanner({ onDecode, paused = false, dedupeMs = DEDUPE_MS }:
     ]
     await Promise.race([
       answer.catch(() => undefined),
-      new Promise((resolve) => timers.push(setTimeout(resolve, HOLD_AT_MOST_MS))),
+      new Promise((resolve) => {
+        if (holdAtMostMs !== null) timers.push(setTimeout(resolve, holdAtMostMs))
+      }),
     ])
     timers.forEach(clearTimeout)
     setWaiting(null)
-    seen.current.set(text, Date.now()) // the code is often still in the picture
+    dedupe.handled(text) // the code is often still in the picture
     held.current--
   }
 
   /** `true` when the text went to `onDecode`. */
   const accept = useEffectEvent((text: string): boolean => {
-    if (paused) return false
-    const now = Date.now()
-    for (const [old, at] of seen.current) if (now - at >= dedupeMs) seen.current.delete(old)
-    if (seen.current.has(text)) return false
-    seen.current.set(text, now)
+    if (paused || !reading || !dedupe.take(text)) return false
+    last.current = text
     const answer = onDecode(text)
     if (answer instanceof Promise) void hold(text, answer)
     return true
   })
+
+  const mayRead = useEffectEvent(() => reading && held.current === 0)
+
+  useEffect(() => {
+    if (reading) return
+    return () => {
+      if (last.current !== null) dedupe.handled(last.current) // the result is closed, its code is often still there
+    }
+  }, [reading, dedupe])
 
   useEffect(() => {
     loadDetector().catch(() => {}) // `open` tries again and reports it
@@ -244,7 +285,7 @@ export function useQrScanner({ onDecode, paused = false, dedupeMs = DEDUPE_MS }:
             const can = track?.getCapabilities?.() as { torch?: boolean } | undefined
             setCamera({ torch: can?.torch === true ? false : null })
           }
-          if (held.current === 0) {
+          if (mayRead()) {
             try {
               const codes = await answered(current.detect(target))
               if (stopped) return

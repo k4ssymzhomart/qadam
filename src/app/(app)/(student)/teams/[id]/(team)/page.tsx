@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getLocale, getTranslations } from 'next-intl/server'
+import { getTranslations } from 'next-intl/server'
 import { DetailLayout } from '@/components/shell/detail-layout'
 import { HeroBlock } from '@/components/ui/hero-block'
 import { ListRow } from '@/components/ui/list-row'
@@ -12,12 +12,9 @@ import { BackButton, TeamHeader, TeamMenu } from '@/features/teams/components/te
 import { TeamMembers } from '@/features/teams/components/team-members'
 import { TeamPanel } from '@/features/teams/components/team-panel'
 import { TeamRoles } from '@/features/teams/components/team-roles'
-import { getTeamPage } from '@/features/teams/queries'
-import { teamIdSchema } from '@/features/teams/schemas'
 import { teamState } from '@/features/teams/view'
 import { RefreshOnReturn } from '@/features/volunteer/components/refresh-on-return'
-import type { Locale } from '@/i18n/locales'
-import { requireOnboarded } from '@/lib/auth/viewer'
+import { readTeam } from './read-team'
 
 const ART = 'blocks'
 
@@ -27,11 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** `/teams/[id]` (docs/02 §7.12): who is in the team, who is missing, and the way in [F5.1, F5.2]. */
 export default async function TeamScreen({ params }: PageProps<'/teams/[id]'>) {
-  const viewer = await requireOnboarded({ roleHint: 'student' })
-  const [{ id }, locale, t] = await Promise.all([params, getLocale() as Promise<Locale>, getTranslations('teams')])
-  // Anything else in the address would reach the database as an error instead of «not found»
-  if (!teamIdSchema.safeParse({ teamId: id }).success) notFound()
-  const team = await getTeamPage(viewer, id, locale)
+  const [{ viewer, team }, t] = await Promise.all([readTeam((await params).id), getTranslations('teams')])
   if (!team) notFound()
 
   // An owner still sees the team when the school does not confirm the account any more, but nothing could be done here

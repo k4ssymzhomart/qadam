@@ -19,9 +19,11 @@ import { getViewer } from '@/lib/auth/viewer'
 // The portal (P1 §6.2, docs/02 §7.1, archetype A). Indexable (docs/03 §18.6).
 export const metadata: Metadata = { robots: { index: true, follow: true } }
 
-export default async function PortalPage() {
-  const viewer = await getViewer()
+export default async function PortalPage({ searchParams }: PageProps<'/'>) {
+  const [viewer, { error, error_code }] = await Promise.all([getViewer(), searchParams])
   if (viewer) redirect(roleHome(viewer))
+  // Five minutes after the way to Google began, Auth has forgotten where to return to and sends the visitor here
+  if (error ?? error_code) redirect('/auth/callback?error=expired')
   const [t, tAuth, counters] = await Promise.all([
     getTranslations('portal'),
     getTranslations('auth'),

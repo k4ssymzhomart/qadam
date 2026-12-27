@@ -5,6 +5,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getLocale } from 'next-intl/server'
 import { z } from 'zod'
+import { dropPendingLaunchProfile } from '@/features/launch/complete-profile'
 import { loginHref } from '@/lib/auth/login-href'
 import { onboardingHref, safeNext } from '@/lib/auth/routes'
 import { requireUserId } from '@/lib/auth/viewer'
@@ -13,6 +14,7 @@ import { getSiteUrl } from '@/lib/site-url'
 import { createClient, createLetterClient } from '@/lib/supabase/server'
 import { maskEmail } from './email'
 import { forgetSignUp, rememberSignUp, settleAfterCode } from './first-password'
+import { chooseAccount } from './google'
 import { syncLocaleCookie } from './locale'
 import { withAuthRetry } from './retry'
 import { Email, NewPassword, Otp } from './schemas'
@@ -46,6 +48,17 @@ const isMailLimit = (error: { code?: string }) => error.code === 'over_email_sen
 /** «email rate limit exceeded», as opposed to «you can only request this after 42 seconds» */
 const isHourlyLimit = (error: { message?: string }) => /rate limit exceeded/i.test(error.message ?? '')
 
+/**
+ * Throwaway mailboxes: one coupon for a person (P6 §0 item 12). Asked before Auth, so the answer says nothing about an
+ * account. When the list cannot be read the letter goes out, and the coupon is refused later.
+ */
+async function isBlockedDomain(email: string): Promise<boolean> {
+  const { data, error } = await createLetterClient().rpc('email_domain_allowed', { p_email: email })
+  if (error) log('auth.email_domain', error)
+  return data === false
+}
+const blockedDomain = () => ({ ok: false as const, error: { key: 'errors.email_domain_blocked', field: 'email' } })
+
 /** The PKCE verifier cookie belongs to one host, so Google must return to the host the visitor is on (C13). */
 export async function startGoogle(form: FormData): Promise<void> {
   const text = (name: string) => {
@@ -53,12 +66,13 @@ export async function startGoogle(form: FormData): Promise<void> {
     return typeof v === 'string' && v ? v : undefined
   }
   const next = destination({ next: text('next'), role: text('role') })
+  await dropPendingLaunchProfile()
   const h = await headers()
   const origin = h.get('origin') ?? `https://${h.get('x-forwarded-host') ?? h.get('host')}`
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}` },
+    options: { redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`, queryParams: chooseAccount },
   })
   if (error) log('auth.google', error)
   redirect(error || !data.url ? '/login?error=oauth_start' : data.url)
@@ -68,6 +82,7 @@ export async function sendEmailCode(input: unknown): Promise<ActionResult<{ sent
   const parsed = EmailInput.safeParse(input)
   if (!parsed.success) return badEmail()
   const { email } = parsed.data
+  if (await isBlockedDomain(email)) return blockedDomain()
   const locale = await getLocale()
   const { error } = await withAuthRetry(() =>
     createLetterClient().auth.signInWithOtp({
@@ -119,6 +134,7 @@ export async function signUpWithPassword(input: unknown): Promise<ActionResult<{
   if (!parsed.success)
     return parsed.error.issues.some((i) => i.path[0] === 'email') ? badEmail() : badPassword(parsed.error)
   const { email, password } = parsed.data
+  if (await isBlockedDomain(email)) return blockedDomain()
   const locale = await getLocale()
   const askedAt = Date.now()
   const { data, error } = await withAuthRetry(() =>
