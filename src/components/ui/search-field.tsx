@@ -123,6 +123,8 @@ export function SearchField({
             'min-w-0 flex-1 self-stretch appearance-none bg-transparent pl-2 text-body text-ink placeholder:text-gray',
             'focus:outline-hidden [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none',
             query || trailing ? 'pr-1' : 'pr-4',
+            // A placeholder longer than the field fades out: browsers show no ellipsis while the field has the focus
+            'placeholder-shown:mask-r-from-[calc(100%-1rem)] placeholder-shown:pr-0',
           )}
         />
         {(query || trailing) && (

@@ -511,13 +511,12 @@ describe('Notice', () => {
 })
 
 describe('Skeleton', () => {
-  it('renders nothing for 300 ms, then busy blocks with a hidden loading label', () => {
-    vi.useFakeTimers()
-    renderWithIntl(<Skeleton variant="row" />)
-    act(() => vi.advanceTimersByTime(299))
-    expect(screen.queryByTestId('skeleton')).toBeNull()
-    act(() => vi.advanceTimersByTime(1))
-    const skeleton = screen.getByTestId('skeleton')
+  it('keeps its place from the start and shows after 300 ms: busy blocks with a hidden loading label', () => {
+    // CSS waits, so it also shows in the placeholder of a page that is still arriving, where React runs no effects
+    const { container } = renderWithIntl(<Skeleton variant="row" />)
+    const skeleton = within(container).getByTestId('skeleton')
+    expect(skeleton.className).toContain('animate-fade-in')
+    expect(skeleton.className).toContain('[animation-delay:300ms]')
     expect(skeleton.getAttribute('aria-busy')).toBe('true')
     expect(within(skeleton).getByText(ru.ui.loading)).toBeTruthy()
     expect(skeleton.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3)

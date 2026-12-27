@@ -11,8 +11,11 @@ type ActionBarProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> & {
   note?: ReactNode
 }
 
-/** Room for what gets the focus: above the bar, not behind it (WCAG 2.4.11). globals.css knows the tab bar only. */
-const CLEAR_OF_BAR = 'calc(max(var(--tabbar-h), var(--actionbar-h, 0px)) + 16px)'
+/**
+ * Room for what gets the focus: above the bar, not behind it (WCAG 2.4.11). globals.css knows the tab bar only.
+ * Safari scrolls to the words in a field, which end up to 18 px above its edge: 20 px keep the whole field in sight.
+ */
+const CLEAR_OF_BAR = 'calc(max(var(--tabbar-h), var(--actionbar-h, 0px)) + 20px)'
 
 /** Sticky bottom action block (docs/02 §5.3.2); inline from 768 px. Gains a top hairline when content runs under it. */
 export function ActionBar({ primary, secondary, layout = 'stack', note, className, ...rest }: ActionBarProps) {

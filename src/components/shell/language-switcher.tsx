@@ -117,13 +117,13 @@ export function LanguageSwitcher({
           {...props}
           onClick={online ? props.onClick : () => void run(async () => {})} // offline: only says so
           className={cn(
-            'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-small-strong transition-colors duration-(--dur-fast) aria-disabled:opacity-40',
+            'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-small-strong transition-colors duration-(--dur-fast) aria-disabled:opacity-40 @max-[15rem]:px-2',
             HIT_AREA,
             onViolet ? 'text-white hover:bg-violet-press' : 'text-ink hover:bg-mist',
           )}
         >
-          {/* in the header of a narrow phone with twice the text size there is room for the letters only */}
-          <Glyph name="globe" size={16} className="@max-[10.25rem]:hidden" />
+          {/* in the header of a phone with large text there is room for the letters only */}
+          <Glyph name="globe" size={16} className="@max-[15rem]:hidden" />
           <span lang={locale}>{localeLabels[locale].short}</span>
         </button>
       )}

@@ -30,8 +30,13 @@ type LinkChip = Base &
 /** Opens the filter sheet: filter glyph + ui.filters; ink with a count in a white circle while filters are active. */
 type FilterTriggerChip = Omit<Base, 'label' | 'selected'> &
   ButtonRest & { as: 'filterTrigger'; label?: string; selected?: never; removable?: false }
+/**
+ * One filter with a `Menu` of its values: its name, or with `selected` the chosen value on ink. Pass an `aria-label` with
+ * both then («Класс: 9 класс»).
+ */
+type PickerChip = Base & ButtonRest & { as: 'picker'; removable?: false }
 
-export type ChipProps = ToggleChip | RemovableChip | RadioChip | LinkChip | FilterTriggerChip
+export type ChipProps = ToggleChip | RemovableChip | RadioChip | LinkChip | FilterTriggerChip | PickerChip
 
 const OWN_KEYS = ['as', 'removable', 'removeLabel', 'label', 'selected', 'count', 'glyph', 'className'] as const
 type OwnKey = (typeof OWN_KEYS)[number]
@@ -122,6 +127,20 @@ export function Chip(props: ChipProps) {
             {count}
           </span>
         )}
+      </button>
+    )
+  }
+
+  if (props.as === 'picker') {
+    const { label, selected, count, glyph, className } = props
+    return (
+      <button
+        type="button"
+        {...nativeProps(props)}
+        className={cn(SHAPE, TONE[selected ? 'on' : 'off'], 'pr-2.5', className)}
+      >
+        <Content label={label} count={count} glyph={glyph} />
+        <Glyph name="chevron-down" size={16} className="shrink-0" />
       </button>
     )
   }

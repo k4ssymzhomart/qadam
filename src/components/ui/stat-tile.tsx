@@ -43,8 +43,9 @@ export function StatTile({ value, label, delta, art, onViolet = false, className
             leads && 'underline-offset-4 group-hover/stat:underline',
           )}
         >
-          {label}
-          {leads && <Glyph name="chevron-right" size={16} className="ml-0.5 inline-block align-text-bottom" />}
+          {/* the last word brings the room for the arrow along, so the arrow never stands alone on a line */}
+          <span className={cn(leads && 'pr-4.5')}>{label}</span>
+          {leads && <Glyph name="chevron-right" size={16} className="-ml-4 inline-block align-text-bottom" />}
         </dt>
         <dd
           className={cn(

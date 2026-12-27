@@ -35,6 +35,14 @@ describe('StatTile', () => {
     expect(container.querySelector('img')!.alt).toBe('')
   })
 
+  it('keeps its arrow on the line of the last word: it stands in the room that the label brings along', () => {
+    renderWithIntl(<StatTile value={8} label="Ждут проверки" href="/teacher/reviews" />)
+    const [words, arrow] = screen.getByRole('term').children
+    expect(words!.textContent).toBe('Ждут проверки')
+    expect(words!.className).toContain('pr-4.5')
+    expect(arrow!.getAttribute('class')).toContain('-ml-4')
+  })
+
   it('without a way it is no link', () => {
     renderWithIntl(<StatTile value={0} label="На проверке" data-testid="stat-tile-pending" />)
     expect(screen.queryByRole('link')).toBeNull()

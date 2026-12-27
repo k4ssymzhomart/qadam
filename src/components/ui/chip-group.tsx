@@ -19,7 +19,8 @@ export type ChipGroupProps = Own & Omit<HTMLAttributes<HTMLElement>, keyof Own |
 const LAYOUT = {
   wrap: 'flex flex-wrap gap-2',
   scroll: cn(
-    'scrollbar-hidden flex snap-x gap-2 overflow-x-auto py-1 *:shrink-0 *:snap-start *:whitespace-nowrap',
+    // A chip may be wider than the screen here: its words stay on one line
+    'scrollbar-hidden flex snap-x gap-2 overflow-x-auto py-1 *:max-w-none *:shrink-0 *:snap-start *:whitespace-nowrap',
     'scroll-px-page px-page mask-x-from-[calc(100%-var(--spacing-page))]',
     'max-[359px]:scroll-px-page-sm max-[359px]:px-page-sm max-[359px]:mask-x-from-[calc(100%-var(--spacing-page-sm))]',
   ),

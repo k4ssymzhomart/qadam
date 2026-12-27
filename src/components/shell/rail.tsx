@@ -11,6 +11,7 @@ import { activeNavKey, NAV, railItems, type NavItem, type NavRole } from '@/conf
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from './language-switcher'
 import { NotificationBell } from './notification-bell'
+import { SearchButton } from './search-entry'
 
 type RailProps = {
   role: NavRole
@@ -75,7 +76,11 @@ export function Rail({ role, profile, pathname, badges = [], bellBadge }: RailPr
       <div className="mt-auto flex flex-col items-center gap-2 self-stretch">
         {/* full rail width, so the menu opens beside the rail rather than over its edge */}
         <LanguageSwitcher variant="compact" side="right" align="end" className="self-stretch justify-center" />
-        <NotificationBell unread={bellBadge} />
+        {/* -mx-px: side by side they take the whole rail, with its border */}
+        <div className="-mx-px flex flex-wrap justify-center">
+          <SearchButton />
+          <NotificationBell unread={bellBadge} />
+        </div>
         <Link
           href={profileItem.href}
           aria-current={active === 'profile' ? 'page' : undefined}

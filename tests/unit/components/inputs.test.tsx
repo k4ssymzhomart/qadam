@@ -297,6 +297,20 @@ describe('Chip and ChipGroup', () => {
     expect(within(group).getAllByRole('radio')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Есть места' }).getAttribute('aria-pressed')).toBe('true')
   })
+
+  it('a picker opens the values of one filter: it is no switch, and its name holds the filter and the choice', () => {
+    renderWithIntl(
+      <>
+        <Chip as="picker" label="Класс" aria-haspopup="menu" />
+        <Chip as="picker" label="9 класс" aria-label="Класс: 9 класс" selected aria-haspopup="menu" />
+      </>,
+    )
+    for (const name of ['Класс', 'Класс: 9 класс']) {
+      const chip = screen.getByRole('button', { name })
+      expect(chip.getAttribute('aria-haspopup')).toBe('menu')
+      expect(chip.getAttribute('aria-pressed')).toBeNull()
+    }
+  })
 })
 
 describe('NumberTile', () => {

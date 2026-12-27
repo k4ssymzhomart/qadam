@@ -52,7 +52,7 @@ export function Notice({
   return (
     <div role={live} data-tone={tone} className={cn('flex gap-3 rounded-option p-4', style.box, className)} {...rest}>
       {art ? (
-        <Art name={art} size={40} />
+        <Art name={art} size={40} className="self-start" />
       ) : (
         <Glyph name={style.glyph} size={20} className={cn('shrink-0', title ? 'mt-0.5' : undefined)} />
       )}

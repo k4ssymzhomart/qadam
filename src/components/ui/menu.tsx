@@ -64,7 +64,7 @@ const POSITION = {
 } as const
 const ITEM = {
   popover:
-    'flex min-h-11 w-full items-center gap-3 rounded-tile px-3 py-2.5 text-start text-body text-ink hover:bg-mist',
+    'flex min-h-11 w-full shrink-0 items-center gap-3 rounded-tile px-3 py-2.5 text-start text-body text-ink hover:bg-mist',
   sheet:
     'flex min-h-14 w-full items-center gap-3.5 rounded-field px-3 py-2 text-start text-body text-ink hover:bg-mist',
 } as const
@@ -236,6 +236,7 @@ export function Menu({ label, items, trigger, side = 'bottom', align = 'end', cl
           onKeyDown={onMenuKeyDown}
           className={cn(
             'absolute z-(--z-popover) flex w-max max-w-80 min-w-56 flex-col rounded-option bg-white p-2 shadow-popover motion-safe:animate-fade-in',
+            'max-h-[70dvh] overflow-y-auto overscroll-contain', // under a sticky header the page cannot scroll to the rest
             '[--focus:var(--color-violet)]', // white itself, also where the button stands on violet
             POSITION[side][align],
           )}

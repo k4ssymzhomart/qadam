@@ -30,17 +30,22 @@ const SEGMENT = {
   sm: cn('min-h-7 px-2.5 py-0.5 text-small-strong', HIT_AREA),
 } as const
 // `rem` grows with the reader's text size: at 200 % the words no longer fit side by side, so the segments stack
+// On a phone «Волонтёрство» is wider than a quarter: there four words share the width by their length, and nothing slides
 const COLUMNS = {
   2: 'grid-cols-2 @max-[12rem]:grid-cols-1',
   3: 'grid-cols-3 @max-[15rem]:grid-cols-1',
-  4: 'grid-cols-4 @max-[18rem]:grid-cols-1',
+  4: 'grid-cols-4 @max-[28rem]:grid-cols-[repeat(4,auto)] @max-[19rem]:grid-cols-1',
 } as const
 /** On a phone of 320 px three words would stand edge to edge */
-const TIGHT = { 2: '', 3: '@max-[18.5rem]:px-1 @max-[18.5rem]:text-small-strong', 4: '' } as const
+const TIGHT = {
+  2: '',
+  3: '@max-[18.5rem]:px-1 @max-[18.5rem]:text-small-strong',
+  4: 'min-w-11 @max-[28rem]:px-1 @max-[22rem]:text-small-strong @max-[19rem]:text-label',
+} as const
 const STACKED = {
   2: { pill: '@max-[12rem]:hidden', active: '@max-[12rem]:bg-ink' },
   3: { pill: '@max-[15rem]:hidden', active: '@max-[15rem]:bg-ink' },
-  4: { pill: '@max-[18rem]:hidden', active: '@max-[18rem]:bg-ink' },
+  4: { pill: '@max-[28rem]:hidden', active: '@max-[28rem]:bg-ink' },
 } as const
 const PILL_WIDTH = { 2: 'w-1/2', 3: 'w-1/3', 4: 'w-1/4' } as const
 const PILL_OFFSET = ['translate-x-0', 'translate-x-full', 'translate-x-2/1', 'translate-x-3/1'] as const

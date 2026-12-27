@@ -8,6 +8,7 @@ import { StepProgress } from '@/components/ui/step-progress'
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from './language-switcher'
 import { NotificationBell } from './notification-bell'
+import { SearchButton } from './search-entry'
 
 type AppHeaderProps = {
   variant: 'root' | 'pushed' | 'focused'
@@ -22,8 +23,6 @@ type AppHeaderProps = {
   close?: string | (() => void)
   /** pushed: ≤ 2 IconButtons */
   actions?: ReactNode
-  /** root: a search IconButton → /search (docs/02 §5.3.1, optional) */
-  showSearch?: boolean
   /** root, gallery only: fixes the unread dot, which otherwise follows the reader's own notifications */
   bellBadge?: boolean
   /** root: a settings IconButton in place of the language pill (Profile, docs/02 §7.14) */
@@ -32,6 +31,8 @@ type AppHeaderProps = {
   desktopActions?: ReactNode
   /** hero roots (Home, Profile): the h1 sits in the words block instead */
   hideTitle?: boolean
+  /** pushed with `hideTitle`: the bar names the screen from the start, the h1 names what is on it (a review, docs/02 §7.18) */
+  titleInBar?: boolean
   /** focused: the step dashes */
   progress?: { total: number; current: number }
   /** home of the logo link */
@@ -47,11 +48,11 @@ export function AppHeader({
   back,
   close,
   actions,
-  showSearch,
   bellBadge,
   settings,
   desktopActions,
   hideTitle,
+  titleInBar,
   progress,
   homeHref = '/',
 }: AppHeaderProps) {
@@ -114,8 +115,9 @@ export function AppHeader({
         {variant === 'root' && (
           <>
             <Logo size="sm" tone={onViolet ? 'light' : 'dark'} href={homeHref} className="px-1" />
-            <div className="ml-auto flex items-center gap-1">
-              {showSearch && <IconButton glyph="search" label={t('search')} variant={glyphVariant} href="/search" />}
+            {/* With large text the buttons keep the width of a finger, so that all of them stay on the bar */}
+            <div className="ml-auto flex items-center gap-1 @max-[15rem]:gap-0 @max-[15rem]:[&>a]:w-[44px]">
+              <SearchButton variant={glyphVariant} />
               <NotificationBell variant={glyphVariant} unread={bellBadge} />
               {settings ? (
                 <IconButton glyph="settings" label={settings.label} variant={glyphVariant} href={settings.href} />
@@ -129,10 +131,12 @@ export function AppHeader({
           <>
             {backButton(back ?? true, 'back', t('back'))}
             <span
-              aria-hidden="true"
+              aria-hidden={!titleInBar || undefined}
               className={cn(
-                'min-w-0 flex-1 truncate text-center text-body-strong transition-opacity duration-(--dur-fast)',
-                titleHidden ? 'opacity-100' : 'opacity-0',
+                'min-w-0 flex-1 text-center text-body-strong transition-opacity duration-(--dur-fast)',
+                titleInBar || titleHidden ? 'opacity-100' : 'opacity-0',
+                // Said nowhere else, so it is never cut off. The actions from 1200 px are wide: nothing would be the middle
+                titleInBar ? 'wrap-break-word @max-[16rem]:hyphens-auto lg:text-start' : 'truncate',
               )}
             >
               {title}
