@@ -3,7 +3,12 @@
 // given on the way would be missing there until the page is loaded again.
 import { useLayoutEffect, useSyncExternalStore } from 'react'
 
-type Star = { on: boolean; tap: number }
+type Star = {
+  on: boolean
+  tap: number
+  /** What was written about the student when the star was taken off */
+  note?: string
+}
 
 let owner = ''
 let taps = 0
@@ -16,8 +21,8 @@ const subscribe = (changed: () => void) => {
 }
 
 /** The server has agreed. */
-export function keepStar(studentId: string, on: boolean): void {
-  stars.set(studentId, { on, tap: (taps += 1) })
+export function keepStar(studentId: string, on: boolean, note?: string): void {
+  stars.set(studentId, { on, tap: (taps += 1), note })
   tell()
 }
 

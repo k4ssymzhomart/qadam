@@ -34,9 +34,9 @@ const student: StudentCardItem = {
 }
 const action = vi.fn<ShortlistAction>()
 const later = () => {
-  let answer: (result: ActionResult<{ on: boolean }>) => void = () => {}
+  let answer: (result: ActionResult<{ on: boolean; note?: string }>) => void = () => {}
   action.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
-  return (result: ActionResult<{ on: boolean }>) => act(async () => answer(result))
+  return (result: ActionResult<{ on: boolean; note?: string }>) => act(async () => answer(result))
 }
 const REFUSED = { ok: false, error: { key: 'errors.generic' } } as const
 
@@ -194,6 +194,31 @@ describe('ShortlistToggle', () => {
     renderWithIntl(<StarsOwner viewerId="somebody-else" />)
     show()
     expect(pressed()).toBe('false')
+  })
+
+  it('a note goes with the star: a toast says so and brings both back', async () => {
+    show({ student: { ...student, saved: true } })
+    action.mockResolvedValueOnce({ ok: true, data: { on: false, note: 'Грант' } })
+    await tap(starOf())
+    expect(pressed()).toBe('false')
+    expect(screen.getByTestId('toast').textContent).toContain(t.removed)
+    await tap(screen.getByRole('button', { name: ru.volunteer.undo }))
+    expect(action.mock.calls.at(-1)).toEqual([{ studentId: 's1', on: true, note: 'Грант' }])
+    expect(pressed()).toBe('true')
+  })
+
+  it('the next tap brings the note back as well, also on another page; a student without a note has none', async () => {
+    const before = show({ student: { ...student, saved: true } })
+    action.mockResolvedValueOnce({ ok: true, data: { on: false, note: 'Грант' } })
+    await tap(starOf())
+    before.unmount()
+    show({ student: { ...student, saved: true } })
+    expect(pressed()).toBe('false')
+    await tap(starOf())
+    expect(action.mock.calls.at(-1)).toEqual([{ studentId: 's1', on: true, note: 'Грант' }])
+    await tap(starOf()) // the answer says that there was no note this time
+    await tap(starOf())
+    expect(action.mock.calls.at(-1)).toEqual([{ studentId: 's1', on: true }])
   })
 
   it('as a button its words change, so it is no switch, and a toast says what has happened', async () => {

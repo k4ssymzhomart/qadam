@@ -34,22 +34,25 @@ async function open<T extends z.ZodType>(schema: T, input: unknown) {
 /**
  * «В шортлист» and back. It is told what the list shall hold, so a second tap, or one whose answer was lost, finds it done.
  *
+ * Taking the star off takes the note with it, so the answer hands it over: with it the star can be put back as it was.
+ *
  * It never calls `refresh()`: on the page of a student that would read the portfolio again, and the student would see one more
  * view for every star. The button and the list keep their own state.
  */
-export async function toggleShortlist(input: unknown): Promise<ActionResult<{ on: boolean }>> {
+export async function toggleShortlist(input: unknown): Promise<ActionResult<{ on: boolean; note?: string }>> {
   const { stop, v, viewer } = await open(shortlistSchema, input)
   if (stop) return stop
   const shortlists = (await createClient()).from('shortlists')
   // Whose list it is comes from the trigger: the table does not take an owner from anybody.
-  const star: Partial<Star> = { student_id: v.studentId }
-  const { error } = v.on
+  const star: Partial<Star> = { student_id: v.studentId, ...(v.note && { note: v.note }) }
+  const { data, error } = v.on
     ? await shortlists.upsert(star as Star, { onConflict: 'owner_id,student_id', ignoreDuplicates: true })
-    : await shortlists.delete().eq('owner_id', viewer.id).eq('student_id', v.studentId)
+    : await shortlists.delete().eq('owner_id', viewer.id).eq('student_id', v.studentId).select('note')
   // RLS takes only students who are open to committees: this one has closed the profile in the meantime.
   if (v.on && error?.code === '42501') return refuse('errors.student_not_found')
   if (error) return failed('shortlist', error)
-  return { ok: true, data: { on: v.on } }
+  const note = data?.[0]?.note
+  return { ok: true, data: { on: v.on, ...(note && { note }) } }
 }
 
 /** «Заметка» on /committee/shortlist. No `refresh()` here either: Back while it is saving may lead to the page of a student. */

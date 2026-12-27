@@ -9,7 +9,8 @@ import { COMMITTEE_GRADES, HOURS_STEPS, NOTE_MAX } from './types'
 
 const studentId = z.uuid()
 
-export const shortlistSchema = z.object({ studentId, on: z.boolean() })
+/** `note`: that of the star that has just been taken off, when it is put back */
+export const shortlistSchema = z.object({ studentId, on: z.boolean(), note: z.string().max(NOTE_MAX).nullish() })
 
 /** «Заметка»; an empty one is none. */
 export const shortlistNoteSchema = z

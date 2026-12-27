@@ -58,8 +58,30 @@ describe('toggleShortlist', () => {
     expect(upserts).toEqual([{ onConflict: 'owner_id,student_id', ignoreDuplicates: true }])
   })
 
+  it('a note comes along when a star is put back as it was; an empty one is none', async () => {
+    await a.toggleShortlist({ studentId: student, on: true, note: 'Грант' })
+    await a.toggleShortlist({ studentId: student, on: true, note: '' })
+    expect(db.writes().map(({ values }) => values)).toEqual([
+      { student_id: student, note: 'Грант' },
+      { student_id: student },
+    ])
+    const long = { studentId: student, on: true, note: 'я'.repeat(201) }
+    expect(await a.toggleShortlist(long)).toMatchObject({ ok: false })
+    expect(db.writes()).toHaveLength(2)
+  })
+
+  it('hands over the note that goes with the star', async () => {
+    database({ 'shortlists delete': { data: [{ note: 'Грант' }] } })
+    expect(await a.toggleShortlist({ studentId: student, on: false })).toEqual({
+      ok: true,
+      data: { on: false, note: 'Грант' },
+    })
+    database({ 'shortlists delete': { data: [{ note: null }] } })
+    expect(await a.toggleShortlist({ studentId: student, on: false })).toEqual({ ok: true, data: { on: false } })
+  })
+
   it('takes the student off again, also when nobody is there any more', async () => {
-    database({ 'shortlists delete': { data: null } })
+    database({ 'shortlists delete': { data: [] } })
     for (let tap = 0; tap < 2; tap += 1)
       expect(await a.toggleShortlist({ studentId: student, on: false })).toEqual({ ok: true, data: { on: false } })
     expect(db.writes().map(({ op, filters }) => [op, filters])).toEqual(
