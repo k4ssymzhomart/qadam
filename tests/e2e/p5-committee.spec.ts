@@ -562,6 +562,11 @@ const opened = (page: Page, student: Member) =>
   expect(page.getByTestId('portfolio-legal-name')).toHaveText(legalName(student))
 /** The button of the bar: «В шортлист» or «Убрать из шортлиста» */
 const starButton = (page: Page) => page.getByTestId('portfolio-shortlist')
+/** The same star once more: a tap while the last answer is on its way does nothing, so that a double tap is one star. */
+const tapAgain = async (button: Locator) => {
+  await expect(button).not.toHaveAttribute('aria-busy')
+  await button.click()
+}
 
 // P5-S9, S10, S11, S20 · N5, N9 · §9.4 student
 test('a student opens the profile to committees and closes it again', async ({ page, browser }) => {
@@ -654,7 +659,7 @@ test('every portfolio that is opened is one look, and nothing else is', async ({
   await adds(0, async () => {
     await starButton(page).click()
     await expect(toast(page, 'Убрано из шортлиста')).toBeVisible()
-    await starButton(page).click()
+    await tapAgain(starButton(page))
     await expect(toast(page, 'Ученик в шортлисте')).toBeVisible()
     await page.getByTestId('portfolio-file').click()
     await expect(page.getByTestId('file-preview')).toBeVisible()
@@ -1069,6 +1074,46 @@ test('a note belongs to its writer, takes 200 characters and can be emptied', as
   await writeNote(page, student, '')
   await expect(noteOf(page, student)).toHaveCount(0)
   expect(await starsOf(officer)).toEqual([{ student_id: student.id, note: null }])
+})
+
+// P5-S11 · ROLE4: the note goes with the star, and a slip of the finger must not cost it
+test('a star that is taken off by mistake comes back with its note', async ({ page }) => {
+  const { officer, word, helper } = await createThree()
+  const note = 'Спросить про лето'
+  const written = [{ student_id: helper.id, note }]
+  await star(officer, [helper], [note])
+  await enter(page, officer)
+  await open(page, bySkill(word))
+  const undo = toast(page, 'Убрано из шортлиста').getByRole('button', { name: 'Отменить' }).first() // the newest stands on top
+  const takeOff = async (button: Locator) => {
+    await tapAgain(button)
+    await expect(button).not.toHaveAttribute('aria-busy') // the toast of this tap, not of the one before
+    await expect(undo).toBeVisible()
+    expect(await starsOf(officer)).toEqual([])
+  }
+
+  await takeOff(starOf(page, helper))
+  await undo.click()
+  await expect(starOf(page, helper)).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => starsOf(officer)).toEqual(written)
+  await takeOff(starOf(page, helper))
+  await tapAgain(starOf(page, helper)) // the next tap does the same
+  await expect.poll(() => starsOf(officer)).toEqual(written)
+
+  // On the page of the student as well, and none of it is a look
+  await takeOff(starOf(page, helper))
+  await nameOf(page, helper).click()
+  await opened(page, helper)
+  await starButton(page).click()
+  await expect(toast(page, 'Ученик в шортлисте')).toBeVisible()
+  expect(await starsOf(officer)).toEqual(written)
+  await takeOff(starButton(page))
+  await undo.click()
+  await expect(starButton(page)).toHaveText('Убрать из шортлиста')
+  await expect.poll(() => starsOf(officer)).toEqual(written)
+  expect(await viewsOf(helper, officer)).toBe(1)
+  await open(page, SHORTLIST)
+  await expect(noteOf(page, helper)).toContainText(note)
 })
 
 // P5-S11 · N9

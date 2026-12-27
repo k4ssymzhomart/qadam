@@ -906,6 +906,7 @@ test.describe('on a bad connection', () => {
     const release = await hold(page, '**/api/export/**')
     const file = kept(page, () => page.getByTestId('export-retry').click())
     await expect(page.getByTestId('export-preparing')).toContainText('Готовим файл…')
+    await expect(page.getByTestId('export-download')).toBeFocused() // «Повторить» has gone, the keyboard has not
     release()
     expect((await file).name).toMatch(/\.xlsx$/)
     await expect(page.getByTestId('toast')).toContainText('Файл скачан')
@@ -1127,6 +1128,9 @@ test('both sheets open from the privacy settings, too, and their button and Back
     await noSheet(page)
     await expect(page).toHaveURL('/me/settings?section=privacy')
     await expect(page.getByTestId(row)).toBeVisible()
+    // docs/02 §9: the keyboard goes on where it was, if the browser can tell which entry of its history this is
+    const tells = await page.evaluate(() => 'navigation' in window)
+    if (tells) await expect(page.getByTestId(row).getByRole('link')).toBeFocused()
   }
 })
 
