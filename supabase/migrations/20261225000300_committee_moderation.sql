@@ -3,7 +3,7 @@
 -- Base bodies: get_work, showcase_works, showcase_work, global_search and can_view_work of 20261225000200 (Δ4 with G7), the rest of
 -- 0600, 0900 and 1100. Gap fills (PROGRESS.md › P5 › Decisions): G1, G3 and G7 in review_work, G5 and G11 in
 -- committee_search, G6 and G8 in moderate_work, G8 in reports_after_update, G9 at the grants of reports, G10 at the files in Storage,
--- G12 in stats, G13 in global_search.
+-- G12 in stats, G13 in global_search, G14 in set_committee_visibility.
 
 -- 1. Moderation state on works (docs/01 §7.9) ------------------------------------------------------
 alter table public.works
@@ -603,4 +603,33 @@ begin
       'open_reports', (select count(*) from public.reports r where r.status = 'open' and (p_school_id is null or r.school_id = p_school_id)));
   end if;
   return v;
+end $$;
+
+-- 11. G14 [N9, R25]: consent is what the school records («ученику уже 18» too). The year of birth is written by the student, so it no
+-- longer stands in for a parent. Base body: 20261216000100 (Δ2), nothing else changed.
+create or replace function public.set_committee_visibility(p_visible boolean)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_p public.profiles;
+  v_consent timestamptz;
+  v_require boolean;
+begin
+  if p_visible is null then raise exception 'invalid_input' using errcode = '22023'; end if;
+  select * into v_p from public.profiles where id = v_uid for update;
+  if not found or v_p.role <> 'student' or v_p.school_verified_at is null then
+    raise exception 'only_verified_students' using errcode = '42501';
+  end if;
+  if p_visible then
+    if coalesce(v_p.grade, 0) < 9 then raise exception 'grade_too_low' using errcode = 'P0001'; end if;   -- Δ2
+    select pp.guardian_consent_at into v_consent from public.profile_private pp where pp.user_id = v_uid;
+    select s.require_guardian_consent into v_require from public.schools s where s.id = v_p.school_id;
+    if coalesce(v_require, true) and v_consent is null then
+      raise exception 'guardian_consent_required' using errcode = 'P0001';
+    end if;
+  end if;
+  update public.profiles set committee_visible = p_visible where id = v_uid;   -- false also clears shortlists (trigger)
+  perform private.audit(case when p_visible then 'committee.opt_in' else 'committee.opt_out' end, 'profiles', v_uid::text, v_p.school_id);
+  return p_visible;
 end $$;

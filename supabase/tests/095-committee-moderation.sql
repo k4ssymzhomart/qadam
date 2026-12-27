@@ -1,6 +1,6 @@
 -- Δ5 (P5): committee masking, people search gate, defence date, report holds, school_admin-only moderation.
 begin;
-select plan(45);
+select plan(49);
 select tests.authenticate_as_service_role();
 select set_config('t.reports0', (select count(*) from public.reports)::text, true);
 select set_config('t.closed0', (select count(*) from public.reports where status <> 'open')::text, true);
@@ -151,5 +151,14 @@ select results_eq($$ select hidden_reason from public.works where id = '50000000
 select tests.authenticate_as('s1');
 select throws_ok($$ select public.moderate_work('50000000-0000-4000-a000-000000000001', true) $$, '42501', null,
                  'students cannot moderate (NULL-check regression)');
+-- G14: only the school records that a parent agrees, or that a student is 18. A year of birth the student types counts for nothing.
+select tests.authenticate_as('s1');
+select lives_ok($$ update public.profile_private set birth_year = 1990 where user_id = (select auth.uid()) $$, 'a student writes any year of birth');
+select throws_ok($$ select public.set_committee_visibility(true) $$, 'P0001', 'guardian_consent_required',
+                 '… and is still not open to committees without the consent');
+select tests.authenticate_as('zavuch');
+select is(public.record_guardian_consent('10000000-0000-4000-a000-000000000015', true, 'adult_self'), true, 'the school records «ученику уже 18»');
+select tests.authenticate_as('s1');
+select is(public.set_committee_visibility(true), true, '… and now the student may open the profile');
 select * from finish();
 rollback;
