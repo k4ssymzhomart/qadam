@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { HTMLAttributes, MouseEventHandler, ReactNode } from 'react'
+import type { ComponentProps, HTMLAttributes, MouseEventHandler, ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 import { Glyph } from './glyph'
 
@@ -22,6 +22,8 @@ type Own = {
   href?: string
   /** false where opening the page leaves a trace: a committee opens a student (P5 §6.2.7) */
   prefetch?: false
+  /** Of the link: where a second tap must not open the page again (`useStudentLink`) */
+  onNavigate?: ComponentProps<typeof Link>['onNavigate']
   onClick?: MouseEventHandler<HTMLButtonElement>
   /** summary: muted label on the left, `text-body-strong` value on the right (review steps, verify facts) */
   variant?: 'default' | 'summary'
@@ -44,6 +46,7 @@ export function ListRow({
   trailingContent,
   href,
   prefetch,
+  onNavigate,
   onClick,
   variant = 'default',
   as: Root = 'div',
@@ -108,7 +111,7 @@ export function ListRow({
     row = <label className={cn(ROW, PRESSABLE, 'cursor-pointer')}>{body}</label>
   } else if (!control && href !== undefined) {
     row = (
-      <Link href={href} prefetch={prefetch} className={cn(ROW, PRESSABLE)}>
+      <Link href={href} prefetch={prefetch} onNavigate={onNavigate} className={cn(ROW, PRESSABLE)}>
         {body}
       </Link>
     )

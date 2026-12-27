@@ -1,8 +1,9 @@
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
+import { useStudentLink } from '@/components/committee/student-link'
 import { Art } from '@/components/ui/art'
 import { Button } from '@/components/ui/button'
-import { ListRow } from '@/components/ui/list-row'
+import { ListRow, type ListRowProps } from '@/components/ui/list-row'
 import type { ArtName } from '@/config/art'
 import type { SearchGroup, SearchSection } from '../types'
 
@@ -45,20 +46,19 @@ function Group({ section, hits, onMore }: SearchGroup & { onMore?: () => void })
         {name}
       </h2>
       <ul>
-        {hits.map(({ id, title, subtitle, href }) => (
-          <ListRow
-            key={id}
-            as="li"
-            leading={<Art name={ART[section]} size={28} />}
-            label={title}
-            sublabel={subtitle && <span className="line-clamp-2">{subtitle}</span>}
-            href={href ?? undefined}
-            // Another list with every word, and a committee that opens a student leaves a trace
-            prefetch={false}
-            data-testid="search-result"
-            data-id={id}
-          />
-        ))}
+        {hits.map(({ id, title, subtitle, href }) => {
+          const row = {
+            as: 'li',
+            leading: <Art name={ART[section]} size={28} />,
+            label: title,
+            sublabel: subtitle && <span className="line-clamp-2">{subtitle}</span>,
+            'data-testid': 'search-result',
+            'data-id': id,
+          } as const
+          if (href?.startsWith('/committee/students/')) return <StudentRow key={id} studentId={id} {...row} />
+          // Another list with every word: nothing is fetched ahead of time
+          return <ListRow key={id} {...row} href={href ?? undefined} prefetch={false} />
+        })}
       </ul>
       {onMore && (
         <Button variant="ghost" onClick={onMore} className="-ml-4" data-testid={`search-more-${section}`}>
@@ -67,4 +67,9 @@ function Group({ section, hits, onMore }: SearchGroup & { onMore?: () => void })
       )}
     </section>
   )
+}
+
+/** A committee that opens a student leaves a line the student reads: one, however often the row is tapped. */
+function StudentRow({ studentId, ...row }: { studentId: string } & ListRowProps) {
+  return <ListRow {...row} {...useStudentLink(studentId)} />
 }
