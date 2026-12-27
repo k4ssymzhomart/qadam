@@ -1,5 +1,6 @@
 // Rows the school hub and the admin pages show. Dates arrive formatted from the server (docs/02 §8.4).
 import type { StatusValue } from '@/components/ui/status-pill'
+import type { StaffCertificate } from '@/features/certificates/staff-types'
 import type { AppError } from '@/lib/errors'
 import type { ConsentMethod, GrantScope } from './schemas'
 
@@ -55,6 +56,8 @@ export type StudentDetails = {
   guardianName: string | null
   guardianContact: string | null
   grants: GrantRow[]
+  /** «Грамоты», the revoked ones too (P7-S6) */
+  certificates: StaffCertificate[]
 }
 
 /** `until` = the suggested end as a `datetime-local` value in Almaty time, or '' */

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
+import { HealthCard, HealthCardLoading } from '@/components/admin/health-card'
 import { AppHeader } from '@/components/shell/app-header'
 import { BentoCard, BentoGrid } from '@/components/shell/bento-grid'
 import { NoAccess } from '@/components/shell/no-access-screen'
@@ -76,6 +77,12 @@ export default async function AdminPage() {
               data-testid="admin-to-schools"
             />
             <ListRow
+              leading={<Art name="badge" size={28} />}
+              label={tNav('partners')}
+              href="/admin/partners"
+              data-testid="admin-to-partners"
+            />
+            <ListRow
               leading={<Art name="key" size={28} />}
               label={tNav('invites')}
               href="/admin/invites"
@@ -89,6 +96,10 @@ export default async function AdminPage() {
             />
           </div>
         </BentoCard>
+        {/* Asks Telegram, which may take a while */}
+        <Suspense fallback={<HealthCardLoading />}>
+          <HealthCard />
+        </Suspense>
         <BentoCard
           span={6}
           title={`${t('queue.teachers')} · ${pending.length}`}

@@ -83,7 +83,13 @@ const student = (id: string, over: Partial<StudentRow> = {}): StudentRow => ({
   consent: null,
   ...over,
 })
-const details: StudentDetails = { recordedBy: null, guardianName: 'Анна', guardianContact: '+7 701', grants: [] }
+const details: StudentDetails = {
+  recordedBy: null,
+  guardianName: 'Анна',
+  guardianContact: '+7 701',
+  grants: [],
+  certificates: [],
+}
 const settle = () => act(async () => {})
 /** The browser reports a closed <dialog> in a task of its own. */
 const gone = (id: string) => waitFor(() => expect(screen.queryByTestId(id)).toBeNull())
