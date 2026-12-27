@@ -73,17 +73,13 @@ export function ReviewScreen({ work, queue, viewerId, canModerate }: ReviewScree
   useReviewKeys((by) => goTo(at < 0 && by < 0 ? undefined : waiting[at + by]?.id))
 
   // The pressed button leaves with the state it belonged to. The keyboard goes on from the next work, else from the title
-  const answered = useRef<ReviewWork | null>(null)
   const nextBox = useRef<HTMLDivElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   useLayoutEffect(() => {
-    // Only once the new state is here and the sheet is gone: before that the button may still be there
-    if (!answered.current || answered.current === work || panel.value) return
-    answered.current = null
-    if (document.activeElement !== document.body) return
+    if (!saved || panel.value || document.activeElement !== document.body) return
     const next = nextBox.current?.querySelector('a') ?? title.current
     next?.focus({ preventScroll: true })
-  }, [work, panel.value])
+  }, [saved, settling, panel.value])
 
   const send = async (values: ReviewValues): Promise<ActionResult<ReviewSaved>> => {
     const answer = await whileSignedIn(viewerId, () =>
@@ -96,7 +92,6 @@ export function ReviewScreen({ work, queue, viewerId, canModerate }: ReviewScree
     draft,
     action: send,
     onSaved: ({ nextWorkId }: ReviewSaved) => {
-      answered.current = work
       setSaved({ work, nextId: nextWorkId })
       setConflict(null)
       settle()
@@ -143,7 +138,8 @@ export function ReviewScreen({ work, queue, viewerId, canModerate }: ReviewScree
     </div>
   ) : null
   const next = (saved || over) && nextId && (
-    <div ref={nextBox} className="flex">
+    // The key: it stays the same link when the new buttons come above it
+    <div key="next" ref={nextBox} className="flex">
       <Button
         variant="ghost"
         block

@@ -232,9 +232,14 @@ describe('a review: the decision', () => {
     await press(at('review-mark-4'))
     await press(at('review-submit'))
     none('review-panel', 'review-return', 'review-accept')
-    expect(at('review-next').getAttribute('href')).toBe(`/teacher/reviews/${other}`)
+    const link = at('review-next').closest('a')!
+    expect(link.getAttribute('href')).toBe(`/teacher/reviews/${other}`)
+    expect(document.activeElement).toBe(link)
 
     refresh({ status: 'reviewed' })
+    expect(document.activeElement).toBe(link)
+    expect(link.isConnected).toBe(true)
+    expect(link.getAttribute('href')).toBe(`/teacher/reviews/${NEXT}`)
     await press(at('review-record-defence'))
     await press(at('review-submit'))
     none('review-panel', 'review-reopen', 'review-record-defence')
@@ -249,6 +254,7 @@ describe('a review: the decision', () => {
     const { refresh } = show({ nextId: null })
     await sendBack()
     none('review-next')
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
     refresh({ status: 'needs_revision', nextId: null }, { queue: [] })
     none('review-next')
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
