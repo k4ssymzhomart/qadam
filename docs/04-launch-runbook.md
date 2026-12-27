@@ -1671,6 +1671,7 @@ Created by the platform admin from `/admin/campaigns` («Новая кампан
 - [ ] Membership review: the school_admin lists accounts with `school_verified_via = 'campaign'` and revokes strangers (FM-37).
 - [ ] Coordinators' hours: the curator (school_admin) confirms C1–C6 in the coordinators' initiative → `hours_ledger` rows and a `volunteer_hours` certificate row at confirmation (P3 `confirm_attendance`, docs/03 R9; the PDF from P7) (F2.3, F4.1). Pitch line: the first verified volunteer hours in Qadam were earned at this launch.
 - [ ] Grants expire by themselves at `redeem_ends_at` + 2 h; revoke earlier if needed.
+- [ ] T+1 day: Supabase → Authentication → Rate Limits back to the defaults, per 5 min: sign-ups and sign-ins 30, verifications 30, token refreshes 150 (docs/03 §4.4); emails stay at 100/h. All users share these limits, because the app renews their sessions from Vercel's servers: if people later read that too many are asking, raise only the token refreshes, in small steps, never the verifications.
 - [ ] Report (§12.3) within 2 days.
 - [ ] Retention runs by itself (§5.11).
 
