@@ -245,7 +245,7 @@ export function FeedControls({ filters, total, dates, children }: FeedControlsPr
         <FeedFilterSheet
           sheet={sheet.sheet}
           value={sheet.value}
-          onChange={sheet.show}
+          onChange={sheet.change}
           known={{ query: queryOf(filters), count: total }}
           onShow={() => {
             sheet.close()

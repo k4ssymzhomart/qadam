@@ -389,7 +389,7 @@ export function SearchScreen({ query, page, schools, star }: SearchScreenProps) 
         <SearchFilterSheet
           sheet={sheet.sheet}
           value={sheet.value}
-          onChange={sheet.show}
+          onChange={sheet.change}
           schools={schools}
           known={next === null ? { question, n: total, more: false } : null}
           onShow={(chosen) => {

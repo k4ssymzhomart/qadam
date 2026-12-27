@@ -256,6 +256,19 @@ describe('the sheet', () => {
     expect(router.push.mock.lastCall?.[0]).toBe('/committee?skill=python')
   })
 
+  it('Esc while a skill is half typed closes it for good, and the list stays as it was', async () => {
+    await open()
+    const field = by('filter-skill-input')
+    fireEvent.change(field, { target: { value: 'питон' } })
+    await act(async () => {
+      fireEvent(by('committee-filter-sheet'), new Event('cancel', { cancelable: true }))
+      fireEvent.blur(field) // the browser takes the focus back to «Фильтры»
+    })
+    await wait(300)
+    expect(maybe('committee-filter-sheet')).toBeNull()
+    expect(router.push).not.toHaveBeenCalled()
+  })
+
   it('«Сбросить» empties the sheet and keeps the search', async () => {
     await open('/committee?q=вода&dir=ecology&hours=10')
     await press('filter-reset')
