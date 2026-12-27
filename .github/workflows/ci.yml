@@ -57,6 +57,8 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 3.6.0
+      # Linux gives outgoing connections any port from 32768 to 60999: the download of the images could take 54322 first
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: supabase start -x "$SUPABASE_EXCLUDES"
       - run: supabase db reset
       - run: supabase test db
@@ -100,6 +102,7 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 3.6.0
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329 # as above
       - run: supabase start -x "$SUPABASE_EXCLUDES"
       - run: supabase db reset
       - name: Write .env.local (P1 §5.2 step 2)
