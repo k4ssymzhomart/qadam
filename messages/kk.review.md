@@ -50,7 +50,6 @@ Kazakh: «Жану·ар·лар». Keep them when you correct a word.
 | `ui.copied` | Ссылка скопирована | Сілтеме көшірілді |  |
 | `ui.offline` | Нет сети | Желі жоқ |  |
 | `ui.loadFailed` | Не получилось загрузить. | Жүктеу мүмкін болмады. |  |
-| `ui.offlineAction` | Нет сети — попробуй, когда связь вернётся. | Желі жоқ — байланыс қалпына келгенде қайталап көр. |  |
 | `ui.step` | Шаг {n} из {total} | {total} қадамның {n}-і | ⚑ |
 | `ui.notificationsNew` | Уведомления, есть новые | Хабарламалар, жаңалары бар | ⚑ |
 | `ui.search` | Поиск | Іздеу |  |
@@ -192,7 +191,6 @@ Kazakh: «Жану·ар·лар». Keep them when you correct a word.
 | `errors.signup_already_confirmed` | Список уже подтверждён — изменить часы теперь может только завуч. | Тізім расталған — енді сағатты тек оқу ісінің меңгерушісі өзгерте алады. | ⚑ |
 | `errors.email_domain_blocked` | Временные почтовые ящики не подходят. Войдите через Google или укажите свою почту. | Уақытша пошта жәшіктері жарамайды. Google арқылы кіріңіз немесе өз поштаңызды көрсетіңіз. | ⚑ |
 | `errors.live_data_exists` | Есть боевые купоны — вернуть тестовый режим нельзя. | Нақты купондар бар — тест режиміне қайту мүмкін емес. | ⚑ |
-| `errors.correction_window_closed` | Исправлять грамоту можно в течение 7 дней после выдачи. Теперь это может сделать только администратор. | Мадақтаманы берілгеннен кейін 7 күн ішінде ғана түзетуге болады. Енді мұны тек әкімші жасай алады. | ⚑ |
 | `privacy.policy.title` | Политика конфиденциальности | Құпиялылық саясаты | ⚑ |
 | `privacy.policy.lead` | Простыми словами: какие данные хранит {brand}, кто их видит и как вы можете ими управлять. Это черновик для пилота в BINOM School — школа его ещё не утвердила. | Қарапайым тілмен: {brand} қандай деректерді сақтайды, оларды кім көреді және сіз оларды қалай басқара аласыз. Бұл — BINOM School-дағы пилотқа арналған алдын ала нұсқа, мектеп оны әлі бекіткен жоқ. | ⚑ |
 | `privacy.policy.version` | Редакция: {version} | Редакция: {version} | ⚑ |
@@ -635,7 +633,6 @@ fix pass:
 | `teacher.school.grantedBy` | Кто выдал: {name} | Кім берді: {name} |  |
 | `teacher.school.noGrants` | Координаторов пока нет. | Әзірге үйлестірушілер жоқ. |  |
 | `teacher.school.noTargets` | Сейчас выбрать нечего. | Қазір таңдайтын ештеңе жоқ. |  |
-| `admin.users` | Пользователи | Пайдаланушылар |  |
 | `admin.byRole.student` | Ученики | Оқушылар |  |
 | `admin.byRole.teacher` | Учителя | Мұғалімдер |  |
 | `admin.byRole.school_admin` | Завучи | Директор орынбасарлары | ⚑ |
@@ -1686,7 +1683,6 @@ Teacher cabinet, admissions committee, search, statistics and exports.
 | `teacher.inbox.ctaConfirm` | Подтвердить участников | Қатысушыларды растау |  |
 | `teacher.inbox.ctaCreate` | Создать акцию | Акция құру |  |
 | `teacher.inbox.mark` | Отметить | Белгілеу |  |
-| `teacher.inbox.team` | Команда из {n} | {n} адамдық команда | ⚑ |
 | `teacher.inbox.age` | {days, plural, =0 {сегодня} one {# день} few {# дня} many {# дней} other {# дня}} | {days, plural, =0 {бүгін} other {# күн}} |  |
 | `teacher.inbox.oldest` | Дольше всех ждёт: {age} | Ең ұзақ күткені: {age} | ⚑ |
 | `teacher.inbox.confirmRow` | {n, plural, one {# отмечен} few {# отмечены} many {# отмечены} other {# отмечены}} · грамоты ещё не выданы | {n} белгіленді · мадақтамалар әлі берілмеді | ⚑ |
@@ -1820,7 +1816,6 @@ Teacher cabinet, admissions committee, search, statistics and exports.
 | `committee.filter.defendedProject` | Защищённый проект | Қорғалған жоба |  |
 | `committee.filter.hoursFrom` | от {n} ч | {n} сағаттан бастап |  |
 | `committee.intro` | Видны только ученики, которые открыли профиль для комиссий, и только проверенные школой данные. Каждый просмотр записывается: ученик видит название вуза. | Тек профилін комиссияларға ашқан оқушылар және мектеп растаған деректер ғана көрінеді. Әр қарау тіркеледі: оқушы ЖОО атауын көреді. |  |
-| `committee.verifiedBySchool` | Проверено школой | Мектеп растаған |  |
 | `committee.allVerified` | Все данные подтверждены школой | Барлық деректерді мектеп растаған |  |
 | `committee.sections.research` | Ресерчи | Зерттеулер |  |
 | `committee.sections.projects` | Проекты | Жобалар |  |
@@ -1868,7 +1863,6 @@ Teacher cabinet, admissions committee, search, statistics and exports.
 | `committee.view.table` | Таблица | Кесте | ⚑ |
 | `committee.view.cards` | Карточки | Карточкалар | ⚑ |
 | `committee.glance` | Кратко об ученике | Оқушы туралы қысқаша | ⚑ |
-| `committee.pickStudent` | Выберите ученика в списке. | Тізімнен оқушыны таңдаңыз. | ⚑ |
 | `committee.openNote` | Открытие портфолио записывается: ученик увидит название вуза. | Портфолионы ашу тіркеледі: оқушы ЖОО атауын көреді. | ⚑ |
 | `committee.limitedTitle` | Слишком много просмотров за час. | Бір сағатта қарау саны тым көп. | ⚑ |
 | `committee.limitedBody` | Подождите немного и откройте портфолио снова. | Біраз күтіп, портфолионы қайта ашыңыз. | ⚑ |
@@ -1959,7 +1953,6 @@ Teacher cabinet, admissions committee, search, statistics and exports.
 | `search.recentNote` | Хранятся только на этом устройстве. | Тек осы құрылғыда сақталады. | ⚑ |
 | `search.clearRecent` | Очистить недавние | Соңғы іздеулерді тазарту | ⚑ |
 | `search.sectionLabel` | Где искать | Қайдан іздеу | ⚑ |
-| `search.showAll` | Показать все: {section} | Барлығын көрсету: {section} | ⚑ |
 | `certificates.segEmpty` | В этом разделе пока пусто. | Бұл бөлім әзірге бос. | ⚑ |
 | `certificates.revokedNote` | Эта грамота больше не действует. О причине можно спросить в школе. | Бұл мадақтама енді жарамсыз. Себебін мектептен сұрауға болады. | ⚑ |
 | `certificates.code` | Код | Код |  |
@@ -2002,9 +1995,6 @@ Teacher cabinet, admissions committee, search, statistics and exports.
 | `privacy.viewerAdmin` | Администратор {brand} | {brand} әкімшісі |  |
 | `errors.cannot_report_own` | На своё пожаловаться нельзя. | Өзіңнің жұмысыңа шағымдана алмайсың. | ⚑ |
 | `projects.hidden.reports` | Работа временно скрыта: на неё пожаловались. Школа проверит и решит. | Жұмыс уақытша жасырылды: оған шағым түсті. Мектеп тексеріп, шешім қабылдайды. | ⚑ |
-| `portal.stats.hours` | {n, plural, one {# час} few {# часа} many {# часов} other {# часа}} | {n} сағат |  |
-| `portal.stats.works` | {n, plural, one {# работа} few {# работы} many {# работ} other {# работы}} | {n} жұмыс |  |
-| `portal.stats.actions` | {n, plural, one {# акция} few {# акции} many {# акций} other {# акции}} | {n} акция |  |
 | `home.downloadPortfolio` | Скачать портфолио (PDF) | Портфолионы жүктеу (PDF) |  |
 | `privacy.viewers` | Кто смотрел мой профиль | Профилімді кім қарады |  |
 | `privacy.preview` | Как меня видит комиссия | Комиссия мені қалай көреді |  |
@@ -2027,3 +2017,12 @@ Teacher cabinet, admissions committee, search, statistics and exports.
 | `committee.shortlistAdd` | В шортлист | Ірік­тел­ген­дер­ге қосу | ⚑ |
 | `committee.shortlistRemove` | Убрать из шортлиста | Ірік­тел­ген­дер­ден алып тас­тау | ⚑ |
 | `export.pdf.page` | Стр. {n} из {total} | {n}-бет / {total} | ⚑ |
+| `portal.stats.hours` | {n, plural, one {# час} few {# часа} many {# часов} other {# часа}} | {n, number} сағат |  |
+| `portal.stats.works` | {n, plural, one {# работа} few {# работы} many {# работ} other {# работы}} | {n, number} жұмыс |  |
+| `portal.stats.actions` | {n, plural, one {# акция} few {# акции} many {# акций} other {# акции}} | {n, number} акция |  |
+| `teacher.review.notSent` | Ваш комментарий не отправлен: | Пікіріңіз жіберілмеді: | ⚑ |
+| `teacher.review.lessText` | Свернуть | Жинау | ⚑ |
+| `committee.signedOut` | Вы больше не в аккаунте, и заметка не сохранена. Скопируйте текст и войдите снова. | Сіз аккаунттан шығып кеттіңіз, сондықтан жазба сақталмады. Мәтінді көшіріп алып, қайта кіріңіз. | ⚑ |
+| `errors.correction_window_closed` | Исправлять грамоту можно в течение 7 дней после выдачи. Теперь это может сделать только администратор. | Мадақтаманы берілгеннен кейін 7 күн ішінде ғана түзетуге болады. Енді мұны тек әкімші жасай алады. | ⚑ |
+| `search.showMore` | Показать ещё: {section} | Тағы көрсету: {section} |  |
+| `ui.offlineAction` | Нет сети — попробуйте, когда связь вернётся. | Желі жоқ — байланыс қалпына келгенде қайталап көріңіз. | ⚑ |

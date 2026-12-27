@@ -1157,7 +1157,6 @@
       "ctaConfirm": "Confirm participants",
       "ctaCreate": "Create an action",
       "mark": "Mark",
-      "team": "Team of {n}",
       "age": "{days, plural, =0 {today} one {# day} other {# days}}",
       "oldest": "Longest wait: {age}",
       "confirmRow": "{n} marked · certificates not issued yet",
@@ -1447,7 +1446,9 @@
       "showAgainBody": "Everyone the author shared it with will see it again.",
       "shownAgain": "The work is visible again",
       "reportsFirst": "Handle the reports on this work first.",
-      "dateRequired": "Enter the defence date."
+      "dateRequired": "Enter the defence date.",
+      "notSent": "Your comment wasn't sent:",
+      "lessText": "Show less"
     }
   },
   "committee": {
@@ -1475,7 +1476,6 @@
       "gradeRange": "Grades {from}–{to}"
     },
     "intro": "You only see students who opened their profile to committees, and only school-verified data. Every view is logged: the student sees your university's name.",
-    "verifiedBySchool": "Verified by the school",
     "shortlistRemove": "Remove from shortlist",
     "allVerified": "All data is verified by the school",
     "sections": {
@@ -1532,7 +1532,6 @@
       "cards": "Cards"
     },
     "glance": "Student at a glance",
-    "pickStudent": "Choose a student from the list.",
     "openNote": "Opening the portfolio is logged: the student sees your university's name.",
     "limitedTitle": "Too many views this hour.",
     "limitedBody": "Wait a little and open the portfolio again.",
@@ -1541,10 +1540,10 @@
     "volunteerSummaryShort": "{hours} h · {n, plural, one {# action} other {# actions}}",
     "noHours": "No confirmed hours yet.",
     "noteFor": "Note: {name}",
-    "removeNamed": "Remove: {name}"
+    "removeNamed": "Remove: {name}",
+    "signedOut": "You're signed out, and the note isn't saved. Copy the text and sign in again."
   },
   "admin": {
-    "users": "Users",
     "byRole": {
       "student": "Students",
       "teacher": "Teachers",
@@ -1628,7 +1627,6 @@
     "nameHint": "2–160 characters.",
     "alreadyDecided": "Already decided. The list is updated."
   },
-  "launch": {},
   "scan": {
     "paused": "No network — scanner paused",
     "coordOnly": "The scanner is for coordinators only",
@@ -1837,7 +1835,6 @@
       "body": "We've looked into it. Thank you."
     }
   },
-  "telegram": {},
   "settings": {
     "deletePendingTitle": "Your account will be deleted on {date}.",
     "deletePendingBody": "You can change your mind until then.",
@@ -2072,7 +2069,7 @@
     "recentNote": "Kept on this device only.",
     "clearRecent": "Clear recent searches",
     "sectionLabel": "Where to search",
-    "showAll": "Show all: {section}"
+    "showMore": "Show more: {section}"
   },
   "explore": {
     "title": "School showcase",
