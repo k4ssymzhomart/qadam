@@ -9,6 +9,7 @@ import { requireViewer } from '@/lib/auth/viewer'
 import { dbError, type ActionResult, type AppError } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/lib/supabase/types'
+import { COMMITTEE_PAGE } from './filters'
 import { countStudents, readStudents } from './queries'
 import { countStudentsSchema, moreStudentsSchema, shortlistNoteSchema, shortlistSchema } from './schemas'
 import type { StudentsPage } from './types'
@@ -69,11 +70,15 @@ export async function saveShortlistNote(input: unknown): Promise<ActionResult<{ 
   return { ok: true, data: { note: v.note } }
 }
 
-/** «Показать ещё» */
+/**
+ * «Показать ещё», with the page before once more: when somebody there has closed the profile, those behind move up into it, and
+ * would never be shown. The list knows whom it has already.
+ */
 export async function loadMoreStudents(input: unknown): Promise<ActionResult<StudentsPage>> {
   const { stop, v } = await open(moreStudentsSchema, input)
   if (stop) return stop
-  return { ok: true, data: await readStudents(v.query, v.offset, (await getLocale()) as Locale) }
+  const again = Math.min(v.offset, COMMITTEE_PAGE)
+  return { ok: true, data: await readStudents(v.query, v.offset, (await getLocale()) as Locale, again) }
 }
 
 /** «Показать {n}» for filters that are chosen in the sheet and not applied yet; `more` means «50+». */

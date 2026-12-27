@@ -122,10 +122,10 @@ describe('saveShortlistNote', () => {
 describe('the calls of the search', () => {
   const page: StudentsPage = { items: [], offset: 20, next: null }
 
-  it('go on where the list has ended, in the language of the reader', async () => {
+  it('go on where the list has ended, with the page before once more, in the language of the reader', async () => {
     readStudents.mockResolvedValue(page)
     expect(await a.loadMoreStudents({ query: { q: 'python' }, offset: 20 })).toEqual({ ok: true, data: page })
-    expect(readStudents).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ q: 'python' }), 20, 'kk')
+    expect(readStudents).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ q: 'python' }), 20, 'kk', 20)
   })
 
   it('count for filters that are not applied yet', async () => {

@@ -76,11 +76,20 @@ async function search(supabase: Client, query: CommitteeQuery, p_limit: number, 
   return data!
 }
 
-/** One page of cards from `offset` on. The order is that of the database, there is no other one (docs/02 §7.21). */
-export async function readStudents(query: CommitteeQuery, offset: number, locale: Locale): Promise<StudentsPage> {
+/**
+ * One page of cards from `offset` on. The order is that of the database, there is no other one (docs/02 §7.21). `again`: so
+ * many of the rows before it come along.
+ */
+export async function readStudents(
+  query: CommitteeQuery,
+  offset: number,
+  locale: Locale,
+  again = 0,
+): Promise<StudentsPage> {
   const supabase = await createClient()
-  const [rows, tagsOf] = await Promise.all([search(supabase, query, COMMITTEE_PAGE + 1, offset), tagsIn(locale)])
-  const shown = rows.slice(0, COMMITTEE_PAGE)
+  const size = again + COMMITTEE_PAGE
+  const [rows, tagsOf] = await Promise.all([search(supabase, query, size + 1, offset - again), tagsIn(locale)])
+  const shown = rows.slice(0, size)
   const starred = await starredOf(
     supabase,
     shown.map((row) => row.student_id),
@@ -102,7 +111,7 @@ export async function readStudents(query: CommitteeQuery, offset: number, locale
       note: null,
     })),
     offset,
-    next: rows.length > COMMITTEE_PAGE ? offset + COMMITTEE_PAGE : null,
+    next: rows.length > size ? offset + COMMITTEE_PAGE : null,
   }
 }
 

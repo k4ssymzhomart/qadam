@@ -16,7 +16,7 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async ({ locale, namespace }: { locale: Locale; namespace: 'categories' }) =>
     createTranslator({ locale, namespace, messages: { ru, kk, en }[locale] as typeof ru }),
 }))
-const { countStudents, getProfileViews, getShortlist, getStudentPortfolio, searchStudents } =
+const { countStudents, getProfileViews, getShortlist, getStudentPortfolio, readStudents, searchStudents } =
   await import('@/features/committee/queries')
 
 const id = (n: number) => `10000000-0000-4000-a000-${String(n).padStart(12, '0')}`
@@ -93,6 +93,17 @@ describe('the search', () => {
     expect(argsOf()).toMatchObject({ p_limit: 21, p_offset: 20 })
     // An address that somebody has kept
     expect(await searchStudents(query({ page: 9 }), 'ru')).toEqual({ items: [], offset: 160, next: null })
+  })
+
+  it('«Показать ещё» reads the page before once more, for those who have moved up into it', async () => {
+    searchable(many(45))
+    const next = await readStudents(query(), 20, 'ru', 20)
+    expect(argsOf()).toMatchObject({ p_limit: 41, p_offset: 0 })
+    expect(next.items.map((student) => student.id)).toEqual(many(40).map((row) => row.student_id))
+    expect(next).toMatchObject({ offset: 20, next: 40 })
+    // At the end there is nothing more, however much is read twice
+    const end = await readStudents(query(), 40, 'ru', 20)
+    expect([end.items.length, end.next]).toEqual([25, null])
   })
 
   it('says of a student what a card shows, and nothing more', async () => {

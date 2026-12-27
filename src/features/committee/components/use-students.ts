@@ -34,7 +34,7 @@ export function useStudents(page: StudentsPage, query: CommitteeQuery) {
       onOk: (data) =>
         setState((now) => {
           if (now.page !== page) return now // another search has begun
-          // Somebody new may have pushed a student over the border of two pages: nobody stands here twice.
+          // The page before comes once more, for whoever has moved up into it: nobody stands here twice.
           const known = new Set(now.items.map(({ id }) => id))
           return { ...now, items: [...now.items, ...data.items.filter(({ id }) => !known.has(id))], next: data.next }
         }),
