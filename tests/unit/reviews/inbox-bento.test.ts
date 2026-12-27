@@ -4,7 +4,7 @@ import { bentoPlaces, type BentoKey } from '@/features/reviews/inbox-bento'
 
 // The teacher's bento from 1200 px (docs/02 §6.6): twelve columns, whatever waits today.
 const SECTIONS: BentoKey[] = ['reviews', 'confirm', 'proposals', 'today', 'students', 'teachers', 'reports']
-const ALL: BentoKey[] = [...SECTIONS, 'queue', 'stats', 'consent', 'firstRun']
+const ALL: BentoKey[] = [...SECTIONS, 'queue', 'stats', 'consent', 'award', 'firstRun']
 const number = (name: string, pattern: RegExp) => Number(pattern.exec(name)?.[1])
 
 /** The rows as one sees them: «queue 8 · today 4» */
@@ -36,9 +36,14 @@ describe('bentoPlaces', () => {
       'reviews 8 · stats 4',
       'proposals 6 · confirm 6',
       'students 4 · teachers 4 · reports 4',
-      'consent 12',
+      'consent 6 · award 6', // P7-S5: a second row of the same kind
       'firstRun 12',
     ])
+  })
+
+  it('«Выдать награду» is always there: alone in its row when no consent waits', () => {
+    expect(rowsOf(['stats', 'award'])).toEqual(['award 12', 'stats 12']) // as the row about consent
+    expect(rowsOf(['confirm', 'stats', 'award'])).toEqual(['confirm 8 · stats 4', 'award 12'])
   })
 
   it('a card without its neighbour takes the row', () => {

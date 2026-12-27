@@ -220,6 +220,17 @@ describe('a review: the decision', () => {
     expect(router.replace).toHaveBeenCalledExactlyOnceWith(`/teacher/reviews/${NEXT}`)
   })
 
+  it('a tap on «Следующая работа» while the sheet is still leaving: what was saved is no question any more', async () => {
+    vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(() => {}) // a browser says so some milliseconds later
+    show()
+    await sendBack()
+    expect(has('review-panel')).toBe(true)
+    await press(at('review-next'))
+    await settled()
+    none('review-discard')
+    expect(router.replace).toHaveBeenCalledExactlyOnceWith(`/teacher/reviews/${NEXT}`)
+  })
+
   it.each([
     ['a phone', false],
     ['a desktop', true],

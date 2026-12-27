@@ -60,7 +60,8 @@ export function ReviewScreen({ work, queue, viewerId, canModerate }: ReviewScree
   const settling = saved?.work === work
   // A colleague was faster, or the work is gone: from now on there is only something to read
   const over = conflict !== null && conflict.kind !== 'changed'
-  const dirty = draft.dirty && !over
+  // What was just saved is in the draft until the sheet has gone
+  const dirty = draft.dirty && !over && !settling
   const { leave, settle, question } = useLeaving(dirty)
 
   const withdrawn = conflict?.kind === 'withdrawn'

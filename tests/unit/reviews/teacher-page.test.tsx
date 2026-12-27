@@ -29,6 +29,7 @@ vi.mock('@/features/reviews/queries', () => ({ getTeacherInbox, getInboxDot }))
 vi.mock('@/features/reviews/decide-student', () => ({}))
 const getWaitingCounts = vi.fn()
 vi.mock('@/features/admin/queries', () => ({ getWaitingCounts }))
+vi.mock('@/features/certificates/awards', () => ({ getMyAwards: async () => [] }))
 vi.mock('@/features/onboarding/queries', () => ({ getActiveSchools: async () => [] }))
 vi.mock('@/features/onboarding/components/reapply-form', () => ({ ReapplyForm: () => <p data-testid="reapply" /> }))
 /** The words of the school in the last notification */

@@ -2,7 +2,7 @@
 import type { InboxSectionKey } from './types'
 
 /** `queue`: the violet card about the works that wait; their rows are the card `reviews`, «Новые работы» */
-export type BentoKey = InboxSectionKey | 'queue' | 'stats' | 'consent' | 'firstRun'
+export type BentoKey = InboxSectionKey | 'queue' | 'stats' | 'consent' | 'award' | 'firstRun'
 
 /** Without works, the first of these stands beside the numbers: what waits comes before what has been done. */
 const BESIDE_STATS: BentoKey[] = ['today', 'confirm', 'proposals', 'students', 'teachers', 'reports', 'firstRun']
@@ -36,7 +36,7 @@ export function bentoPlaces(there: readonly BentoKey[]): Partial<Record<BentoKey
   }
   row(['proposals', 'confirm'])
   row(['students', 'teachers', 'reports'])
-  row(['consent'])
+  row(['consent', 'award'])
   row(['firstRun'])
   row(['stats'])
   return places
