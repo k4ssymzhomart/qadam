@@ -4,7 +4,6 @@
 import { isArtName } from '@/config/art'
 import { isCategory, type Category } from '@/config/categories'
 import { WORK_SUBJECTS, type WorkSubject } from '@/config/subjects'
-import type { WorkFileItem, WorkLink, WorkVisibility } from '@/features/works/types'
 import type { Locale } from '@/i18n/locales'
 import { ACHIEVEMENTS } from './filters'
 import type { Portfolio, PortfolioCertificate, PortfolioWork } from './types'
@@ -38,12 +37,6 @@ const monthOf = (date: string) => date.replace(/\b\d{1,2} /, '')
 
 /** What somebody can open of a work */
 export type Materials = Pick<PortfolioWork, 'files' | 'links'>
-
-/** Everybody reads the links of a public work in the showcase. Of any other work a committee learns only that it has some. */
-export const toMaterials = (
-  { files, links }: { files: WorkFileItem[]; links: WorkLink[] },
-  visibility: WorkVisibility,
-): Materials => ({ files, links: visibility === 'public' || links.length === 0 ? links : 'school' })
 
 /** Without the materials: whoever may open them reads them one work at a time. */
 export function fromCommitteeDetail(json: unknown, format: PortfolioFormat): Portfolio {

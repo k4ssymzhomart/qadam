@@ -240,18 +240,18 @@ describe('a portfolio', () => {
 
   it('links: those of a public work, which everybody reads; of a work for the school only that it has some', async () => {
     const links = [{ url: 'https://youtu.be/abc', label: 'youtu.be', kind: 'video' }]
-    const read = async (visibility: string, of: unknown[] = links) => {
+    const read = async (of: unknown[], links_withheld = false) => {
       functions({
         committee_student_detail: { data: { ...detail, works: [work(1, 'research')] } },
-        get_work: { data: { ...opened(1), visibility, links: of, files: [] } },
+        get_work: { data: { ...opened(1), links: of, links_withheld, files: [] } },
       })
       const page = await getStudentPortfolio(id(1), 'ru')
       if (page.state !== 'ok') throw new Error(page.state)
       return page.portfolio.research[0]!.links
     }
-    expect(await read('public')).toMatchObject([{ url: 'https://youtu.be/abc' }])
-    expect(await read('school')).toBe('school')
-    expect(await read('school', [])).toEqual([])
+    expect(await read(links)).toMatchObject([{ url: 'https://youtu.be/abc' }])
+    expect(await read([], true)).toBe('school')
+    expect(await read([])).toEqual([])
     portfolio()
     expect(JSON.stringify(await getStudentPortfolio(id(1), 'ru'))).not.toContain('"links":null')
   })

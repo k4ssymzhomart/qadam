@@ -3,7 +3,7 @@
 -- Base bodies: get_work, showcase_works, showcase_work, global_search and can_view_work of 20261225000200 (Δ4 with G7), the rest of
 -- 0600, 0900 and 1100. Gap fills (PROGRESS.md › P5 › Decisions): G1, G3 and G7 in review_work, G5, G11 and G16 in
 -- committee_search, G6 and G8 in moderate_work, G8 in reports_after_update, G9 at the grants of reports, G10 at the files in Storage,
--- G12 in stats, G13 in global_search, G14 in set_committee_visibility, G15 is committee_shortlist_detail.
+-- G12 in stats, G13 in global_search, G14 in set_committee_visibility, G15 is committee_shortlist_detail, G17 in get_work.
 
 -- 1. Moderation state on works (docs/01 §7.9) ------------------------------------------------------
 alter table public.works
@@ -379,7 +379,8 @@ begin
   return v;
 end $$;
 
--- 9. The Δ4 bodies of the masked reads and of the search, with these edits only: marks for the author, the team and staff (get_work);
+-- 9. The Δ4 bodies of the masked reads and of the search, with these edits only: marks for the author, the team and staff, and links
+--    of a work for the school for that school (get_work);
 --    a held work leaves the showcase (showcase_works, showcase_work) and the public part of the search; people in the search only for
 --    staff, committees and the admin (global_search). Signatures and grants stay.
 create or replace function public.get_work(p_work_id uuid)
@@ -393,6 +394,7 @@ declare
   v_priv boolean;
   v_member boolean;   -- Δ4: verified member of the work's school (schoolmate or own-school staff)
   v_names boolean;    -- Δ4: may this viewer see original file names?
+  v_links boolean;    -- G17: may this viewer open the links?
 begin
   if not private.can_view_work(p_work_id) then return null; end if;
   select * into w from public.works where id = p_work_id;
@@ -401,9 +403,11 @@ begin
   v_priv := v_team or v_staff or exists (select 1 from private.committee_visible_student_ids() s where s = w.author_id);
   v_member := coalesce(w.school_id = private.member_school_id(), false);
   v_names := v_priv or (w.author_display = 'name' and v_member) or private.public_file_names_allowed(w.id);                -- G19
+  v_links := w.visibility = 'public' or v_team or v_staff or v_member;                                                    -- G17
   return jsonb_build_object(
     'id', w.id, 'type', w.type, 'title', w.title, 'summary', w.summary, 'body', w.body, 'subject', w.subject, 'tags', w.tags,
-    'links', w.links, 'cover_path', w.cover_path, 'status', w.status, 'visibility', w.visibility, 'author_display', w.author_display,
+    'links', case when v_links then w.links else '[]'::jsonb end, 'links_withheld', not v_links and w.links <> '[]'::jsonb,
+    'cover_path', w.cover_path, 'status', w.status, 'visibility', w.visibility, 'author_display', w.author_display,
     'author_label', case when v_priv then (select p.display_name from public.profiles p where p.id = w.author_id)
                          when w.author_display = 'anonymous' then null
                          when v_member then w.author_label

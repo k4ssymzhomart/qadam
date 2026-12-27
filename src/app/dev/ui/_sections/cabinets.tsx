@@ -254,6 +254,7 @@ const PORTFOLIO: Portfolio = {
       defendedOn: '18 декабря 2026 г.',
       team: false,
       files: FILES,
+      links: [{ url: 'https://example.com/map', label: 'Карта точек', kind: 'other' }],
     },
   ],
   projects: [
@@ -267,6 +268,7 @@ const PORTFOLIO: Portfolio = {
       defendedOn: null,
       team: true,
       files: null,
+      links: [],
     },
     {
       id: 'bot',
@@ -278,6 +280,7 @@ const PORTFOLIO: Portfolio = {
       defendedOn: null,
       team: true,
       files: [],
+      links: 'school',
     },
   ],
   certificates: CERTIFICATES.filter(({ revoked }) => !revoked),

@@ -18,14 +18,13 @@ import {
   type PublicSchool,
   type StoredWork,
 } from '@/features/works/queries'
-import type { WorkVisibility } from '@/features/works/types'
 import { locales, type Locale } from '@/i18n/locales'
 import type { Viewer } from '@/lib/auth/viewer'
 import { formatDateWithYear, formatShortDate } from '@/lib/dates'
 import { formatGrade } from '@/lib/grade'
 import { createClient } from '@/lib/supabase/server'
 import { COMMITTEE_PAGE, toRpcArgs } from './filters'
-import { fromCommitteeDetail, toMaterials, type Materials, type PortfolioFormat } from './portfolio'
+import { fromCommitteeDetail, type Materials, type PortfolioFormat } from './portfolio'
 import type { CommitteeQuery, Portfolio, PortfolioWork, ProfileView, StudentCardItem, StudentsPage } from './types'
 
 /** What `committee_search` returns at most in one call */
@@ -159,8 +158,10 @@ export async function portfolioFormat(locale: Locale): Promise<PortfolioFormat> 
 async function materialsOf(supabase: Client, id: string, locale: Locale): Promise<Materials | null> {
   const { data, error } = await supabase.rpc('get_work', { p_work_id: id })
   check('committee.work', error)
-  const work = data as unknown as (StoredWork & { visibility: WorkVisibility }) | null
-  return work && toMaterials(await readContent(supabase, work, locale), work.visibility)
+  const work = data as unknown as (StoredWork & { links_withheld: boolean }) | null
+  if (!work) return null
+  const { files, links } = await readContent(supabase, work, locale)
+  return { files, links: work.links_withheld ? 'school' : links }
 }
 
 /**

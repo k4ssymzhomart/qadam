@@ -1,7 +1,7 @@
--- P5 gap fills G1, G3, G5 to G10, G12, G13 and G16 and the merge of Δ4's G7 (PROGRESS.md › P5 › Decisions): what a removed account keeps, who still reads a
+-- P5 gap fills G1, G3, G5 to G10, G12, G13, G16 and G17 and the merge of Δ4's G7 (PROGRESS.md › P5 › Decisions): what a removed account keeps, who still reads a
 -- reported work, and that a decision is about the text the teacher has read. Team «Smart Astana»: timur leads, aru and s1 are members; work …0006 is theirs.
 begin;
-select plan(67);
+select plan(73);
 select tests.authenticate_as_service_role();
 -- a team work that waits for review, by timur
 insert into public.works (id, type, author_id, school_id, team_id, title, body, subject, visibility, author_display)
@@ -227,5 +227,30 @@ select results_eq($$ select url from public.global_search('Есиль', array['w
 select tests.authenticate_as('timur');
 select results_eq($$ select url from public.global_search('Есиль', array['works']) order by url $$,
                   array['/projects/50000000-0000-4000-a000-000000000001', '/projects/50000000-0000-4000-a000-0000000000d3'], 'students open both in the app');
+
+-- N. The links of a work for the school: a committee opens its files and learns only that there are links (G17)
+select tests.authenticate_as_service_role();
+update public.profiles set committee_visible = true where id = '10000000-0000-4000-a000-000000000005';
+insert into public.works (id, type, author_id, school_id, title, body, subject, links, visibility, author_display)
+values ('50000000-0000-4000-a000-0000000000e7', 'project', '10000000-0000-4000-a000-000000000005', '00000000-0000-4000-a000-000000000001',
+        'Видео опыта', repeat('Описание работы. ', 12), 'physics', '[{"url": "https://example.com/g17"}]', 'school', 'name'),
+       ('50000000-0000-4000-a000-0000000000e8', 'project', '10000000-0000-4000-a000-000000000005', '00000000-0000-4000-a000-000000000001',
+        'Без ссылок', repeat('Описание работы. ', 12), 'physics', '[]', 'school', 'name');
+insert into public.work_files (work_id, storage_path, file_name, mime_type, size_bytes)
+values ('50000000-0000-4000-a000-0000000000e8', '50000000-0000-4000-a000-0000000000e8/g17.pdf', 'g17.pdf', 'application/pdf', 1000);
+update public.works set status = 'submitted', submitted_at = now() where id in ('50000000-0000-4000-a000-0000000000e7', '50000000-0000-4000-a000-0000000000e8');
+update public.works set status = 'reviewed', reviewed_at = now() where id in ('50000000-0000-4000-a000-0000000000e7', '50000000-0000-4000-a000-0000000000e8');
+create function pg_temp.links_of(p_work uuid) returns text language sql as
+  $f$ select (w -> 'links')::text || ' ' || (w ->> 'links_withheld') from public.get_work(p_work) w $f$;
+select tests.authenticate_as('committee');
+select is(pg_temp.links_of('50000000-0000-4000-a000-0000000000e7'), '[] true', 'a committee learns that a work for the school has links, not which');
+select is(pg_temp.links_of('50000000-0000-4000-a000-0000000000e8'), '[] false', '… and that another one has none');
+select is(pg_temp.links_of('50000000-0000-4000-a000-0000000000d3'), '[{"url": "https://example.com/data"}] false', 'those of a public work it opens');
+select tests.authenticate_as('dana');
+select is(pg_temp.links_of('50000000-0000-4000-a000-0000000000e7'), '[{"url": "https://example.com/g17"}] false', 'a schoolmate opens the links as before');
+select tests.authenticate_as('teacher');
+select is(pg_temp.links_of('50000000-0000-4000-a000-0000000000e7'), '[{"url": "https://example.com/g17"}] false', '… and so does a teacher');
+select tests.authenticate_as('aru');
+select is(pg_temp.links_of('50000000-0000-4000-a000-0000000000e7'), '[{"url": "https://example.com/g17"}] false', '… and the author');
 select * from finish();
 rollback;

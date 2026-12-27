@@ -6,7 +6,7 @@ import { check, readContent, type StoredWork } from '@/features/works/queries'
 import type { Locale } from '@/i18n/locales'
 import type { Viewer } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
-import { fromCommitteeDetail, toMaterials, type Materials } from './portfolio'
+import { fromCommitteeDetail, type Materials } from './portfolio'
 import { portfolioFormat } from './queries'
 import type { Portfolio, PortfolioWork } from './types'
 
@@ -141,7 +141,10 @@ async function readMaterials(
   const { data, error } = await supabase.rpc(mine ? 'get_work' : 'showcase_work', { p_work_id: id })
   check('portfolio.work', error)
   const work = data as unknown as StoredWork | null
-  return work && toMaterials(await readContent(supabase, work, locale), visibility)
+  if (!work) return null
+  const { files, links } = await readContent(supabase, work, locale)
+  // Everybody reads the links of a public work in the showcase. Of any other one `get_work` tells a committee only that it has some
+  return { files, links: visibility === 'public' || links.length === 0 ? links : 'school' }
 }
 
 /** «Как меня видит комиссия»: the page of a committee, made from my own rows. Works that only the school's staff see are not in it. */
