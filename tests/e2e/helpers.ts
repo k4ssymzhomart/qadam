@@ -46,8 +46,9 @@ export async function hydrated(page: Page) {
     () =>
       // A page that turns out to be «not found» leaves its empty holder (`S:`) in the document: only the placeholder counts
       !document.querySelector('template[id^="B:"]') &&
-      Array.from(document.querySelectorAll('button, a[href], input, select, textarea')).every((el) =>
-        Object.keys(el).some((key) => key.startsWith('__reactProps$')),
+      // Not the hidden inputs React itself writes into a form that posts without scripts: it never takes them over
+      Array.from(document.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea')).every(
+        (el) => Object.keys(el).some((key) => key.startsWith('__reactProps$')),
       ),
     undefined,
     { timeout: 15_000 },

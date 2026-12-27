@@ -67,6 +67,11 @@ const noSheet = (page: Page) => expect(page.locator('dialog[open]')).toHaveCount
 const seen = (page: Page, testId: string) => page.getByTestId(testId).filter({ visible: true })
 const card = (page: Page, { id }: Pick<Item, 'id'>) => page.locator(`[data-testid="work-card"][data-id="${id}"]`)
 const searchFor = ({ title }: Item) => `/explore?q=${encodeURIComponent(title)}`
+/** The address of a work that this person may not see. Nothing is pressed there, so its words are enough to wait for. */
+const noWork = async (page: Page, { id }: Item) => {
+  await page.goto(`/projects/${id}`)
+  await expect(page.getByRole('heading', { name: 'Работа недоступна' })).toBeVisible()
+}
 /** Everything the server sends for this address, the data for React included, and not only what is drawn */
 const source = async (page: Page, path: string) => {
   const response = await page.request.get(path)
@@ -142,17 +147,18 @@ test('the deputy head hides a work: its author reads why, and who complained get
   browser,
 }) => {
   test.slow() // three people, one after another
-  const { author, reader, deputy, work } = await createReported()
+  const { author, reader, teacher, deputy, work } = await createReported()
+  await complain(teacher, work, 'inappropriate') // later, and without words
   await signIn(page, deputy)
   await open(page, '/notifications')
-  await expect(news(page, 'Новая жалоба')).toContainText('Новая жалоба: Плагиат.')
-  await news(page, 'Новая жалоба').getByRole('link').click()
+  await news(page, 'Новая жалоба: Плагиат.').getByRole('link').click()
 
   const waiting = row(page, work)
   await expect(waiting.getByRole('heading')).toHaveText(work.title)
   await expect(waiting).toHaveAttribute('data-type', 'work')
-  await expect(waiting).toContainText('Плагиат · 1')
+  await expect(waiting).toContainText(/Плагиат · 1.*Неуместное содержимое · 1/)
   await expect(waiting).toContainText(`Из жалобы: ${WORDS}`)
+  await expect(waiting).toContainText(/Последняя жалоба: \d/)
   await expect(waiting.getByTestId('school-report-hold')).toHaveText('Скрыта с витрины до решения')
   await expect(page.getByTestId('school-reports')).toContainText('Имена тех, кто пожаловался, здесь не показываются.')
   await checkScreen(page)
@@ -162,8 +168,8 @@ test('the deputy head hides a work: its author reads why, and who complained get
   await waiting.getByTestId('school-report-hide').click()
   const sheet = page.getByTestId('school-report-hide-sheet')
   const reason = sheet.getByTestId('school-report-hide-reason')
-  for (const short of ['', '  ну ']) {
-    await type(reason, short)
+  for (const wrong of ['', '  ну ', 'а'.repeat(301)]) {
+    await type(reason, wrong)
     await sheet.getByTestId('school-report-hide-next').click()
     await expect(reason).toHaveAttribute('aria-invalid', 'true')
     await expect(sheet).toContainText('От 3 до 300 символов.')
@@ -187,8 +193,10 @@ test('the deputy head hides a work: its author reads why, and who complained get
   await checkScreen(page)
 
   expect(await standingOf(work)).toMatchObject(HIDDEN)
-  const closed = { status: 'resolved', resolution_note: REASON, resolved_by: deputy.id }
-  expect(await complaintsAbout(work)).toMatchObject([closed])
+  // Whoever has complained can read their own report, and the reason is for the author alone: it may name somebody (N9)
+  const closed = { status: 'resolved', resolution_note: null, resolved_by: deputy.id }
+  expect(await complaintsAbout(work)).toMatchObject([closed, closed])
+  expect(await newsOf(teacher)).toEqual(['report.resolved'])
 
   const theirs = await signInAs(browser, author, '/notifications')
   await expect(news(theirs, 'Работа скрыта')).toContainText(`Работу «${work.title}» скрыли: ${REASON}`)
@@ -201,8 +209,8 @@ test('the deputy head hides a work: its author reads why, and who complained get
 
   const readers = await signInAs(browser, reader, '/notifications')
   await expect(news(readers, 'Жалоба рассмотрена')).toContainText('Мы посмотрели. Спасибо.')
-  await open(readers, `/projects/${work.id}`)
-  await expect(readers.getByRole('heading', { name: 'Работа недоступна' })).toBeVisible()
+  expect((await source(readers, '/notifications')).has([REASON])).toEqual([])
+  await noWork(readers, work)
   await readers.close()
 })
 
@@ -305,8 +313,7 @@ test('the third person who complains takes a work out of the school too, until i
   expect(await standingOf(work)).toEqual({ public_hold: true, is_hidden: true, hidden_reason: 'reports' })
   await open(page, '/projects')
   await expect(page.getByTestId('projects-all-empty')).toBeVisible()
-  await open(page, `/projects/${work.id}`)
-  await expect(page.getByRole('heading', { name: 'Работа недоступна' })).toBeVisible()
+  await noWork(page, work)
 
   const theirs = await signInAs(browser, author, `/projects/${work.id}`)
   const notice = 'Работа временно скрыта: на неё пожаловались. Школа проверит и решит.'
@@ -345,8 +352,18 @@ test('one complaint of a teacher about personal data hides the work from the sch
   expect(error).toBeNull()
   expect(await standingOf(work)).toEqual({ public_hold: true, is_hidden: true, hidden_reason: 'reports' })
   await signIn(page, reader)
-  await open(page, `/projects/${work.id}`)
+  await noWork(page, work)
+})
+
+// P4-S7: also from the second visit on, when the service worker asks the server for the page (only a production build has it)
+test('whoever comes back to the address of a hidden work gets a real 404', async ({ page }) => {
+  const { author, reader, teacher } = await createPeople()
+  const work = await addWork(author, teacher, { is_hidden: true, hidden_reason: 'moderation' })
+  await signIn(page, reader)
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+  const answer = await page.goto(`/projects/${work.id}`)
   await expect(page.getByRole('heading', { name: 'Работа недоступна' })).toBeVisible()
+  expect(answer!.status()).toBe(404)
 })
 
 // P5-S7, S8: an action, a team and a hackathon change nothing by themselves, and the school cannot hide them here
@@ -452,6 +469,24 @@ test('a complaint that comes while the deputy head decides stays in the queue', 
   expect(await standingOf(work)).toEqual(FREE)
 })
 
+// §6.2.5: the link «Школа» names no list. Neither somebody who signs up meanwhile nor the last decision leads to another one
+test('the page of the school opens where something waits, and stays there after a decision', async ({ page }) => {
+  const { school, author, reader, teacher, deputy, work } = await createReported()
+  const next = await addWork(author, teacher)
+  await complain(reader, next, 'spam')
+  await signIn(page, deputy)
+  await open(page, '/teacher/school')
+  await expect(row(page, next)).toBeVisible()
+  await join(school, { waits: true })
+  await keep(page, work)
+  await expect(toast(page, 'Жалобы закрыты')).toBeVisible()
+  await expect(row(page, work)).toHaveCount(0)
+  await expect(row(page, next)).toBeVisible()
+  await noSheet(page)
+  await keep(page, next)
+  await emptyQueue(page)
+})
+
 // P5-S8, docs/01 §7.9
 test('when another deputy head has decided already, nothing is decided twice', async ({ page }) => {
   const { school, author, deputy, work } = await createReported()
@@ -526,6 +561,11 @@ test('neither the deputy head nor the author can find out who has complained', a
   await row(page, work).getByTestId('school-report-open').click()
   await expect(page.getByTestId('review-hidden')).toContainText('На работу пожаловались.')
   expect((await source(page, `/teacher/reviews/${work.id}`)).has(people)).toEqual([])
+  // Nor does the database say it, whoever asks with the deputy head's own session
+  const client = await clientFor(deputy)
+  expect((await client.from('reports').select('id').eq('target_id', work.id)).data).toHaveLength(3)
+  expect((await client.from('reports').select('id, reporter_id')).error?.code).toBe('42501')
+  expect((await client.from('reports').select('id').eq('reporter_id', reader.id)).error?.code).toBe('42501')
 
   const theirs = await signInAs(browser, author, `/projects/${work.id}`)
   await expect(theirs.getByTestId('work-hidden')).toBeVisible()
@@ -605,7 +645,7 @@ test('the deputy head reads the numbers of the school, and each queue leads to i
     join(school, { ...staff, waits: true }),
     ...Array.from({ length: 5 }, () => join(school)),
   ])
-  const unknown = await Promise.all([join(school, { waits: true }), join(school, { waits: true })])
+  const [stranger, ...unknown] = await Promise.all(Array.from({ length: 3 }, () => join(school, { waits: true })))
   const [author, reader] = students as [Member, Member]
 
   // Four students, one of them only at the second action: 3 × 1.5 h + 4 × 0.5 h
@@ -639,7 +679,12 @@ test('the deputy head reads the numbers of the school, and each queue leads to i
   const action: Item = { type: 'initiative', id: short.id, title: short.title }
   await complain(reader, action, 'spam', undefined, 17)
 
-  const { data, error } = await (await clientFor(deputy)).rpc('stats', { p_school_id: school })
+  // «Не наш ученик»: somebody who has got an answer waits no longer
+  const client = await clientFor(deputy)
+  const declined = await client.rpc('verify_student_membership', { p_user_id: stranger!.id, p_verified: false })
+  expect(declined.error).toBeNull()
+
+  const { data, error } = await client.rpc('stats', { p_school_id: school })
   expect(error).toBeNull()
   const counted = data as Counted
   expect(counted).toEqual({
@@ -669,6 +714,7 @@ test('the deputy head reads the numbers of the school, and each queue leads to i
   await expect(page).toHaveURL(/\/teacher\/school\?view=stats$/)
   const stats = page.getByTestId('school-stats')
   expect(await tilesOf(stats)).toEqual(byLabel(counted, { ...TOTALS, ...QUEUES }))
+  await expect(page.getByTestId('school-hub')).not.toContainText('Скачать') // Stage 2
   await checkScreen(page)
   await checkAxe(page)
 
@@ -681,6 +727,8 @@ test('the deputy head reads the numbers of the school, and each queue leads to i
   }
   for (const [key, href] of Object.entries(lists))
     await expect(page.getByTestId(`stat-tile-${key}`)).toHaveAttribute('href', href)
+  await expect(page.getByTestId('school-view-teachers')).toHaveText(/^Учителя\s*1$/)
+  await expect(page.getByTestId('school-view-students')).toHaveText(/^Ученики\s*2$/)
   // Seventeen complaints about one action are one thing to decide
   await page.getByTestId('stat-tile-open_reports').click()
   await expect(page.getByTestId('school-reports')).toContainText('Жалобы · 1')
