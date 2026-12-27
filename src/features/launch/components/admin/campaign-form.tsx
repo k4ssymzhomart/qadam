@@ -1,6 +1,6 @@
 'use client'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmSheet } from '@/components/ui/confirm-sheet'
@@ -102,6 +102,7 @@ export function CampaignForm({ options, campaign, sheet }: CampaignFormProps) {
   const [pending, act] = useAct()
   const { errors, refused, edited, retry, onError } = useFieldErrors<CampaignField>({})
   const [asking, setAsking] = useState(false)
+  const discarded = useRef(false)
 
   const onlySchool = options.schools.length === 1 ? options.schools[0]!.id : ''
   const stored = campaign ? typedOf(campaign.settings) : { ...typedOf(NEW), school_id: onlySchool }
@@ -303,8 +304,12 @@ export function CampaignForm({ options, campaign, sheet }: CampaignFormProps) {
         confirmLabel={tForm('discardConfirm')}
         cancelLabel={tForm('discardStay')}
         onConfirm={() => {
+          discarded.current = true
           setAsking(false)
-          sheet.onClose()
+        }}
+        // One after the other: each hands the focus back to what has opened it
+        onAfterClose={() => {
+          if (discarded.current) sheet.onClose()
         }}
         data-testid="campaign-discard"
       />

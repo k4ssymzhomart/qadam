@@ -1736,7 +1736,8 @@
       "extend": "Extend",
       "extendNamed": "Extend: {name}",
       "endsEarly": "Until {time}, before the coupons end",
-      "edit": "Edit"
+      "edit": "Edit",
+      "revokeTitle": "Revoke the status of {name}?"
     },
     "couponInfo": {
       "title": "This is a {brand} coupon",
@@ -1991,7 +1992,8 @@
       "tagClosed": "Closed",
       "tagSlow": "Too often",
       "recentEmpty": "No scans yet.",
-      "progress": "{redeemed} of {issued} redeemed"
+      "progress": "{redeemed} of {issued} redeemed",
+      "tagSame": "Same scanner again"
     },
     "stats": {
       "registered": "Sign-ups",

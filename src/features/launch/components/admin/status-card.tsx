@@ -68,7 +68,6 @@ export function StatusCard({ campaign, isAdmin }: StatusCardProps) {
   }
   const button = (name: Switch) => (
     <Button
-      key={name}
       variant="soft"
       size="md"
       onClick={() => show(name)}

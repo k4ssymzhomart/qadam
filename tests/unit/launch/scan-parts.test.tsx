@@ -31,6 +31,11 @@ describe('ScanTag: a scan in the list of the shift', () => {
     expect(container.textContent).toBe(words)
     expect(container.querySelector('svg')).toBeTruthy()
   })
+
+  it('whoever runs the campaign reads about the scanners of others', () => {
+    const { container } = renderWithIntl(<ScanTag screen="givenByYou" mine={false} />)
+    expect(container.textContent).toBe('Повтор того же сканера')
+  })
 })
 
 describe('CampaignPicker (P6-S12)', () => {

@@ -51,7 +51,6 @@ export function FindCard({ campaignId, isAdmin }: FindCardProps) {
           search(next)
         }}
         onSubmit={again}
-        placeholder={t('findHint')}
         aria-label={`${t('find')}: ${t('findHint')}`}
         maxLength={60}
         resultCount={found?.rows.length}
@@ -63,9 +62,11 @@ export function FindCard({ campaignId, isAdmin }: FindCardProps) {
       <p className="text-label text-muted empty:hidden" aria-live="polite">
         {short
           ? t('findShort')
-          : found?.rows.length === 0
-            ? tUi('nothingFound')
-            : found?.rows.length === AT_MOST && t('findLimit', { n: AT_MOST })}
+          : !found
+            ? t('findHint') // under the field: a phone has no room for it inside
+            : found.rows.length === 0
+              ? tUi('nothingFound')
+              : found.rows.length === AT_MOST && t('findLimit', { n: AT_MOST })}
       </p>
       {found && found.rows.length > 0 && (
         <ul aria-busy={searching || undefined}>

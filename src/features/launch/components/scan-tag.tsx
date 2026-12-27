@@ -2,15 +2,18 @@ import { useTranslations } from 'next-intl'
 import { StatusPill, type StatusValue } from '@/components/ui/status-pill'
 import type { ResultScreen } from '../scan-contract'
 
-/** What a scan came to, in a word and in the colour its screen had: a row of «Последние сканы». */
-export function ScanTag({ screen }: { screen: ResultScreen }) {
+/**
+ * What a scan came to, in a word and in the colour its screen had: a row of «Последние сканы». `mine={false}` on the page of
+ * the campaign, where somebody else reads what the coordinators have scanned.
+ */
+export function ScanTag({ screen, mine = true }: { screen: ResultScreen; mine?: boolean }) {
   const t = useTranslations('launch.shift')
   const [status, label] = ((): [StatusValue<'scan_result'>, string] => {
     switch (screen) {
       case 'valid':
         return ['redeemed', t('tagRedeemed')]
       case 'givenByYou':
-        return ['redeemed', t('tagMine')]
+        return ['redeemed', t(mine ? 'tagMine' : 'tagSame')]
       case 'used':
         return ['already_used', t('tagRepeat')]
       case 'void':

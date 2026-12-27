@@ -1736,7 +1736,8 @@
       "extend": "Продлить",
       "extendNamed": "Продлить: {name}",
       "endsEarly": "До {time}, раньше окончания приёма купонов",
-      "edit": "Изменить"
+      "edit": "Изменить",
+      "revokeTitle": "Отозвать статус: {name}?"
     },
     "couponInfo": {
       "title": "Это купон {brand}",
@@ -1991,7 +1992,8 @@
       "tagClosed": "Приём закрыт",
       "tagSlow": "Слишком часто",
       "recentEmpty": "Пока нет сканов.",
-      "progress": "Погашено {redeemed} из {issued}"
+      "progress": "Погашено {redeemed} из {issued}",
+      "tagSame": "Повтор того же сканера"
     },
     "stats": {
       "registered": "Регистраций",

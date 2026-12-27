@@ -12,7 +12,7 @@ import { getActiveCoupon, getScanCampaigns } from '@/features/launch/queries'
 import { ConfirmSchoolButton, ConfirmSchoolCard } from '@/features/onboarding/components/confirm-school'
 import { FinishProfileCard } from '@/features/onboarding/components/finish-profile-card'
 import { HoursCard } from '@/features/profile/components/hours-card'
-import { findEventSoon, pickHomePill } from '@/features/profile/home-pill'
+import { findEventSoon, pickHomePill, scansToday } from '@/features/profile/home-pill'
 import { getHoursSummary, getLiveScanTargets } from '@/features/profile/hours-queries'
 import { getTeamCallsForMe } from '@/features/teams/queries'
 import { FirstJoinCelebration } from '@/features/volunteer/components/first-join'
@@ -82,7 +82,7 @@ export default async function HomePage() {
 
   const unconfirmed = !viewer.isStudentMember
   const pill = pickHomePill({
-    liveCampaignGrant: campaigns.length > 0,
+    liveCampaignGrant: scansToday(campaigns, now),
     scanTargets,
     activeCoupon,
     eventSoon: findEventSoon(lists.registered, now),

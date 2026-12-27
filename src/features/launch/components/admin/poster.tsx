@@ -52,7 +52,7 @@ export function Poster({ presenter, words }: { presenter: Presenter; words: Pres
         </div>
         <div className="flex flex-col gap-1">
           <p className="text-lead">{words.sub.open}</p>
-          <p className="text-lead text-muted">{words.footer}</p>
+          <p className="text-lead text-muted">{words.footerOnPaper}</p>
         </div>
       </article>
     </div>

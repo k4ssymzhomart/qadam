@@ -118,7 +118,7 @@ function CoordinatorRow({
             done={tUi('done')}
             confirm={{
               art: 'pegboard',
-              title: tSchool('revokeGrantTitle'),
+              title: name ? t('revokeTitle', { name }) : tSchool('revokeGrantTitle'),
               body: tSchool('revokeGrantBody'),
               guarded: true,
             }}

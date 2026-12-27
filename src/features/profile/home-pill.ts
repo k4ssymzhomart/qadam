@@ -2,7 +2,7 @@
 import type { ArtName } from '@/config/art'
 import { categories, type Category } from '@/config/categories'
 import type { SignupStatus } from '@/features/volunteer/types'
-import { toMs, type Instant } from '@/lib/almaty'
+import { almatyToday, toMs, type Instant } from '@/lib/almaty'
 
 export type HomePill =
   | { kind: 'scanner'; href: '/scan' | `/scan?initiative=${string}`; art: ArtName }
@@ -15,7 +15,7 @@ export type HomePill =
   | { kind: 'nextAction'; href: '/volunteer'; art: ArtName } // «Что дальше?»
 
 export type HomePillInput = {
-  /** A grant for a campaign that is live: `getScanCampaigns()` has one */
+  /** `scansToday()`: a grant for a campaign whose coupons are redeemed today */
   liveCampaignGrant?: boolean
   /** `getActiveCoupon()`: a coupon that can still be used in a live campaign */
   activeCoupon?: { slug: string } | null
@@ -51,6 +51,16 @@ export function pickHomePill(input: HomePillInput): HomePill {
   if (input.hasSignups) return { kind: 'nextAction', href: '/volunteer', art: 'stairs' }
   return { kind: 'findAction', href: '/volunteer', art: 'compass' }
 }
+
+/**
+ * Rule 1 says «Сегодня ты на сканере»: from the day the buffet begins to take coupons until it ends. The status is given
+ * days before, for practice; the row in /me leads to the scanner all the while.
+ */
+export const scansToday = (campaigns: readonly { startsAt: Instant | null; endsAt: Instant | null }[], now: Date) =>
+  campaigns.some(
+    ({ startsAt, endsAt }) =>
+      (!startsAt || almatyToday(new Date(startsAt)) <= almatyToday(now)) && (!endsAt || now.getTime() < toMs(endsAt)),
+  )
 
 const THREE_HOURS = 3 * 3_600_000
 

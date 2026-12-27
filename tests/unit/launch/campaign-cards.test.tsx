@@ -236,6 +236,17 @@ describe('«Живая статистика» (P6-S5)', () => {
     expect(rows()).toHaveLength(20)
     expect(screen.queryByRole('button', { name: ru.ui.showMore })).toBeNull()
   })
+
+  it('a code that the same scanner has read twice is no repeat: its screen was green, and no number counts it', () => {
+    const repeat = { result: 'already_used' } as const
+    show(<StatsCard scans={[scan(3), scan(2, { ...repeat, selfRepeat: true }), scan(1, repeat)]} />)
+    const pills = screen.getAllByTestId('campaign-scan').map((row) => row.querySelector<HTMLElement>('[data-tone]')!)
+    const { tagRedeemed, tagSame, tagRepeat } = ru.launch.shift
+    expect(pills.map((pill) => pill.textContent)).toEqual([tagRedeemed, tagSame, tagRepeat])
+    const [first, own, other] = pills.map((pill) => pill.dataset.tone)
+    expect(own).toBe(first)
+    expect(other).not.toBe(first)
+  })
 })
 
 describe('«Координаторы» (P6-S2)', () => {
@@ -266,6 +277,8 @@ describe('«Координаторы» (P6-S2)', () => {
     card([coordinator('gone', { name: null, grade: null })])
     expect(screen.getByTestId('campaign-coordinator').textContent).toContain(ru.teacher.school.notOurs)
     expect(screen.getByTestId('campaign-revoke').getAttribute('aria-label')).toContain(ru.teacher.school.notOurs)
+    fireEvent.click(screen.getByTestId('campaign-revoke'))
+    expect(document.body.textContent).toContain(ru.teacher.school.revokeGrantTitle)
   })
 
   it('«Продлить» only where the campaign now ends later than the grant', async () => {
@@ -280,7 +293,7 @@ describe('«Координаторы» (P6-S2)', () => {
   it('«Отозвать» asks first', async () => {
     card([coordinator('timur')])
     await press('campaign-revoke')
-    expect(document.body.textContent).toContain(ru.teacher.school.revokeGrantTitle)
+    expect(document.body.textContent).toContain('Отозвать статус: Тимур А.?')
     expect(actions.revokeCampaignCoordinator).not.toHaveBeenCalled()
     await answer()
     expect(actions.revokeCampaignCoordinator.mock.calls).toEqual([[{ grantId: 'grant-timur' }]])
@@ -418,13 +431,21 @@ describe('«Найти купон» (P6-S5)', () => {
   const rows = () => screen.queryAllByTestId('campaign-find-row')
   const card = (isAdmin = true) => show(<FindCard campaignId={CAMPAIGN} isAdmin={isAdmin} />)
 
-  it('two letters are too few, and nothing is asked', async () => {
+  it('what one can look for stands under the field, which is too narrow for it on a phone', async () => {
+    const words = () => screen.getByTestId('campaign-find').textContent
     card()
-    await ask(' Ай ')
-    expect(screen.getByTestId('campaign-find').textContent).toContain(t.findShort)
+    expect(box().getAttribute('placeholder')).toBeNull()
+    expect(words()).toContain(t.findHint)
+    await ask(' Ай ') // two letters are too few, and nothing is asked
+    expect(words()).toContain(t.findShort)
+    expect(words()).not.toContain(t.findHint)
     expect(actions.findCoupons).not.toHaveBeenCalled()
     await ask('')
-    expect(screen.getByTestId('campaign-find').textContent).not.toContain(t.findShort)
+    expect(words()).not.toContain(t.findShort)
+    expect(words()).toContain(t.findHint)
+    actions.findCoupons.mockResolvedValue(found(coupon('1')))
+    await ask('Айгерим')
+    expect(words()).not.toContain(t.findHint)
   })
 
   it('a first name and an initial, the grade, the code and what has happened to it', async () => {

@@ -115,12 +115,12 @@ function Latency({ stats: { scan_ms_p50: p50, scan_ms_p95: p95 } }: { stats: Liv
 }
 
 const AT_FIRST = 5
-const screenOf = ({ result, reason }: CampaignScan) => {
+const screenOf = ({ result, reason, selfRepeat }: CampaignScan) => {
   switch (result) {
     case 'redeemed':
       return 'valid'
     case 'already_used':
-      return 'used'
+      return selfRepeat ? 'givenByYou' : 'used'
     case 'invalid':
       return reason === 'void' ? 'void' : 'unknown'
     case 'campaign_closed':
@@ -153,7 +153,7 @@ function LastScans({ scans }: { scans: CampaignScan[] }) {
               trailingContent={
                 <span className="flex flex-wrap gap-1.5">
                   {scan.isTest && <Tag tone="quiet" label={t('launch.result.test')} />}
-                  <ScanTag screen={screenOf(scan)} />
+                  <ScanTag screen={screenOf(scan)} mine={false} />
                 </span>
               }
             />

@@ -5,7 +5,7 @@ import { cache } from 'react'
 import type { Locale } from '@/i18n/locales'
 import { readClaims } from '@/lib/auth/claims'
 import type { Viewer } from '@/lib/auth/viewer'
-import { formatShortDateTime, formatTime, toAlmatyLocal } from '@/lib/dates'
+import { formatShortDateTime, toAlmatyLocal } from '@/lib/dates'
 import { formatGrade } from '@/lib/grade'
 import { renderQrSvg } from '@/lib/qr'
 import { getSiteUrl } from '@/lib/site-url'
@@ -18,7 +18,7 @@ import type { ScanReason } from './scan-contract'
 import { couponViewState, deriveCampaignState } from './state'
 import { liveStats, presenterStats } from './stats'
 import { printedCode, stateValues, textIn, textsOf } from './texts'
-import { formatClock } from './time'
+import { formatClock, formatMoment, formatOtherDay } from './time'
 import type {
   CampaignAdmin,
   CampaignCoordinator,
@@ -324,7 +324,7 @@ export async function getLastScans(campaignId: string): Promise<CampaignScan[]> 
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('coupon_scans')
-    .select('id, scanned_at, result, reason, is_test, profiles(display_name)')
+    .select('id, scanned_at, result, reason, self_repeat, is_test, profiles(display_name)')
     .eq('campaign_id', campaignId)
     .order('scanned_at', { ascending: false })
     .order('id', { ascending: false })
@@ -335,6 +335,7 @@ export async function getLastScans(campaignId: string): Promise<CampaignScan[]> 
     time: formatClock(scan.scanned_at),
     result: scan.result,
     reason: scan.reason as ScanReason | null,
+    selfRepeat: scan.self_repeat,
     by: scan.profiles?.display_name ?? null,
     isTest: scan.is_test,
   }))
@@ -467,19 +468,21 @@ export async function getPresenter(
     getStats(supabase, row.id),
     getSchoolPartners(supabase, row.school_id, locale),
   ])
-  const clock = (time: string | null) => time && formatTime(time, locale)
+  const now = new Date()
   return {
     id: row.id,
     slug: row.slug,
     title: row.title,
     school,
-    state: deriveCampaignState(row, new Date()),
+    state: deriveCampaignState(row, now),
     isTest,
     address: url.replace(/^https?:\/\//, ''),
     qrSvg,
     posterQrSvg,
-    opensAt: clock(row.registration_starts_at),
-    redeemUntil: clock(row.redeem_ends_at),
+    opensAt: formatClock(row.registration_starts_at),
+    opensOn: row.registration_starts_at ? formatOtherDay(row.registration_starts_at, now) : '',
+    redeemUntil: formatMoment(row.redeem_ends_at, now),
+    redeemUntilOnPaper: formatMoment(row.redeem_ends_at, 0),
     prize,
     place,
     partners,

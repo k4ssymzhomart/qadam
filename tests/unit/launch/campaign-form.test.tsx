@@ -220,6 +220,21 @@ describe('«Новая кампания»', () => {
     await pass(1_000)
     expect(screen.queryByTestId('campaign-form')).toBeNull()
   })
+
+  it('given up, the question closes before the form: each hands the focus back to what has opened it', async () => {
+    await openNew()
+    type(field('title'), 'Ярмарка')
+    fireEvent(screen.getByTestId('campaign-form'), new Event('cancel', { cancelable: true }))
+    await pass(0)
+    fireEvent.click(within(screen.getByTestId('campaign-discard')).getByTestId('confirm-sheet-confirm'))
+    const seen: string[] = []
+    for (const id of ['campaign-form', 'campaign-discard'])
+      screen.getByTestId(id).addEventListener('close', () => seen.push(id))
+    await pass(1_000)
+    expect(seen).toEqual(['campaign-discard', 'campaign-form'])
+    expect(screen.queryByTestId('campaign-form')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByTestId('campaign-new'))
+  })
 })
 
 describe('«Изменить»', () => {

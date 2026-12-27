@@ -13,7 +13,7 @@ import {
 } from 'react'
 import type { ArtName } from '@/config/art'
 import { cn } from '@/lib/cn'
-import { focusPressed } from '@/lib/restore-focus'
+import { focusPressed, restoreFocus, whatWasPressed, type Pressed } from '@/lib/restore-focus'
 import { Art } from './art'
 import { IconButton } from './icon-button'
 import { SheetMessages } from './toast'
@@ -143,6 +143,7 @@ export function Dialog({
   const text = useRef<HTMLDivElement>(null)
   const pressOnBackdrop = useRef(false)
   const shownAt = useRef(0)
+  const opener = useRef<Pressed | null>(null)
   const titleId = useId()
   const descriptionId = useId()
 
@@ -153,6 +154,7 @@ export function Dialog({
       delete dialog.dataset.closing
       if (!dialog.open) {
         focusPressed()
+        opener.current = whatWasPressed()
         dialog.showModal()
         shownAt.current = performance.now()
         if (text.current) text.current.scrollTop = 0 // another text may have been read here
@@ -190,6 +192,7 @@ export function Dialog({
       onClose()
     }
     onAfterClose?.()
+    restoreFocus(opener.current) // what was decided here may have taken the button away that has opened it
   }
 
   // A tap on the backdrop targets the <dialog> itself; the inner wrapper covers the whole box.

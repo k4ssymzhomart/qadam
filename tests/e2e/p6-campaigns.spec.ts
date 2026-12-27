@@ -52,9 +52,17 @@ const clock = (iso: string) => new Date(Date.parse(iso) + 5 * HOUR).toISOString(
 /** `XXXX-XXXX`, as it stands under the QR */
 const printed = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`
 
+/** A sheet that fades in has pale words, and axe would measure those */
+const still = (page: Page) =>
+  page.evaluate(async () => {
+    const ending = document.getAnimations().filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity)
+    await Promise.allSettled(ending.map(({ finished }) => finished))
+  })
+
 /** Once for every screen: at 390 × 844, and in the wide layout of Desktop Chrome */
 const checkScreen = async (page: Page) => {
   if (page.viewportSize()!.width < 768) await page.setViewportSize({ width: 390, height: 844 })
+  await still(page)
   expect(await overflows(page)).toEqual([])
   expect(await smallTargets(page)).toEqual([])
   expect(await squeezed(page)).toEqual([])
@@ -645,6 +653,7 @@ test('a pause stops new coupons and not the buffet; afterwards coupons are given
   await decide(page, toggle(page, 'pause'), 'Остановить выдачу купонов?', 'Выданные можно погасить до', until)
   await expect(status(page)).toContainText('Выдача на паузе')
   await expect(anyToggle(page)).toHaveText(['Возобновить выдачу', 'Остановить кампанию'])
+  await expect(toggle(page, 'resume')).toBeFocused() // the keyboard goes on where it was
   expect(await ask()).toBe('campaign_closed')
   expect(await redeem(volunteer, coupon.token)).toMatchObject({ result: 'redeemed' })
 
@@ -696,6 +705,8 @@ test('the stop closes the scanners too; a deputy head cannot take it back, the a
   )
   await expect(status(page)).toContainText('Остановлена')
   await expect(anyToggle(page)).toHaveCount(0)
+  // The button has left the page: a title takes the focus, and the next Tab does not begin at the top of the page
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toMatch(/^H[1-3]$/)
   const db = await clientFor(deputy)
   const reopen = { p_campaign_id: campaign.id, p_status: 'live' as const }
   expect(await refusal(db.rpc('staff_set_campaign_switches', reopen))).toBe('forbidden')
@@ -800,7 +811,7 @@ test('«Отозвать» closes the scanner of one volunteer at once, and the 
   await enter(page, deputy)
   await openCampaign(page, campaign)
   const revoke = coordinator(page, volunteer).getByTestId('campaign-revoke')
-  await decide(page, revoke, 'Отозвать статус?', 'Сканер у ученика сразу закроется.')
+  await decide(page, revoke, 'Отозвать статус: ', 'Сканер у ученика сразу закроется.')
   await expect(coordinator(page, volunteer)).toHaveCount(0)
   await expect(coordinator(page, second)).toBeVisible()
   expect(await redeem(volunteer, coupon.token)).toMatchObject({ result: 'not_authorized', reason: 'no_grant' })

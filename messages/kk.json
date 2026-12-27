@@ -1736,7 +1736,8 @@
       "extend": "Ұзарту",
       "extendNamed": "Ұзарту: {name}",
       "endsEarly": "{time} дейін: купон қабылдау бұдан кейін аяқталады",
-      "edit": "Өзгерту"
+      "edit": "Өзгерту",
+      "revokeTitle": "{name}: мәртебені қайтарып алу керек пе?"
     },
     "couponInfo": {
       "title": "Бұл — {brand} купоны",
@@ -1991,7 +1992,8 @@
       "tagClosed": "Қабылдау жабық",
       "tagSlow": "Тым жиі",
       "recentEmpty": "Әзірге сканерлеу жоқ.",
-      "progress": "{issued} ішінен {redeemed} өтелді"
+      "progress": "{issued} ішінен {redeemed} өтелді",
+      "tagSame": "Сол сканердің қайталауы"
     },
     "stats": {
       "registered": "Тіркелулер",

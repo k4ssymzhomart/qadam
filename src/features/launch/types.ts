@@ -267,6 +267,8 @@ export type CampaignScan = {
   time: string
   result: ScanResult
   reason: ScanReason | null
+  /** The same scanner once more within a minute: the screen was green, and it does not count as a repeat */
+  selfRepeat: boolean
   /** The coordinator; null when the account is gone or out of sight (an admin, for a school_admin) */
   by: string | null
   isTest: boolean
@@ -321,9 +323,14 @@ export type Presenter = {
   qrSvg: string
   /** The same page with `?src=poster`, for `?print=1` */
   posterQrSvg: string
-  /** HH:MM in Almaty */
-  opensAt: string | null
-  redeemUntil: string | null
+  /** HH:MM in Almaty; '' without a time */
+  opensAt: string
+  /** DD.MM on another day, else '' */
+  opensOn: string
+  /** «17:30», on another day «31.12, 17:30» */
+  redeemUntil: string
+  /** Always with the day: a poster hangs there before it */
+  redeemUntilOnPaper: string
   prize: Texts
   place: Texts
   /** Of the school: their seals stand beside the logo */

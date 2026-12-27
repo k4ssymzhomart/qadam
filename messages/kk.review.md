@@ -2389,3 +2389,5 @@ Teacher cabinet, admissions committee, search, statistics and exports.
 | `launch.coupon.notEligibleTitle` | {school} выдаёт купоны только своим ученикам | Купондар тек {school} оқушыларына арналған | ⚑ |
 | `launch.result.usedMetaOn` | Погашен {date} в {time} | Өтелген уақыты: {date}, {time} | ⚑ |
 | `launch.result.notStartedOn` | Приём купонов начнётся {date} в {time}. | Купон қабылдау басталатын уақыт: {date}, {time}. | ⚑ |
+| `launch.admin.revokeTitle` | Отозвать статус: {name}? | {name}: мәртебені қайтарып алу керек пе? |  |
+| `launch.shift.tagSame` | Повтор того же сканера | Сол сканердің қайталауы |  |

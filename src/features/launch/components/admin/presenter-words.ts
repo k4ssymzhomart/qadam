@@ -18,13 +18,18 @@ export type PresenterWords = {
   /** Under the last number */
   redeemed: string
   footer: string
+  footerOnPaper: string
 }
 
-async function headlinesIn(locale: Locale, { opensAt }: Presenter): Promise<Headlines> {
+async function headlinesIn(locale: Locale, { opensAt, opensOn }: Presenter): Promise<Headlines> {
   const t = await getTranslations({ locale, namespace: 'launch' })
   return {
     open: kept(t('screen.headline')),
-    not_started: kept(t('screen.notStarted', { time: opensAt ?? '—' })),
+    not_started: kept(
+      opensOn
+        ? t('go.notStartedTitleOn', { date: opensOn, time: opensAt })
+        : t('screen.notStarted', { time: opensAt || '—' }),
+    ),
     paused: kept(t('screen.paused')),
     out_of_stock: kept(t('screen.outOfStock')),
     issuing_ended: kept(t('screen.issuingEnded')),
@@ -38,6 +43,8 @@ export async function presenterWords(presenter: Presenter, locale: Locale): Prom
   const t = await getTranslations({ locale, namespace: 'launch' })
   const [headline, second] = await Promise.all([headlinesIn(locale, presenter), headlinesIn(SECOND[locale], presenter)])
   const welcome = kept(t('screen.sub'))
+  const footer = (until: string) =>
+    t('screen.footer', { time: until || '—', location: textIn(presenter.place, locale) }).replace(/ · $/, '') // no place is set
   return {
     headline,
     second: { locale: SECOND[locale], headline: second },
@@ -50,9 +57,7 @@ export async function presenterWords(presenter: Presenter, locale: Locale): Prom
       not_found: t('admin.probeDraft'),
     },
     redeemed: kept(t('screen.redeemed')),
-    footer: t('screen.footer', {
-      time: presenter.redeemUntil ?? '—',
-      location: textIn(presenter.place, locale),
-    }).replace(/ · $/, ''), // no place is set
+    footer: footer(presenter.redeemUntil),
+    footerOnPaper: footer(presenter.redeemUntilOnPaper),
   }
 }

@@ -290,6 +290,27 @@ describe('the words of the screen', () => {
     expect((await presenterWords(presenter(), locale)).second.locale).toBe(second)
   })
 
+  it('on another day the date stands there too, on the poster always', async () => {
+    const plain = (words: string) => words.replaceAll('\u00a0', ' ')
+    const today = await presenterWords(presenter(), 'ru')
+    expect(plain(today.headline.not_started)).toBe('Купоны откроются в 09:00')
+    expect(plain(today.footer)).toBe('Купоны действуют до 15:30 · Буфет, 1 этаж')
+    expect(plain(today.footerOnPaper)).toBe('Купоны действуют до 28.12, 15:30 · Буфет, 1 этаж')
+    const before = presenter({ opensOn: '29.12', redeemUntil: '29.12, 15:30' })
+    const [inRussian, inEnglish] = [await presenterWords(before, 'ru'), await presenterWords(before, 'en')]
+    expect(plain(inRussian.headline.not_started)).toBe('Купоны откроются 29.12 в 09:00')
+    expect(plain(inRussian.second.headline.not_started)).toBe('Купондар ашылатын уақыт: 29.12, 09:00')
+    expect(plain(inEnglish.headline.not_started)).toBe('Coupons open on 29.12 at 09:00')
+    expect(inRussian.footer).toContain('29.12, 15:30')
+  })
+
+  it('without a time there is a dash', async () => {
+    const { headline, footer } = await presenterWords(presenter({ opensAt: '', redeemUntil: '' }), 'ru')
+    expect([headline.not_started, footer].join()).not.toMatch(/null|undefined|в\s*$|до\s*·/)
+    expect(headline.not_started).toContain('—')
+    expect(footer).toContain('—')
+  })
+
   it('until when and where, also without a place', async () => {
     const none = { ru: '', kk: '', en: '' }
     expect((await presenterWords(presenter(), 'ru')).footer).toContain('15:30')
@@ -308,6 +329,7 @@ describe('the poster', () => {
     expect(text('campaign-poster')).toContain('Наведи камеру')
     expect(document.querySelector('[lang="kk"]')!.textContent).toContain('Камераны')
     expect(text('campaign-poster')).toContain('qadam.example/go/binom')
+    expect(text('campaign-poster')).toContain('до 28.12, 15:30') // it hangs there before the day
     expect(screen.getByTestId('poster-print').classList.contains('print:hidden')).toBe(true)
     fireEvent.click(screen.getByTestId('poster-print'))
     expect(print).toHaveBeenCalledTimes(1)
