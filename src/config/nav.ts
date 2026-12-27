@@ -42,7 +42,7 @@ const staffTabs = (): RoleNav['tabs'] => [
     art: 'clipboard',
     match: { paths: ['/teacher/reviews*'] },
   },
-  { ...profile, match: { paths: ['/me*'], tabbarOnly: ['/teacher/school*'] } },
+  { ...profile, match: { paths: ['/me*'], tabbarOnly: ['/teacher/school*', '/admin/campaigns*'] } },
 ]
 
 export const NAV: Record<NavRole, RoleNav> = {
@@ -71,7 +71,7 @@ export const NAV: Record<NavRole, RoleNav> = {
         href: '/teacher/school',
         label: 'school',
         art: 'gradcap',
-        match: { paths: ['/teacher/school*'] },
+        match: { paths: ['/teacher/school*', '/admin/campaigns*'] }, // «Школа» › «Акции» leads to the page of a campaign
       },
     ],
   },

@@ -1704,7 +1704,7 @@
       "reinstate": "Восстановить",
       "studentSearch": "Найти ученика",
       "lastScan": "Последний скан: {time}",
-      "scansCount": "{n, plural, one {# скан} few {# скана} many {# сканов} other {# скана}}",
+      "scansCount": "погашено: {n}",
       "emptySchool": "Кампанию создаёт администратор {brand}.",
       "fieldStart": "Начало",
       "fieldEnd": "Окончание",

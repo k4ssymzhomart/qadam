@@ -1704,7 +1704,7 @@
       "reinstate": "Reinstate",
       "studentSearch": "Find a student",
       "lastScan": "Last scan: {time}",
-      "scansCount": "{n, plural, one {# scan} other {# scans}}",
+      "scansCount": "redeemed: {n}",
       "emptySchool": "The {brand} admin creates campaigns.",
       "fieldStart": "Start",
       "fieldEnd": "End",

@@ -1704,7 +1704,7 @@
       "reinstate": "Қалпына келтіру",
       "studentSearch": "Оқушыны табу",
       "lastScan": "Соңғы сканерлеу: {time}",
-      "scansCount": "{n, plural, other {# сканерлеу}}",
+      "scansCount": "өтелді: {n}",
       "emptySchool": "Науқанды {brand} әкімшісі құрады.",
       "fieldStart": "Басталуы",
       "fieldEnd": "Аяқталуы",

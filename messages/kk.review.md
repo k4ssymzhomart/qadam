@@ -2093,7 +2093,7 @@ Teacher cabinet, admissions committee, search, statistics and exports.
 | `launch.admin.reinstate` | Восстановить | Қалпына келтіру | ⚑ |
 | `launch.admin.studentSearch` | Найти ученика | Оқушыны табу | ⚑ |
 | `launch.admin.lastScan` | Последний скан: {time} | Соңғы сканерлеу: {time} | ⚑ |
-| `launch.admin.scansCount` | {n, plural, one {# скан} few {# скана} many {# сканов} other {# скана}} | {n, plural, other {# сканерлеу}} | ⚑ |
+| `launch.admin.scansCount` | погашено: {n} | өтелді: {n} | ⚑ |
 | `launch.admin.emptySchool` | Кампанию создаёт администратор {brand}. | Науқанды {brand} әкімшісі құрады. | ⚑ |
 | `launch.admin.fieldStart` | Начало | Басталуы | ⚑ |
 | `launch.admin.fieldEnd` | Окончание | Аяқталуы | ⚑ |
