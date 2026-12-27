@@ -7,6 +7,7 @@ import { SignOutButton } from '@/components/launch/sign-out-button'
 import { brand } from '@/config/brand'
 import { ClaimNow } from '@/features/launch/components/claim-now'
 import { getCouponPage } from '@/features/launch/queries'
+import { CouponTelegram } from '@/features/telegram/components/coupon-telegram'
 import { first } from '@/features/works/feed-state'
 import type { Locale } from '@/i18n/locales'
 import { requireViewer } from '@/lib/auth/viewer'
@@ -24,7 +25,14 @@ export default async function MyCouponPage({ searchParams }: PageProps<'/me/coup
   const page = await getCouponPage(viewer, first(c) ?? null, locale as Locale)
   if (!page) redirect('/home')
   // `key`: another campaign is another coupon, nothing of the first one stays in the card
-  if (page.coupon) return <CouponCard key={page.coupon.id} data={page} />
+  if (page.coupon)
+    return (
+      <CouponCard
+        key={page.coupon.id}
+        data={page}
+        action={<CouponTelegram viewer={viewer} slug={page.campaign.slug} />}
+      />
+    )
   const { campaign, state, values, serverNow } = page
   if (campaign && (state === 'issuing' || state === 'not_started')) {
     const t = await getTranslations('launch.go')

@@ -6,6 +6,7 @@ import { brand } from '@/config/brand'
 import { ActivityPing } from '@/features/analytics/components/activity-ping'
 import { DeviceOwner } from '@/features/auth/components/device-owner'
 import { DeletionPendingScreen } from '@/features/privacy/components/deletion-pending-screen'
+import { OpenedFromTelegram } from '@/features/telegram/components/opened-from-telegram'
 import { appTexts } from '@/i18n/client-namespaces'
 import { MoreTexts } from '@/i18n/more-texts'
 import { getViewer, requireViewer, type Viewer } from '@/lib/auth/viewer'
@@ -50,6 +51,7 @@ export default async function SignedInLayout({ children }: LayoutProps<'/'>) {
       <ToastProvider>
         {owner}
         {viewer?.onboarded && <ActivityPing />}
+        <OpenedFromTelegram />
         {children}
       </ToastProvider>
     </MoreTexts>

@@ -4,6 +4,7 @@ import { AppHeader } from '@/components/shell/app-header'
 import { FocusedShell } from '@/components/shell/focused-shell'
 import { MomentLayout } from '@/components/shell/moment-layout'
 import { Button } from '@/components/ui/button'
+import { telegramBot } from '@/features/telegram/config'
 
 /** The page without what is still being read. The rest stands in its place already, so nothing moves when the QR arrives. */
 export default async function MyQrLoading() {
@@ -23,9 +24,16 @@ export default async function MyQrLoading() {
           </div>
         }
         secondary={
-          <Button variant="ghost" tone="onViolet" block disabled>
-            {t('renew')}
-          </Button>
+          <>
+            {telegramBot() && (
+              <Button variant="white" block disabled>
+                {t('openTelegram')}
+              </Button>
+            )}
+            <Button variant="ghost" tone="onViolet" block disabled>
+              {t('renew')}
+            </Button>
+          </>
         }
       />
     </FocusedShell>

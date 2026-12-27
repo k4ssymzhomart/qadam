@@ -1,7 +1,7 @@
-// The words and the art of every notification (docs/01 §11.11, docs/02 §4.6). The kinds of P1 to P5 and `coupon.issued`
-// are registered here; later phases add theirs, until then such rows show the general title.
+// The words and the art of every notification (docs/01 §11.11, docs/02 §4.6), for the bell and for Telegram.
 import type { useTranslations } from 'next-intl'
 import type { ArtName } from '@/config/art'
+import type { TelegramKey, TelegramTranslator } from '@/features/telegram/types'
 import { safeNext } from '@/lib/auth/routes'
 
 type Values = Record<string, string | number>
@@ -16,6 +16,8 @@ export type NotificationFormat = {
   hours: (value: number) => string
   /** `roleLabel` with the translator of `teams`; an empty title gives «любая роль» */
   role: (title: string) => string
+  /** The same inside a sentence: `roleWord`. Without it the label stands there. */
+  roleWord?: (title: string) => string
   /** `common.report.reason.<code>`; null for a code that has no words */
   reason: (code: string) => string | null
 }
@@ -34,9 +36,11 @@ type Context = { p: Payload; t: NotificationTranslator; f: NotificationFormat }
 type Entry = {
   art: ArtName
   title: MessageKey
-  body: MessageKey
+  body: MessageKey | ((p: Payload) => MessageKey)
   /** The values of the body, or null when one is missing: then the title stands alone. */
   values: (context: Context) => Values | null
+  /** Without the values its title would say nothing either: the general one stands there. */
+  whole?: true
 }
 
 function readPayload(raw: unknown): Payload {
@@ -78,6 +82,11 @@ const titleAndReason = ({ p }: Context) => {
 const nameOnly = ({ p }: Context) => {
   const name = p.text('name')
   return name ? { name } : null
+}
+/** A summary for staff: «Ученики ждут подтверждения школы: 4.» */
+const countOnly = ({ p }: Context) => {
+  const count = p.number('count')
+  return count && count > 0 ? { count } : null
 }
 
 /** «новое время — сб, 19 дек., 10:00; новое место — Парк», from `payload.changed` (Δ3 trigger). */
@@ -303,20 +312,112 @@ const KINDS = {
   'report.resolved': { art: 'shield', title: 'report_resolved.title', body: 'report_resolved.body', values: none },
 } as const satisfies Record<string, Entry>
 
+/** Phase 7: what the jobs, the bot and the correction of certificates write */
+const LATER_KINDS = {
+  'initiative.reminder': {
+    art: 'alarm',
+    title: 'initiative_reminder.title',
+    body: 'initiative_reminder.body',
+    values: ({ p, t, f }) => {
+      const title = p.text('title')
+      const start = p.instant('starts_at')
+      if (!title || !start) return null
+      const place = p.text('location') ?? t('initiative_reminder.online')
+      return { title, date: f.date(start), time: f.time(start), place, window: p.text('window') ?? '2h' }
+    },
+  },
+  'team.recruiting': {
+    art: 'blocks',
+    title: 'team_recruiting.title',
+    body: 'team_recruiting.body',
+    values: ({ p, f }) => {
+      const team = p.text('team')
+      const role = p.ending('role')
+      return team && role ? { team, role: (f.roleWord ?? f.role)(role) } : null
+    },
+    whole: true,
+  },
+  'certificate.revoked': {
+    art: 'rosette',
+    title: 'certificate_revoked.title',
+    // A corrected certificate is not a lost one.
+    body: (p) => (p.text('replaced_by') ? 'certificate_revoked.replaced' : 'certificate_revoked.body'),
+    values: titleOnly,
+  },
+  'telegram.linked': { art: 'phone', title: 'telegram_linked.title', body: 'telegram_linked.body', values: none },
+  'review.overdue': {
+    art: 'document',
+    title: 'review_overdue.title',
+    body: 'review_overdue.body',
+    values: (context) => {
+      const waiting = countOnly(context)
+      const days = context.p.number('days')
+      return waiting && days && days > 0 ? { ...waiting, days } : null
+    },
+  },
+  'confirm.pending': {
+    art: 'clipboard',
+    title: 'confirm_pending.title',
+    body: 'confirm_pending.body',
+    values: titleOnly,
+  },
+  'proposal.pending': {
+    art: 'megaphone',
+    title: 'proposal_pending.title',
+    body: 'proposal_pending.body',
+    values: countOnly,
+  },
+  'membership.requested': {
+    art: 'gradcap',
+    title: 'membership_requested.title',
+    body: 'membership_requested.body',
+    values: countOnly,
+  },
+  'consent.requested': {
+    art: 'scales',
+    title: 'consent_requested.title',
+    body: 'consent_requested.body',
+    values: countOnly,
+  },
+} as const satisfies Record<string, Entry>
+
 export type NotificationKind = keyof typeof KINDS
 export const KNOWN_KINDS = Object.keys(KINDS) as NotificationKind[]
-const isKnown = (kind: string): kind is NotificationKind => Object.hasOwn(KINDS, kind)
+const ENTRIES: Record<string, Entry> = { ...KINDS, ...LATER_KINDS }
+/** Every kind that has words of its own. The two digests have none: they are not rows. */
+export const ALL_KINDS: readonly string[] = Object.keys(ENTRIES)
+
+/** The bell, or Telegram with `translatorsFor(locale).telegram` */
+export type NotificationChannel =
+  { channel?: 'in_app'; telegram?: undefined } | { channel: 'telegram'; telegram: TelegramTranslator }
 
 export function renderNotification(
   kind: string,
   payload: unknown,
   t: NotificationTranslator,
   format: NotificationFormat,
+  { telegram }: NotificationChannel = {},
 ): RenderedNotification {
-  if (!isKnown(kind)) return { art: 'envelope', title: t('fallback.title'), body: null }
-  const entry: Entry = KINDS[kind]
-  const values = entry.values({ p: readPayload(payload), t, f: format })
-  return { art: entry.art, title: t(entry.title), body: values && t(entry.body, values) }
+  const entry = Object.hasOwn(ENTRIES, kind) ? ENTRIES[kind] : undefined
+  const p = readPayload(payload)
+  const values = entry?.values({ p, t, f: format }) ?? null
+  if (!entry || (entry.whole && !values)) return { art: 'envelope', title: t('fallback.title'), body: null }
+  const key = typeof entry.body === 'function' ? entry.body(p) : entry.body
+  return { art: entry.art, title: t(entry.title), body: values && sentence(key, values, t, telegram) }
+}
+
+/**
+ * Telegram has a line for each body of the bell: `telegram.signup_registered`, `telegram.certificate_revoked_replaced`. Its
+ * translator throws for a text that asks for a value we do not have: then the title stands alone.
+ */
+function sentence(key: MessageKey, values: Values, t: NotificationTranslator, telegram?: TelegramTranslator) {
+  if (!telegram) return t(key, values)
+  const line = key.replace('.body', '').replace('.', '_') as TelegramKey
+  try {
+    return telegram.has(line) ? telegram(line, values) : t(key, values)
+  } catch {
+    return null
+  }
 }
 
 /** The place a row opens, or null when its link would leave the app: the row then stays text. */

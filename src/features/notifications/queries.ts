@@ -2,7 +2,7 @@
 import 'server-only'
 import { getTranslations } from 'next-intl/server'
 import { isReason } from '@/features/reports/schemas'
-import { roleLabel } from '@/features/teams/roles'
+import { roleLabel, roleWord } from '@/features/teams/roles'
 import type { Locale } from '@/i18n/locales'
 import { almatyDayStart } from '@/lib/almaty'
 import type { Viewer } from '@/lib/auth/viewer'
@@ -47,6 +47,7 @@ export async function getNotifications(
     time: (value) => formatTime(value, locale),
     hours: (value) => formatNumber(value, locale),
     role: (title) => roleLabel(title, tTeams),
+    roleWord: (title) => roleWord(title, tTeams, locale),
     reason: (code) => (isReason(code) ? tReason(code) : null),
   }
   const today = almatyDayStart(now).getTime()

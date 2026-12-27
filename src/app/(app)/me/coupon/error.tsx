@@ -6,6 +6,7 @@ import { QRCard } from '@/components/qr/qr-card'
 import { Art } from '@/components/ui/art'
 import { Button } from '@/components/ui/button'
 import { Tag } from '@/components/ui/tag'
+import { useErrorReport } from '@/features/analytics/use-error-report'
 import { parseSavedCoupon, readSavedCoupon } from '@/features/launch/saved-coupon'
 import { formatMoment } from '@/features/launch/time'
 import type { SavedCoupon } from '@/features/launch/types'
@@ -16,11 +17,12 @@ const noChanges = () => () => {}
  * The coupon could not be read: then the copy on this phone is shown, as it is without network (docs/04 §5.10 item 6). The
  * scanner decides whether it is still good.
  */
-export default function CouponError({ retry }: { error: unknown; retry: () => void }) {
+export default function CouponError({ error, retry }: { error: unknown; retry: () => void }) {
   const common = useTranslations('common')
   const errors = useTranslations('errors')
   const slug = useSearchParams().get('c')
   const [pending, start] = useTransition()
+  useErrorReport(error)
   const raw = useSyncExternalStore<string | null | undefined>(
     noChanges,
     () => readSavedCoupon(slug),

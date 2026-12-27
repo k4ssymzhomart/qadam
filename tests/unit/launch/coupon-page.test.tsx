@@ -12,7 +12,7 @@ import { textOf } from '../p3/text-of'
 import { renderWithIntl } from '../render'
 
 // /me/coupon (P6-S9, P6-S10): which of its faces it shows, and the copy on the phone when it cannot be read.
-const fake = vi.hoisted(() => ({ page: vi.fn(), search: '' }))
+const fake = vi.hoisted(() => ({ page: vi.fn(), search: '', report: vi.fn() }))
 vi.mock('next-intl/server', () => ({
   getTranslations: async (namespace: never) => createTranslator({ locale: 'ru', messages: ru, namespace }),
   getLocale: async () => 'ru',
@@ -27,6 +27,10 @@ vi.mock('next/navigation', async (original) => ({
 vi.mock('@/lib/auth/viewer', () => ({ requireViewer: async () => student }))
 vi.mock('@/features/launch/queries', () => ({ getCouponPage: fake.page }))
 vi.mock('@/features/auth/actions', () => ({ signOut: vi.fn() }))
+vi.mock('@/features/telegram/components/coupon-telegram', () => ({
+  CouponTelegram: ({ slug }: { slug: string }) => <p data-testid="telegram">{slug}</p>,
+}))
+vi.mock('@/features/analytics/use-error-report', () => ({ useErrorReport: fake.report }))
 vi.mock('@/components/launch/coupon-card', () => ({
   CouponCard: ({ data, action }: ComponentProps<typeof CouponCard>) => (
     <section data-testid="card" data-id={data.coupon.id}>
@@ -66,11 +70,12 @@ describe('which face /me/coupon shows', () => {
     expect(await generateMetadata()).toEqual({ title: 'Мой купон · Qadam' })
   })
 
-  it('the coupon of the campaign in the address', async () => {
+  it('the coupon, with a place for Telegram under it', async () => {
     given({ coupon: { id: 'coupon-1' } })
     await open({ c: 'binom' })
     expect(fake.page).toHaveBeenCalledWith(student, 'binom', 'ru')
     expect(screen.getByTestId('card').dataset.id).toBe('coupon-1')
+    expect(screen.getByTestId('telegram').textContent).toBe('binom')
   })
 
   it('without a campaign in the address the query looks for the newest; without any the start page is the place', async () => {
@@ -170,6 +175,7 @@ describe('when the coupon cannot be read', () => {
     expect(screen.getByRole('img', { name: 'QR-код купона' })).toBeTruthy()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Повторить' })))
     expect(retry).toHaveBeenCalledTimes(1)
+    expect(fake.report).toHaveBeenCalledWith(failure)
   })
 
   it('without a copy, or with one of another campaign, it says that something failed', () => {
