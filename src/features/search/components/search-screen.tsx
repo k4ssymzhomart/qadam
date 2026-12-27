@@ -115,7 +115,14 @@ export function SearchScreen({ sections, student, home }: SearchScreenProps) {
     if (next === '') end()
     if (next !== q) show({ q: next })
   }
-  const settleLater = useEffectEvent(settle)
+  /**
+   * The page this one is being left for. For the router a new address is a newer step than the tap, so the letters typed
+   * just before it are no longer written there, or the page would never come.
+   */
+  const goingTo = useRef<string | null>(null)
+  const settleLater = useEffectEvent((typed: string) => {
+    if (goingTo.current === null) settle(typed)
+  })
   useEffect(() => {
     const timer = setTimeout(() => settleLater(text), text ? DEBOUNCE : 0)
     return () => clearTimeout(timer)
@@ -134,9 +141,13 @@ export function SearchScreen({ sections, student, home }: SearchScreenProps) {
     keep(answer.q)
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return // a new tab: the browser's
     event.preventDefault()
+    // A second tap waits for the first: a student reads every view of a committee
+    if (opening && goingTo.current === link.pathname) return
+    goingTo.current = link.pathname
     startOpening(() => router.push(link.pathname))
   }
   const cancel = () => {
+    goingTo.current = home
     const { navigation, history } = window as WithNavigation
     if (navigation ? navigation.canGoBack : history.length > 1) router.back()
     else router.push(home)
@@ -183,7 +194,10 @@ export function SearchScreen({ sections, student, home }: SearchScreenProps) {
             size="lg"
             autoFocus={first.q === ''} // with a list to come back to, a keyboard over it would hide it
             value={text}
-            onChange={setText}
+            onChange={(value) => {
+              goingTo.current = null // whoever types on stays
+              setText(value)
+            }}
             onSubmit={(value) => {
               settle(value)
               // The keyboard of a phone makes room for what was found

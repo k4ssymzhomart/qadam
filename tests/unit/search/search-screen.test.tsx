@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
+import { startTransition } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ActionResult } from '@/lib/errors'
 import type { SearchGroup, SearchSection } from '@/features/search/types'
@@ -295,6 +296,52 @@ describe('«Недавние»', () => {
     expect(screen.queryByTestId('search-recent')).toBeNull()
     expect(document.activeElement).toBe(field())
     expect(localStorage.getItem('qadam:search:recent')).toBeNull()
+  })
+})
+
+describe('on the way to another page', () => {
+  /** A page that takes its time */
+  const slowly = () => router.push.mockImplementation(() => startTransition(() => new Promise<void>(() => {})))
+  const tap = (id: string) => act(async () => void fireEvent.click(document.querySelector(`[data-id="${id}"] a`)!))
+  afterEach(() => void router.push.mockReset())
+
+  it('a second tap does not ask for the same page again: a committee that opens a student is counted', async () => {
+    slowly()
+    searchAll.mockResolvedValue(
+      found({ section: 'profiles', hits: [hit('s1', 'Аружан С.', '/committee/students/s1')] }),
+    )
+    await open({ sections: ['works', 'profiles'], student: false })
+    await search('аружан')
+    await tap('s1')
+    await tap('s1')
+    expect(router.push.mock.calls).toEqual([['/committee/students/s1']])
+  })
+
+  it('but another result may be the right one', async () => {
+    slowly()
+    searchAll.mockResolvedValue(found(works('w1', 'w2')))
+    await open()
+    await search('бот')
+    await tap('w1')
+    await tap('w2')
+    await tap('w2')
+    expect(router.push.mock.calls).toEqual([['/projects/w1'], ['/projects/w2']])
+  })
+
+  it.each([
+    ['a tap on a result', () => tap('во')],
+    ['«Отмена»', async () => void fireEvent.click(screen.getByTestId('search-cancel'))],
+  ])('%s is the last word: the letters before it no longer change the address', async (_what, leave) => {
+    slowly()
+    await open()
+    await search('во')
+    type('вода')
+    await leave()
+    await wait(500)
+    expect(window.location.search).toBe('?q=%D0%B2%D0%BE')
+    // Whoever types on is still here
+    await search('водар')
+    expect(new URLSearchParams(window.location.search).get('q')).toBe('водар')
   })
 })
 
