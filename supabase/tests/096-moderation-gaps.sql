@@ -1,7 +1,7 @@
--- P5 gap fills G1, G3, G5 and G6 and the merge of Δ4's G7 (PROGRESS.md › P5 › Decisions): what a removed account keeps, who still reads a
+-- P5 gap fills G1, G3, G5 to G10, G12 and G13 and the merge of Δ4's G7 (PROGRESS.md › P5 › Decisions): what a removed account keeps, who still reads a
 -- reported work, and that a decision is about the text the teacher has read. Team «Smart Astana»: timur leads, aru and s1 are members; work …0006 is theirs.
 begin;
-select plan(39);
+select plan(65);
 select tests.authenticate_as_service_role();
 -- a team work that waits for review, by timur
 insert into public.works (id, type, author_id, school_id, team_id, title, body, subject, visibility, author_display)
@@ -124,5 +124,104 @@ select results_eq($$ select payload ->> 'reason' from public.notifications where
                      and payload ->> 'work_id' = '50000000-0000-4000-a000-000000000002' $$, array['Чужие фото.'], 'one notice, with the first reason');
 select results_eq($$ select count(*)::int from public.audit_log where action = 'work.hide'
                      and target_id = '50000000-0000-4000-a000-000000000002' $$, array[2], '… and both are in the log');
+
+-- H. Two teachers hold the same waiting work: the first decision wins, and going back on it is a step of its own (G7)
+select tests.authenticate_as_service_role();
+insert into public.works (id, type, author_id, school_id, title, body, subject, links, visibility, author_display)
+values ('50000000-0000-4000-a000-0000000000a3', 'project', '10000000-0000-4000-a000-000000000007', '00000000-0000-4000-a000-000000000001',
+        'Солнечные часы во дворе', repeat('Описание проекта. ', 12), 'physics', '[{"url": "https://example.com/plan"}]', 'school', 'name');
+update public.works set status = 'submitted', submitted_at = now() where id = '50000000-0000-4000-a000-0000000000a3';
+select tests.authenticate_as('teacher');
+select lives_ok($$ select * from public.review_work('50000000-0000-4000-a000-0000000000a3', 'reviewed', 5::smallint, null, p_expected => 'submitted') $$,
+                'the first teacher accepts it');
+select tests.authenticate_as('zavuch');
+select throws_ok($$ select * from public.review_work('50000000-0000-4000-a000-0000000000a3', 'needs_revision', null, 'Доработай.', p_expected => 'submitted') $$,
+                 'P0001', 'not_reviewable', 'a second one, who saw it waiting, cannot send it back any more (G7)');
+select throws_ok($$ select * from public.review_work('50000000-0000-4000-a000-0000000000a3', 'reviewed', 3::smallint, null, true, p_expected => 'submitted') $$,
+                 'P0001', 'not_reviewable', '… nor change the mark by way of a defence');
+select results_eq($$ select status::text, last_grade::int from public.works where id = '50000000-0000-4000-a000-0000000000a3' $$, $$ values ('reviewed', 5) $$,
+                  '… and the first decision stands');
+select lives_ok($$ select * from public.review_work('50000000-0000-4000-a000-0000000000a3', 'needs_revision', null, 'Доработай.', p_expected => 'reviewed') $$,
+                'who saw it accepted can still open it again');
+
+-- I. A report that is still open keeps the hold, whoever shows the work again (G8)
+select tests.authenticate_as('dana');
+select lives_ok($$ insert into public.reports (target_type, target_id, reason) values ('work', '50000000-0000-4000-a000-000000000006', 'personal_data') $$,
+                'a public work is reported');
+select tests.authenticate_as('zavuch');
+select lives_ok($$ select public.moderate_work('50000000-0000-4000-a000-000000000006', true, 'Телефон в файле.') $$, 'the school_admin hides it');
+select lives_ok($$ select public.moderate_work('50000000-0000-4000-a000-000000000006', false) $$, '… and shows it again without closing the report');
+select tests.clear_authentication();
+select ok(public.showcase_work('50000000-0000-4000-a000-000000000006') is null, '… guests do not get it yet');
+select tests.authenticate_as('zavuch');
+select lives_ok($$ update public.reports set status = 'dismissed' where target_id = '50000000-0000-4000-a000-000000000006' and status = 'open' $$, 'the report is closed');
+select tests.clear_authentication();
+select ok(public.showcase_work('50000000-0000-4000-a000-000000000006') is not null, '… now they do');
+
+-- J. Nobody reads who has reported, also not the deputy head whose own action it is about (G9)
+select tests.authenticate_as('dana');
+select lives_ok($$ insert into public.reports (target_type, target_id, reason, details)
+                   values ('initiative', '20000000-0000-4000-a000-000000000001', 'bullying', 'На меня кричали') $$, 'dana reports an action');
+select results_eq($$ select details from public.reports where target_type = 'initiative' and target_id = '20000000-0000-4000-a000-000000000001'
+                     and details is not null $$, array['На меня кричали'], 'she reads her own report');
+select tests.authenticate_as('zavuch');
+select results_eq($$ select details from public.reports where target_type = 'initiative' and target_id = '20000000-0000-4000-a000-000000000001'
+                     and details is not null $$, array['На меня кричали'], 'the school_admin reads what was written');
+select throws_ok($$ select reporter_id from public.reports $$, '42501', null, '… but not by whom');
+select throws_ok($$ select id from public.reports where reporter_id = '10000000-0000-4000-a000-000000000007' $$, '42501', null, '… nor by asking for a person');
+select tests.authenticate_as('admin');
+select throws_ok($$ select reporter_id from public.reports $$, '42501', null, 'the admin neither');
+
+-- K. Files are opened by their path; listing them is for who edits the work (G10)
+reset role;
+insert into storage.objects (bucket_id, name) values
+  ('work-files', '50000000-0000-4000-a000-000000000001/cover-g10.png'), ('work-files', '50000000-0000-4000-a000-000000000005/draft-g10.pdf');
+update public.works set cover_path = '50000000-0000-4000-a000-000000000001/cover-g10.png' where id = '50000000-0000-4000-a000-000000000001';
+update public.reports set status = 'dismissed' where target_id = '50000000-0000-4000-a000-000000000001' and status = 'open';
+select tests.authenticate_as('committee');
+select set_config('storage.operation', 'storage.object.sign', true);
+select results_eq($$ select count(*)::int from storage.objects where bucket_id = 'work-files' and name like '%-g10.%' $$, array[1],
+                  'a committee gets a link to the cover of a work it may read');
+select set_config('storage.operation', 'storage.object.list_v2', true);
+select results_eq($$ select count(*)::int from storage.objects where bucket_id = 'work-files' $$, array[0], '… but no list of works');
+select set_config('storage.operation', 'storage.object.list', true);
+select results_eq($$ select count(*)::int from storage.objects where bucket_id = 'work-files' $$, array[0], '… in either way of asking');
+select tests.clear_authentication();
+select results_eq($$ select count(*)::int from storage.objects where bucket_id = 'work-files' $$, array[0], 'a guest gets none either');
+select tests.authenticate_as('aru');
+select results_eq($$ select name from storage.objects where bucket_id = 'work-files' and name like '%-g10.%' $$,
+                  array['50000000-0000-4000-a000-000000000005/draft-g10.pdf'], 'the author lists the files of the own draft');
+select set_config('storage.operation', '', true);
+
+-- L. «Ученики ждут подтверждения»: who was told «не наш ученик» waits for nobody (G12)
+select tests.authenticate_as_service_role();
+select tests.create_supabase_user('stranger_g12', 'stranger-g12@example.test');
+update public.profiles set role = 'student', school_id = '00000000-0000-4000-a000-000000000001', grade = 9, onboarded_at = now()
+  where id = tests.get_supabase_uid('stranger_g12');
+select tests.authenticate_as('zavuch');
+select set_config('t.waiting', public.stats('00000000-0000-4000-a000-000000000001') ->> 'unverified_students', true);
+select lives_ok($$ select public.verify_student_membership(tests.get_supabase_uid('stranger_g12'), false) $$, 'the school answers «не наш ученик»');
+select results_eq($$ select current_setting('t.waiting')::int - (public.stats('00000000-0000-4000-a000-000000000001') ->> 'unverified_students')::int $$,
+                  array[1], 'the number of waiting students goes down by one');
+
+-- M. Staff find public works of other schools; there is no review screen for those, so the address is the one of the showcase (G13)
+select tests.authenticate_as_service_role();
+insert into public.schools (id, slug, name_ru, name_kk, name_en, city)
+values ('00000000-0000-4000-a000-0000000000d3', 'g13', 'Другая школа', 'Басқа мектеп', 'Another school', 'Астана');
+select tests.create_supabase_user('author_g13', 'author-g13@example.test');
+update public.profiles set role = 'student', school_id = '00000000-0000-4000-a000-0000000000d3', grade = 10, onboarded_at = now()
+  where id = tests.get_supabase_uid('author_g13');
+insert into public.works (id, type, author_id, school_id, title, body, subject, links, visibility, author_display)
+values ('50000000-0000-4000-a000-0000000000d3', 'research', tests.get_supabase_uid('author_g13'), '00000000-0000-4000-a000-0000000000d3',
+        'Есиль зимой', repeat('Описание работы. ', 12), 'ecology', '[{"url": "https://example.com/data"}]', 'public', 'anonymous');
+update public.works set status = 'submitted', submitted_at = now() where id = '50000000-0000-4000-a000-0000000000d3';
+update public.works set status = 'reviewed', reviewed_at = now(), last_grade = 5 where id = '50000000-0000-4000-a000-0000000000d3';
+select tests.authenticate_as('teacher');
+select results_eq($$ select url from public.global_search('Есиль', array['works']) order by url $$,
+                  array['/explore/works/50000000-0000-4000-a000-0000000000d3', '/projects/50000000-0000-4000-a000-000000000001'],
+                  'a teacher is led to the showcase for the work of another school, and to the own one as before');
+select tests.authenticate_as('timur');
+select results_eq($$ select url from public.global_search('Есиль', array['works']) order by url $$,
+                  array['/projects/50000000-0000-4000-a000-000000000001', '/projects/50000000-0000-4000-a000-0000000000d3'], 'students open both in the app');
 select * from finish();
 rollback;

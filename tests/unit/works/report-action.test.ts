@@ -9,11 +9,12 @@ const viewer = { id: me, role: 'student', schoolId: 's', grade: 10, locale: 'kk'
 const db = mockDb()
 const track = vi.fn<(event: string, props: unknown, who: unknown) => Promise<void>>()
 const flushTelegram = vi.fn()
+const requireViewer = vi.fn()
 vi.mock('next/cache', () => ({ refresh: vi.fn() }))
 vi.mock('next/server', () => ({ after: (work: () => void) => work() }))
 vi.mock('@/features/analytics/track', () => ({ track }))
 vi.mock('@/features/notifications/telegram-fanout', () => ({ flushTelegram }))
-vi.mock('@/lib/auth/viewer', () => ({ requireViewer: async () => viewer }))
+vi.mock('@/lib/auth/viewer', () => ({ requireViewer }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => db.client }))
 const { createReport } = await import('@/features/reports/actions')
 
@@ -25,6 +26,7 @@ const database = (mine: { details: string | null; created_at: string }[], insert
 
 beforeEach(() => {
   vi.resetAllMocks()
+  requireViewer.mockResolvedValue(viewer)
   vi.useFakeTimers({ now: new Date('2026-12-10T05:00:00Z'), toFake: ['Date'] })
   vi.spyOn(console, 'error').mockImplementation(() => {})
   db.queries.length = 0
@@ -74,15 +76,24 @@ describe('createReport', () => {
     expect(await createReport(report)).toEqual(DONE)
     expect(db.writes()).toEqual([])
     expect(track).not.toHaveBeenCalled()
-    // Staff can read all reports of the school: only the own ones count here
+    // RLS gives the own ones; the column that names the reporter is not readable
     expect(db.queries[0]!.filters).toEqual({
-      reporter_id: me,
       target_type: 'work',
       target_id: target,
       reason: 'plagiarism',
       status: 'open',
     })
   })
+
+  it.each([{ isSchoolAdmin: true }, { isAdmin: true }])(
+    '%o reads the reports of others, so nothing is taken for the own one',
+    async (role) => {
+      database([{ details: null, created_at: '2026-12-10T04:51:00Z' }])
+      requireViewer.mockResolvedValueOnce({ ...viewer, ...role })
+      expect(await createReport(report)).toEqual(DONE)
+      expect(db.queries.map(({ op }) => op)).toEqual(['insert'])
+    },
+  )
 
   it('later the school has it already, unless there is something new to say', async () => {
     const before = [{ details: 'Это из сети', created_at: '2026-12-09T05:00:00Z' }]

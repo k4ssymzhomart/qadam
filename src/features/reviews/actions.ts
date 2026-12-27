@@ -130,9 +130,9 @@ export async function reviewWork(input: unknown): Promise<ActionResult<ReviewSav
   if (before.status !== v.expected || (defenceOnly && before.defended_at)) return decided()
 
   const { data, error } = await supabase
-    .rpc('review_work', { p_work_id: v.workId, ...sent, p_submitted_at: v.version })
+    .rpc('review_work', { p_work_id: v.workId, ...sent, p_submitted_at: v.version, p_expected: v.expected })
     .single()
-  // Somebody was faster between the two calls
+  // Somebody was faster between the two calls: the database compares both the status and the sending
   if (error?.message === 'not_reviewable') return decided()
   if (error?.message === 'work_changed') return outdated(CHANGED)
   if (error?.message === 'work_not_found') return refuse(WITHDRAWN)

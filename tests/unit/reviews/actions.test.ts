@@ -121,6 +121,7 @@ describe('reviewWork', () => {
         p_comment: 'Отличная работа',
         p_defended: false,
         p_submitted_at: version,
+        p_expected: 'submitted',
       },
     ])
     expect(flushTelegram).toHaveBeenCalledOnce()
@@ -147,6 +148,7 @@ describe('reviewWork', () => {
       p_comment: 'Добавь источники',
       p_defended: false,
       p_submitted_at: version,
+      p_expected: 'submitted',
     })
   })
 
@@ -156,7 +158,12 @@ describe('reviewWork', () => {
       review: { rows: { status: 'reviewed', review_id: 'r-2', certificate_codes: ['QDM-AAAA-AAAA', 'QDM-BBBB-BBBB'] } },
     })
     expect(await reviewWork(defence)).toMatchObject({ ok: true, data: { certificates: 2 } })
-    expect(decided()[0]!.body).toMatchObject({ p_grade: 4, p_defended: true, p_defended_on: '2026-12-19' })
+    expect(decided()[0]!.body).toMatchObject({
+      p_grade: 4,
+      p_defended: true,
+      p_defended_on: '2026-12-19',
+      p_expected: 'reviewed',
+    })
     expect(track.mock.calls.map(([event, props]) => [event, props])).toEqual([
       ['work_reviewed', { outcome: 'reviewed', round: 2, turnaround_hours_bucket: '24-71' }],
       ['certificate_issued', { kind: 'project_defense' }],

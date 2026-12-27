@@ -40,15 +40,18 @@ export async function createReport(input: unknown): Promise<ActionResult> {
   const supabase = await createClient()
 
   // The school has the same report of mine already, and it is still open. Another reason or new words are a new report.
-  const { data: mine } = await supabase
-    .from('reports')
-    .select('details, created_at')
-    .eq('reporter_id', viewer.id)
-    .eq('target_type', target_type)
-    .eq('target_id', target_id)
-    .eq('reason', reason)
-    .eq('status', 'open')
-    .order('created_at', { ascending: false })
+  // The school_admin and the admin read everybody's reports, but not whose they are (G9): they are not asked for theirs.
+  const { data: mine } =
+    viewer.isSchoolAdmin || viewer.isAdmin
+      ? { data: null }
+      : await supabase
+          .from('reports')
+          .select('details, created_at')
+          .eq('target_type', target_type)
+          .eq('target_id', target_id)
+          .eq('reason', reason)
+          .eq('status', 'open')
+          .order('created_at', { ascending: false })
   const same = mine?.find((report) => details === null || report.details === details)
   if (same) {
     // A few minutes old: the first tap went through, and its answer got lost.

@@ -21,7 +21,9 @@ export function resultHref(
     case 'initiatives':
       return isStudent ? ownPath(url) : isStaff ? `/teacher/initiatives/${id}` : `/explore/initiatives/${id}`
     case 'works':
-      return isStudent ? ownPath(url) : isStaff ? `/teacher/reviews/${id}` : `/explore/works/${id}`
+      // A public work of another school has no review screen: the database gives its address in the showcase (G13)
+      if (isStaff && !url?.startsWith('/explore/')) return `/teacher/reviews/${id}`
+      return isStudent || isStaff ? ownPath(url) : `/explore/works/${id}`
     case 'hackathons':
       return `/hackathons/${id}`
     case 'teams':

@@ -1243,7 +1243,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "review_work":
-{ Args: { "p_comment"?: string,"p_decision": Database["public"]['Enums']["work_status"],"p_defended"?: boolean,"p_defended_on"?: string,"p_grade"?: number,"p_submitted_at"?: string,"p_work_id": string }; Returns: {
+{ Args: { "p_comment"?: string,"p_decision": Database["public"]['Enums']["work_status"],"p_defended"?: boolean,"p_defended_on"?: string,"p_expected"?: Database["public"]['Enums']["work_status"],"p_grade"?: number,"p_submitted_at"?: string,"p_work_id": string }; Returns: {
               "certificate_codes": (string)[],"review_id": string,"status": Database["public"]['Enums']["work_status"]
             }[]
                            },

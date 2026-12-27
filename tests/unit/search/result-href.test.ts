@@ -52,6 +52,11 @@ describe('resultHref, every cell of the table in P5 §6.2.10', () => {
     for (const [role, expected] of Object.entries(cells)) expect(href(section, role as Role)).toBe(expected)
   })
 
+  it('leads staff to the showcase for a public work of another school, which has no review screen here (G13)', () => {
+    for (const role of ['teacher', 'school_admin'] as const)
+      expect(href('works', role, `/explore/works/${ID}`)).toBe(`/explore/works/${ID}`)
+  })
+
   it('opens a person only for a committee, at the address of the database', () => {
     const url = `/committee/students/${ID}`
     expect(href('profiles', 'committee', url)).toBe(url)

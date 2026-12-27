@@ -13,8 +13,8 @@ select set_config('t.resolved0', (select count(*) from public.notifications
 select ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                       where n.nspname = 'public' and p.proname = 'review_work' and p.pronargs = 5),
           'the 5-argument review_work is gone');
-select ok(has_function_privilege('authenticated', 'public.review_work(uuid, public.work_status, smallint, text, boolean, date, timestamptz)', 'execute')
-          and not has_function_privilege('anon', 'public.review_work(uuid, public.work_status, smallint, text, boolean, date, timestamptz)', 'execute'),
+select ok(has_function_privilege('authenticated', 'public.review_work(uuid, public.work_status, smallint, text, boolean, date, timestamptz, public.work_status)', 'execute')
+          and not has_function_privilege('anon', 'public.review_work(uuid, public.work_status, smallint, text, boolean, date, timestamptz, public.work_status)', 'execute'),
           'review_work(…, p_defended_on) is for signed-in users only');
 
 -- B. Committees read works and certificates only through the audited RPCs (R6)
@@ -119,8 +119,7 @@ select results_eq($$ select is_hidden from public.works where id = '50000000-000
 select tests.authenticate_as('teacher');
 select throws_ok($$ select public.moderate_work('50000000-0000-4000-a000-000000000002', false) $$, '42501', null,
                  'a teacher cannot moderate (school_admin only)');
-select results_eq($$ select count(*)::int from public.reports where reporter_id is distinct from auth.uid() $$, array[0],
-                  'a teacher reads only own reports');
+select results_eq($$ select count(*)::int from public.reports $$, array[1], 'a teacher reads only own reports');
 select lives_ok($$ update public.reports set status = 'dismissed' where status = 'open' $$, 'a teacher''s update runs');
 select tests.authenticate_as_service_role();
 select results_eq($$ select count(*)::int - current_setting('t.closed0')::int from public.reports where status <> 'open' $$, array[0],

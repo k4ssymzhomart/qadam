@@ -1,8 +1,9 @@
 -- Δ5 · P5 · committee masking, moderation, people search gate, defence date
 -- docs/03 §6.7 Δ5 [ROLE4, F1.3, F5.1, N9]; R6 (marks hidden from committees), R28 (school_admin-only moderation)
 -- Base bodies: get_work, showcase_works, showcase_work, global_search and can_view_work of 20261225000200 (Δ4 with G7), the rest of
--- 0600, 0900 and 1100. Gap fills (PROGRESS.md › P5 › Decisions): G1 and G3 in review_work, G5 in
--- committee_search, G6 in moderate_work.
+-- 0600, 0900 and 1100. Gap fills (PROGRESS.md › P5 › Decisions): G1, G3 and G7 in review_work, G5 and G11 in
+-- committee_search, G6 and G8 in moderate_work, G8 in reports_after_update, G9 at the grants of reports, G10 at the files in Storage,
+-- G12 in stats, G13 in global_search.
 
 -- 1. Moderation state on works (docs/01 §7.9) ------------------------------------------------------
 alter table public.works
@@ -38,6 +39,12 @@ create policy reports_update on public.reports for update to authenticated
   using (school_id = (select private.school_admin_school_id()) or (select private.is_admin()))
   with check (school_id = (select private.school_admin_school_id()) or (select private.is_admin()));
 
+-- G9 (docs/01 §7.9: the reported person never learns who reported). A school_admin reads the reports about their own action too, so
+-- nobody reads through the Data API who wrote one. RLS needs no grant on the column it asks for. A new column needs its own grant.
+revoke select on public.reports from authenticated;
+grant select (id, target_type, target_id, school_id, reason, details, status, resolution_note, resolved_by, resolved_at,
+              created_at, updated_at) on public.reports to authenticated;
+
 -- 4. A held work leaves every public path; its school and opted-in committees keep it (§0 item 6) ----
 create or replace function private.can_view_work(p_work_id uuid)
 returns boolean language plpgsql stable security definer set search_path = ''
@@ -58,6 +65,14 @@ begin
   if w.visibility = 'public' and not w.public_hold then return true; end if;                      -- guests, other schools
   return false;
 end $$;
+
+-- G10 (docs/01 §7.11: every portfolio a committee opens is recorded). Listing the bucket named every work its caller may read, and with
+-- the ids a committee could read them all past committee_student_detail. Only who edits a work lists its files; the rest opens them by path.
+drop policy work_files_read on storage.objects;
+create policy work_files_read on storage.objects for select to anon, authenticated using (
+  bucket_id = 'work-files' and private.can_read_work_object(name)
+  and (not storage.allow_any_operation(array['object.list', 'object.list_v2', 's3.object.list'])
+       or private.can_edit_work(private.try_uuid((storage.foldername(name))[1]))));
 
 -- 5. Report triggers (Δ5 item 2) -----------------------------------------------------------------------
 create or replace function private.reports_after_insert()
@@ -111,13 +126,16 @@ as $$
 begin
   if new.status is distinct from old.status and new.status in ('resolved', 'dismissed') then
     perform private.notify(new.reporter_id, 'report.resolved', jsonb_build_object('report_id', new.id), null);
-    if new.status = 'dismissed' and new.target_type = 'work' and not exists (
-         select 1 from public.reports r where r.target_type = 'work' and r.target_id = new.target_id and r.status = 'open') then
-      update public.works set
-        public_hold = false,
-        is_hidden = case when hidden_reason = 'reports' then false else is_hidden end,
-        hidden_reason = case when hidden_reason = 'reports' then null else hidden_reason end
-      where id = new.target_id;
+    if new.status = 'dismissed' and new.target_type = 'work' then
+      perform 1 from public.works w where w.id = new.target_id for update;      -- G8: a report that is coming in holds this row: wait, then look
+      if not exists (
+           select 1 from public.reports r where r.target_type = 'work' and r.target_id = new.target_id and r.status = 'open') then
+        update public.works set
+          public_hold = false,
+          is_hidden = case when hidden_reason = 'reports' then false else is_hidden end,
+          hidden_reason = case when hidden_reason = 'reports' then null else hidden_reason end
+        where id = new.target_id;
+      end if;
     end if;
   end if;
   return null;
@@ -141,7 +159,8 @@ begin
   update public.works set
     is_hidden = p_hidden,
     hidden_reason = case when p_hidden then 'moderation' end,
-    public_hold = case when p_hidden then public_hold else false end
+    public_hold = public_hold and (p_hidden or exists (select 1 from public.reports r                 -- G8: not while a report is open
+                    where r.target_type = 'work' and r.target_id = p_work_id and r.status = 'open'))
   where id = p_work_id;
   if p_hidden and v_w.hidden_reason is distinct from 'moderation' then                       -- G6: one notice, also when two hide it at once
     perform private.notify(v_w.author_id, 'work.hidden', jsonb_build_object('work_id', v_w.id, 'title', v_w.title,
@@ -155,7 +174,7 @@ end $$;
 drop function public.review_work(uuid, public.work_status, smallint, text, boolean);
 create function public.review_work(p_work_id uuid, p_decision public.work_status, p_grade smallint default null,
   p_comment text default null, p_defended boolean default false, p_defended_on date default null,
-  p_submitted_at timestamptz default null)
+  p_submitted_at timestamptz default null, p_expected public.work_status default null)
 returns table (status public.work_status, review_id uuid, certificate_codes text[])
 language plpgsql security definer set search_path = ''
 as $$
@@ -180,6 +199,8 @@ begin
   if p_decision is null or p_decision not in ('needs_revision', 'reviewed') then
     raise exception 'invalid_decision' using errcode = '22023';
   end if;
+  -- G7 (docs/01 §7.6): the first decision wins. «На доработку» for a waiting work is no reopening when a colleague accepted it a moment ago
+  if p_expected is not null and v_w.status <> p_expected then raise exception 'not_reviewable' using errcode = 'P0001'; end if;
   if not (v_w.status = 'submitted'
        or (v_w.status = 'reviewed' and p_decision = 'reviewed' and p_defended and v_w.defended_at is null)   -- record a defence later
        or (v_w.status = 'reviewed' and p_decision = 'needs_revision')) then                                  -- reopen
@@ -240,11 +261,14 @@ begin
     jsonb_build_object('decision', p_decision, 'grade', p_grade, 'defended', p_defended, 'defended_on', p_defended_on));
   return query select p_decision, v_review.id, v_codes;
 end $$;
-revoke execute on function public.review_work(uuid, public.work_status, smallint, text, boolean, date, timestamptz) from public, anon;
-grant execute on function public.review_work(uuid, public.work_status, smallint, text, boolean, date, timestamptz) to authenticated;
+revoke execute on function public.review_work(uuid, public.work_status, smallint, text, boolean, date, timestamptz, public.work_status)
+  from public, anon;
+grant execute on function public.review_work(uuid, public.work_status, smallint, text, boolean, date, timestamptz, public.work_status)
+  to authenticated;
 
 -- G5: the id ends the order. Students who are equal in the rest had no fixed one, so a page could repeat or leave out somebody.
--- Base body: 1100, nothing else changed.
+-- G11: the works of a student are found by author and by team, each through its index; one condition with «or» compared every student
+-- with every work. Base body: 1100, nothing else changed.
 create or replace function public.committee_search(
   p_query text default null, p_skills text[] default null, p_topics text[] default null, p_school_id uuid default null,
   p_grade_min smallint default null, p_grade_max smallint default null, p_min_hours numeric default null,
@@ -273,20 +297,27 @@ begin
       and (p_grade_min is null or p.grade >= p_grade_min)
       and (p_grade_max is null or p.grade <= p_grade_max)
       and (v_skills is null or p.skills && v_skills)
-  ), vw as (          -- verified works of each candidate (own or team)
-    select b.id as student_id, w.*
-    from base b join public.works w
-      on (w.author_id = b.id or w.team_id in (select tm.team_id from public.team_members tm where tm.user_id = b.id))
+  ), vw as (          -- verified works of each candidate (own or team), G11
+    select o.student_id, w.*
+    from (select b.id as student_id, w1.id as work_id from base b join public.works w1 on w1.author_id = b.id
+          union
+          select b.id, w2.id from base b join public.team_members tm on tm.user_id = b.id join public.works w2 on w2.team_id = tm.team_id) o
+      join public.works w on w.id = o.work_id
     where w.status = 'reviewed' and not w.is_hidden and w.visibility in ('school', 'public')
+  ), won as (         -- what the works of a candidate come to, read once
+    select vw.student_id,
+      count(*) filter (where vw.type = 'research')::int as research_count,
+      count(*) filter (where vw.type = 'project')::int as project_count,
+      max(ts_rank(vw.search_tsv, v_tsq)) filter (where vw.search_tsv @@ v_tsq) as rank,
+      bool_or(vw.search_tsv @@ v_tsq or vw.title ilike v_like) as says_it,
+      bool_or(vw.tags && v_topics or lower(vw.subject) = any (v_topics)) as on_topic
+    from vw group by vw.student_id
   ), agg as (
-    select b.id,
-      (select count(*)::int from vw where vw.student_id = b.id and vw.type = 'research') as research_count,
-      (select count(*)::int from vw where vw.student_id = b.id and vw.type = 'project') as project_count,
+    select b.id, coalesce(o.research_count, 0) as research_count, coalesce(o.project_count, 0) as project_count,
       (select count(*)::int from public.certificates c where c.recipient_id = b.id and c.status = 'issued') as certificates_count,
       (select coalesce(sum(h.hours), 0) from public.hours_ledger h where h.user_id = b.id) as hours_total,
-      (coalesce(ts_rank(b.search_tsv, v_tsq), 0)
-        + coalesce((select max(ts_rank(vw.search_tsv, v_tsq)) from vw where vw.student_id = b.id and vw.search_tsv @@ v_tsq), 0))::real as rank
-    from base b
+      (coalesce(ts_rank(b.search_tsv, v_tsq), 0) + coalesce(o.rank, 0))::real as rank, o.says_it, o.on_topic
+    from base b left join won o on o.student_id = b.id
   )
   select b.id, b.display_name, b.grade, b.school_id,
          jsonb_build_object('id', s.id, 'ru', s.name_ru, 'kk', s.name_kk, 'en', s.name_en), b.avatar_preset,
@@ -294,9 +325,9 @@ begin
   from base b join agg a on a.id = b.id left join public.schools s on s.id = b.school_id
   where (a.research_count + a.project_count + a.certificates_count > 0 or a.hours_total > 0)   -- at least one verified item
     and (v_tsq is null or b.search_tsv @@ v_tsq or b.display_name ilike v_like
-         or exists (select 1 from vw where vw.student_id = b.id and (vw.search_tsv @@ v_tsq or vw.title ilike v_like)))
+         or a.says_it)
     and (v_topics is null or b.interests && v_topics
-         or exists (select 1 from vw where vw.student_id = b.id and (vw.tags && v_topics or lower(vw.subject) = any (v_topics))))
+         or a.on_topic)
     and (p_min_hours is null or a.hours_total >= p_min_hours)
     and (p_certificate_kinds is null or exists (select 1 from public.certificates c where c.recipient_id = b.id
                                                 and c.status = 'issued' and c.kind = any (p_certificate_kinds)))
@@ -480,7 +511,7 @@ begin
                               or (v_uid is not null and (w.author_id = v_uid or w.team_id in (select private.my_team_ids())))
                            then w.author_label
                          else w.public_author_label end, ''),
-           case when v_uid is null then '/explore/works/' else '/projects/' end || w.id::text,
+           case when v_uid is null or w.school_id <> v_staff then '/explore/works/' else '/projects/' end || w.id::text,   -- G13
            (coalesce(ts_rank(w.search_tsv, v_tsq), 0) + case when w.title ilike v_like then 0.5 else 0 end)::real
     from public.works w
     where (w.search_tsv @@ v_tsq or w.title ilike v_like)
@@ -529,4 +560,47 @@ begin
         or v_admin)
     order by 6 desc limit v_limit;
   end if;
+end $$;
+
+-- 10. G12: «Ученики ждут подтверждения» counts the people of the list it opens. Base body: 1100, nothing else changed.
+create or replace function public.stats(p_school_id uuid default null)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  v jsonb;
+  v_day date := (now() at time zone 'Asia/Almaty')::date;
+  v_staff boolean := private.is_admin() or private.is_staff_of(p_school_id);
+begin
+  select jsonb_build_object(
+    'students', (select count(*) from public.profiles p where p.role = 'student' and p.school_verified_at is not null
+                 and (p_school_id is null or p.school_id = p_school_id)),
+    'teachers', (select count(*) from public.profiles p where p.role in ('teacher', 'school_admin') and p.teacher_status = 'verified'
+                 and (p_school_id is null or p.school_id = p_school_id)),
+    'initiatives', (select count(*) from public.initiatives i where i.status in ('published', 'completed')
+                    and (p_school_id is null or i.school_id = p_school_id)),
+    'participants', (select count(distinct s.user_id) from public.initiative_signups s join public.initiatives i on i.id = s.initiative_id
+                     where s.confirmed_at is not null and (p_school_id is null or i.school_id = p_school_id)),
+    'volunteer_hours', (select coalesce(sum(h.hours), 0) from public.hours_ledger h where (p_school_id is null or h.school_id = p_school_id)),
+    'projects', (select count(*) from public.works w where w.status = 'reviewed' and w.type = 'project'
+                 and (p_school_id is null or w.school_id = p_school_id)),
+    'research', (select count(*) from public.works w where w.status = 'reviewed' and w.type = 'research'
+                 and (p_school_id is null or w.school_id = p_school_id)),
+    'certificates', (select count(*) from public.certificates c where c.status = 'issued' and (p_school_id is null or c.school_id = p_school_id)),
+    'hackathons', (select count(*) from public.hackathons h where h.visibility <> 'private' and (p_school_id is null or h.school_id = p_school_id)))
+  into v;
+  if v_staff then
+    v := v || jsonb_build_object(
+      'dau', (select count(*) from public.activity_days a where a.day = v_day and (p_school_id is null or a.school_id = p_school_id)),
+      'wau', (select count(distinct a.user_id) from public.activity_days a where a.day > v_day - 7 and (p_school_id is null or a.school_id = p_school_id)),
+      'mau', (select count(distinct a.user_id) from public.activity_days a where a.day > v_day - 30 and (p_school_id is null or a.school_id = p_school_id)),
+      'pending_reviews', (select count(*) from public.works w where w.status = 'submitted' and (p_school_id is null or w.school_id = p_school_id)),
+      'pending_teachers', (select count(*) from public.profiles p where p.teacher_status = 'pending' and (p_school_id is null or p.school_id = p_school_id)),
+      'unverified_students', (select count(*) from public.profiles p where p.role = 'student' and p.onboarded_at is not null
+                              and p.school_verified_at is null and (p_school_id is null or p.school_id = p_school_id)
+                              and not exists (select 1 from public.profile_private pp                       -- G12: «не наш ученик» waits for nobody
+                                              where pp.user_id = p.id and pp.membership_declined_at is not null)),
+      'pending_proposals', (select count(*) from public.initiatives i where i.status = 'pending_approval' and (p_school_id is null or i.school_id = p_school_id)),
+      'open_reports', (select count(*) from public.reports r where r.status = 'open' and (p_school_id is null or r.school_id = p_school_id)));
+  end if;
+  return v;
 end $$;
