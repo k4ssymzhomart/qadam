@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/ui/icon-button'
 import { Logo } from '@/components/ui/logo'
+import { HeaderEnd } from '@/components/ui/skip-link'
 import { StepProgress } from '@/components/ui/step-progress'
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from './language-switcher'
@@ -157,6 +158,7 @@ export function AppHeader({
             )}
           </>
         )}
+        <HeaderEnd />
       </header>
       {variant !== 'focused' && !hideTitle && (
         <div className="@container flex items-end justify-between gap-4 px-page pb-2 pt-2 md:pt-8 lg:px-page-lg lg:pt-10">

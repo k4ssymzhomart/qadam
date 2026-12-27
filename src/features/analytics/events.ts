@@ -4,6 +4,17 @@ import { z } from 'zod'
 
 const bucket = z.string().regex(/^\d+(-\d+|\+)?$/) // `*_bucket`: "0", "1-2", "10+"
 const int = z.number().int()
+// Of an error (P7 §5.10): the pattern of a route and Next's number of the error. An odd number is left out, the event stays.
+const route = z
+  .string()
+  .max(120)
+  .regex(/^\/[\w[\].*/-]*$/)
+const digest = z
+  .string()
+  .max(64)
+  .regex(/^[\w@-]+$/)
+  .optional()
+  .catch(undefined)
 
 export const EVENTS = {
   portal_viewed: z.object({ segment: z.enum(['student', 'teacher', 'committee']) }),
@@ -68,7 +79,7 @@ export const EVENTS = {
   }),
   portfolio_viewed: z.object({ viewer: z.enum(['committee', 'self_preview']) }),
   export_created: z.object({
-    format: z.enum(['pdf', 'csv', 'xlsx']),
+    format: z.enum(['pdf', 'csv', 'xlsx', 'json']),
     scope: z.enum(['portfolio', 'shortlist', 'participants', 'my_data']),
   }),
   coupon_issued: z.object({
@@ -90,6 +101,17 @@ export const EVENTS = {
       .max(60), // a notification kind such as initiative.joined
   }),
   share_card_created: z.object({ format: z.enum(['story', 'post']), channel: z.enum(['native_share', 'download']) }),
+  // Never the address, the message or the stack: they may hold a name, a code or a token.
+  server_error: z.object({ route, route_type: z.enum(['render', 'route', 'action', 'proxy']), digest }),
+  client_error: z.object({
+    route,
+    name: z
+      .string()
+      .max(60)
+      .regex(/^[A-Za-z_$][\w$]*$/)
+      .catch('Error'),
+    digest,
+  }),
 } as const
 
 export type EventName = keyof typeof EVENTS
@@ -104,6 +126,7 @@ export const CLIENT_EVENTS = [
   'notification_opened',
   'share_card_created',
   'attendance_marked', // `mark_attendance` is a browser call (P3 §5.7)
+  'client_error', // only through reportClientError, which has limits (P7 §5.10)
 ] as const satisfies readonly EventName[]
 export type ClientEventName = (typeof CLIENT_EVENTS)[number]
 export const isClientEvent = (name: string): name is ClientEventName =>

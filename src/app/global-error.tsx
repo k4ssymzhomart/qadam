@@ -1,10 +1,12 @@
 'use client'
 // Replaces the root layout when it fails, so next-intl is unavailable here: the only hard-coded copy besides
 // public/offline.html (P1 §6.6; allowlisted in tests/unit/boundaries.test.ts).
+import { useErrorReport } from '@/features/analytics/use-error-report'
 import { inter } from './fonts'
 import './globals.css'
 
-export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
+export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
+  useErrorReport(error)
   return (
     <html lang="ru" className={inter.variable}>
       <body>
