@@ -3,6 +3,7 @@ import { DisplaySection } from './_sections/display'
 import { FilesSection } from './_sections/files'
 import { FoundationSection } from './_sections/foundation'
 import { InputsSection } from './_sections/inputs'
+import { LaunchSection } from './_sections/launch'
 import { OverlaysSection } from './_sections/overlays'
 import { ShellSection } from './_sections/shell'
 import { VolunteerSection } from './_sections/volunteer'
@@ -25,6 +26,7 @@ export default function GalleryPage() {
       <WorksSection />
       <FilesSection />
       <CabinetsSection />
+      <LaunchSection />
     </main>
   )
 }

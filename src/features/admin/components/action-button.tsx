@@ -13,7 +13,7 @@ type ActionButtonProps = {
   /** The toast after success */
   done: string
   /** Asks first; without it the action runs on the tap */
-  confirm?: { art: ArtName; title: string; body: string; label?: string }
+  confirm?: { art: ArtName; title: string; body: string; label?: string; guarded?: boolean }
   variant?: ButtonVariant
   size?: ButtonSize
   onDone?: () => void
@@ -67,6 +67,7 @@ export function ActionButton({
           title={confirm.title}
           body={confirm.body}
           confirmLabel={confirm.label ?? label}
+          guarded={confirm.guarded}
           onConfirm={run}
         />
       )}

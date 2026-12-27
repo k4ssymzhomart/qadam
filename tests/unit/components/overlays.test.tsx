@@ -81,20 +81,26 @@ describe('Sheet and Dialog', () => {
   })
 
   it('closes on a backdrop tap when dismissible and ignores Esc and the backdrop when not', () => {
+    vi.useFakeTimers({ toFake: ['performance'] })
     const onClose = vi.fn()
     const { rerender } = renderWithIntl(<Dialog open onClose={onClose} title="Пригласить" data-testid="dialog" />)
     const dialog = screen.getByTestId('dialog')
+    const beside = () => {
+      fireEvent.pointerDown(dialog)
+      fireEvent.click(dialog)
+    }
+    beside() // the second tap of a double tap on what has opened it
+    expect(onClose).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(501)
     fireEvent.pointerDown(screen.getByRole('heading', { name: 'Пригласить' }))
     fireEvent.click(dialog) // a press that started inside does not count
     expect(onClose).not.toHaveBeenCalled()
-    fireEvent.pointerDown(dialog)
-    fireEvent.click(dialog)
+    beside()
     expect(onClose).toHaveBeenCalledTimes(1)
 
     rerender(intl(<Dialog open onClose={onClose} title="Пригласить" dismissible={false} data-testid="dialog" />))
     fireEvent(dialog, cancelEvent())
-    fireEvent.pointerDown(dialog)
-    fireEvent.click(dialog)
+    beside()
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
@@ -290,6 +296,39 @@ describe('ConfirmSheet', () => {
     rerender(intl(<ConfirmSheet {...props} />))
     fireEvent.click(screen.getByRole('button', { name: ru.ui.cancel }))
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('guarded: neither the second half of a double tap nor a key that is held down answers', () => {
+    vi.useFakeTimers()
+    const onConfirm = vi.fn()
+    const props = {
+      art: 'alarm',
+      title: 'Остановить кампанию?',
+      body: 'Сканер перестанет принимать купоны.',
+      confirmLabel: 'Остановить',
+      onClose: () => {},
+      onConfirm,
+      guarded: true,
+    } as const
+    const { rerender } = renderWithIntl(<ConfirmSheet {...props} open />)
+    const confirm = screen.getByTestId('confirm-sheet-confirm')
+    const cancel = screen.getByTestId('confirm-sheet-cancel')
+    const shut = () => [confirm, cancel].map((button) => button.classList.contains('pointer-events-none'))
+
+    expect(shut()).toEqual([true, true])
+    fireEvent.click(confirm) // a second Enter is a click as well
+    expect(onConfirm).not.toHaveBeenCalled()
+
+    act(() => vi.advanceTimersByTime(600))
+    expect(shut()).toEqual([false, false])
+    expect(fireEvent.keyDown(confirm, { key: 'Enter', repeat: true })).toBe(false) // no click follows
+    expect(fireEvent.keyDown(confirm, { key: 'Enter' })).toBe(true)
+    fireEvent.click(confirm)
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+
+    rerender(intl(<ConfirmSheet {...props} open={false} />))
+    rerender(intl(<ConfirmSheet {...props} open />))
+    expect(shut()).toEqual([true, true]) // each time it is asked
   })
 })
 

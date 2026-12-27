@@ -36,4 +36,14 @@ describe('3D art registry (docs/02 §4)', () => {
     expect(usesOffFilter('sneaker', true)).toBe(true)
     expect(usesOffFilter('tab-home', true)).toBe(false)
   })
+
+  it('takes the small file where there is one, up to 40 px', () => {
+    for (const name of ['key', 'nametag'] as const) {
+      expect(artSrc(name, false, 40)).toBe(`/art/${name}-120.webp`)
+      expect(existsSync(`public${artSrc(name, false, 40)}`), name).toBe(true)
+      expect(artSrc(name, false, 64)).toBe(`/art/${name}.webp`)
+    }
+    expect(artSrc('gift', false, 40)).toBe('/art/gift.webp')
+    expect(artSrc('tab-home', true, 24)).toBe('/art/tab-home-off.webp')
+  })
 })

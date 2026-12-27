@@ -49,6 +49,8 @@ type Own = {
 export type DialogProps = Own & Omit<ComponentPropsWithoutRef<'dialog'>, keyof Own | 'onCancel'>
 
 const EXIT_MS = 200 // docs/02 §5.4.1: 200 ms ease-exit out
+/** The second tap of a quick double tap falls beside the sheet that the first one has opened, and would close it at once. */
+const DOUBLE_TAP_MS = 500
 const FIELD = [
   'input:not([type="hidden"]):not(:disabled)',
   'select:not(:disabled)',
@@ -140,6 +142,7 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement>(null)
   const text = useRef<HTMLDivElement>(null)
   const pressOnBackdrop = useRef(false)
+  const shownAt = useRef(0)
   const titleId = useId()
   const descriptionId = useId()
 
@@ -151,6 +154,7 @@ export function Dialog({
       if (!dialog.open) {
         focusPressed()
         dialog.showModal()
+        shownAt.current = performance.now()
         if (text.current) text.current.scrollTop = 0 // another text may have been read here
         focusInitial(dialog)
       }
@@ -190,7 +194,8 @@ export function Dialog({
 
   // A tap on the backdrop targets the <dialog> itself; the inner wrapper covers the whole box.
   function handlePointerDown(event: PointerEvent<HTMLDialogElement>) {
-    pressOnBackdrop.current = event.target === event.currentTarget
+    pressOnBackdrop.current =
+      event.target === event.currentTarget && performance.now() - shownAt.current > DOUBLE_TAP_MS
   }
   function handleClick(event: MouseEvent<HTMLDialogElement>) {
     const onBackdrop = pressOnBackdrop.current && event.target === event.currentTarget
