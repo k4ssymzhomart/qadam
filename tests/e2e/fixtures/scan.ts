@@ -143,6 +143,21 @@ export async function giveCamera(
         pen.fillRect(0, 0, 720, 960)
         if (held) pen.drawImage(held, 160, 280, 400, 400)
       }
+      const eye = Object.assign(document.createElement('canvas'), { width: 36, height: 48 }).getContext('2d')!
+      /** WebKit on Linux now and then stays with the first frame of a painted stream. Given the stream again, it moves on. */
+      const reachTheVideo = async () => {
+        for (let tries = 0; tries < 5; tries++) {
+          await new Promise((resolve) => setTimeout(resolve, 1_000))
+          const video = document.querySelector('video')
+          if (!video?.srcObject) return
+          eye.drawImage(video, 0, 0, 36, 48)
+          if (eye.getImageData(0, 0, 36, 48).data.some((value, i) => i % 4 === 0 && value > 200)) return // white paper
+          const stream = video.srcObject
+          video.srcObject = null
+          video.srcObject = stream
+          await video.play().catch(() => {})
+        }
+      }
       const camera: PaintedCamera = {
         asked: 0,
         fault,
@@ -153,6 +168,7 @@ export async function giveCamera(
           image.src = picture
           await image.decode()
           held = image
+          void reachTheVideo()
         },
       }
       const getUserMedia = async () => {
