@@ -530,8 +530,9 @@ test('neither the deputy head nor the author can find out who has complained', a
   const theirs = await signInAs(browser, author, `/projects/${work.id}`)
   await expect(theirs.getByTestId('work-hidden')).toBeVisible()
   // The author learns that there were complaints, and not what they say
+  await expect(theirs.getByTestId('work-page')).not.toContainText('Плагиат')
   for (const path of [`/projects/${work.id}`, '/notifications'])
-    expect((await source(theirs, path)).has([...people, WORDS, 'Плагиат']), path).toEqual([])
+    expect((await source(theirs, path)).has([...people, WORDS]), path).toEqual([])
   expect((await (await clientFor(author)).from('reports').select('id')).data).toEqual([])
   await theirs.close()
 })

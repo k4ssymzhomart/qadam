@@ -58,9 +58,9 @@ const modules = {
   'src/features/profile/actions.ts': await import('@/features/profile/actions'),
   'src/features/reports/actions.ts': await import('@/features/reports/actions'),
   'src/features/reviews/actions.ts': await import('@/features/reviews/actions'),
+  'src/features/reviews/decide-student.ts': await import('@/features/reviews/decide-student'),
   'src/features/search/actions.ts': await import('@/features/search/actions'),
   'src/features/teams/actions.ts': await import('@/features/teams/actions'),
-  'src/features/reviews/decide-student.ts': await import('@/features/reviews/decide-student'),
   'src/features/volunteer/actions.ts': await import('@/features/volunteer/actions'),
   'src/features/works/actions.ts': await import('@/features/works/actions'),
 }
