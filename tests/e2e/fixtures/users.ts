@@ -39,6 +39,17 @@ export const surname = () =>
     .join('')
     .slice(0, 12)}`
 
+/**
+ * One after another. A teacher and their students share rows of `hours_ledger`: at the same moment one deletion would now and
+ * then wait for the other, until Postgres ends it with a deadlock.
+ */
+export async function deleteUsers(ids: readonly string[]) {
+  for (const id of ids) {
+    const { error } = await service.auth.admin.deleteUser(id)
+    if (error) throw error
+  }
+}
+
 const person = { p_first_name: 'Айгерим', p_last_name: 'Тестова', p_accept_terms: true, p_privacy_version: '2026-12' }
 
 /** Students nobody has confirmed. The deputy head sees the 50 who wait longest, so a few runs would fill the page. */
@@ -48,7 +59,7 @@ export async function dropWaiting() {
   // An issued certificate keeps its owner in the database
   const { error } = await service.from('certificates').delete().in('recipient_id', ids)
   if (error) throw error
-  for (const { error } of await Promise.all(ids.map((id) => service.auth.admin.deleteUser(id)))) if (error) throw error
+  await deleteUsers(ids)
 }
 
 export async function createStudent({ grade = 10, verified = true, lastName = 'Тестова' } = {}): Promise<TestUser> {

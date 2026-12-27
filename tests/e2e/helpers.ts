@@ -137,6 +137,13 @@ export async function squeezed(page: Page): Promise<string[]> {
   })
 }
 
+/** What a student has earned is celebrated over /me, once on a device (P7-S13). Only for somebody with a medal. */
+export async function closeMedals(page: Page) {
+  const moment = page.getByTestId('medal-celebration')
+  await moment.getByRole('button').last().click()
+  await expect(moment).toHaveCount(0)
+}
+
 /** Chooses a picture-like radio (its input is transparent) inside a sheet, once the sheet has stopped moving. */
 export async function pick(radio: Locator) {
   await radio.scrollIntoViewIfNeeded()

@@ -51,8 +51,8 @@ async function press(row: Locator) {
 }
 
 /** An item of «···»: a popover on a computer, a sheet on a phone. */
-async function chooseInMenu(page: Page, row: Locator, item: string) {
-  await row.getByTestId('attendance-row-menu').click()
+async function chooseInMenu(page: Page, row: Locator, item: string, menu = 'attendance-row-menu') {
+  await row.getByTestId(menu).click()
   await page.getByRole('menuitem', { name: item }).click()
 }
 
@@ -66,8 +66,8 @@ async function chooseWalkIn(page: Page, student: Participant, name: string) {
   await expect(page.getByTestId('attendance-walkin-student')).toContainText(name)
 }
 
-async function setHours(page: Page, row: Locator, hours: string, reason: string) {
-  await chooseInMenu(page, row, 'Изменить часы')
+async function setHours(page: Page, row: Locator, hours: string, reason: string, menu?: string) {
+  await chooseInMenu(page, row, 'Изменить часы', menu)
   const sheet = page.getByTestId('attendance-hours-sheet')
   await expect(sheet).toBeVisible()
   await page.getByTestId('attendance-hours-value').fill(hours)
@@ -694,10 +694,18 @@ test('after the confirmation only the school corrects hours, for a week', async 
   const school = await signInAs(browser, ZAVUCH, boardOf(action))
   const row = rowOf(school, signupId)
   await expect(row).toContainText(`Сообщение об ошибке: ${report}`)
-  await row.getByTestId('attendance-row-menu').click()
-  await expect(school.getByRole('menuitem')).toHaveText(['Изменить часы']) // the mark itself stays
+  // P7-S6: hours and certificate change together, so hours alone only when no valid certificate names them
+  await row.getByTestId('certificate-menu').click()
+  await expect(school.getByRole('menuitem')).toHaveText(['Открыть проверку', 'Исправить грамоту', 'Отозвать грамоту'])
   await school.keyboard.press('Escape')
-  await setHours(school, row, '1', 'ушёл через час')
+  const issued = await service.from('certificates').select('code').eq('signup_id', signupId!).single()
+  const revoked = await (
+    await clientFor(ZAVUCH)
+  ).rpc('revoke_certificate', { p_code: issued.data!.code, p_reason: 'часы посчитаны неверно' })
+  expect(revoked.error).toBeNull()
+  await school.reload()
+  await expect(row).toContainText('Грамота отозвана')
+  await setHours(school, row, '1', 'ушёл через час', 'certificate-menu')
   await expect(row).toContainText('+1 ч')
   const { data: ledger } = await service
     .from('hours_ledger')
@@ -719,8 +727,9 @@ test('after the confirmation only the school corrects hours, for a week', async 
   const aged = await service.from('initiative_signups').update({ confirmed_at: longAgo }).eq('id', signupId!)
   expect(aged.error).toBeNull()
   await school.reload()
-  await expect(row).toBeVisible()
-  await expect(school.getByTestId('attendance-row-menu')).toHaveCount(0)
+  await row.getByTestId('certificate-menu').click()
+  // The certificate says 3 hours and the account holds 1, so it does not come back; a corrected one can be given (P7 G9)
+  await expect(school.getByRole('menuitem')).toHaveText(['Открыть проверку', 'Исправить грамоту'])
   await school.close()
 })
 

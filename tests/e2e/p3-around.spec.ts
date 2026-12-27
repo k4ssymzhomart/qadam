@@ -13,7 +13,7 @@ import {
   service,
   type TestUser,
 } from './fixtures/users'
-import { hydrated, overflows, smallTargets, squeezed } from './helpers'
+import { closeMedals, hydrated, overflows, smallTargets, squeezed } from './helpers'
 
 test.afterEach(dropWaiting)
 
@@ -226,6 +226,7 @@ test('hours: what is confirmed, what waits, and one report about a mistake', asy
   await expect(page.getByTestId('home-title')).toHaveText('Что дальше?')
   await expect(page.getByTestId('home-hours-card')).toContainText('Ждёт подтверждения: 1,5 ч')
   await open(page, '/me')
+  await closeMedals(page)
   const row = (id: string) => page.locator(`[data-testid="hours-row"][data-id="${id}"]`)
   await expect(page.getByTestId('hours-row')).toHaveCount(2)
   await expect(row(signup)).toContainText(confirmed.title)
@@ -281,6 +282,7 @@ test('the first certificate is celebrated once and stays in the list', async ({ 
     'Новая грамота',
   )
   await open(page, '/me')
+  await closeMedals(page)
   await expect(page.getByTestId('me-certificates-row')).toContainText('Грамоты · 1')
   await page.getByTestId('me-certificates-row').click()
   const party = page.getByTestId('first-certificate')

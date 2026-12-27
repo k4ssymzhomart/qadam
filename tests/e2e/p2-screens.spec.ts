@@ -10,7 +10,7 @@ import {
   SCHOOL_CODE,
   seeded,
 } from './fixtures/users'
-import { BASE_URL, hydrated } from './helpers'
+import { BASE_URL, closeMedals, hydrated } from './helpers'
 
 // @screens (run on demand: SCREENS=1 pnpm test:e2e p2-screens): sign-in and onboarding in docs/screens/P2/.
 const DIR = 'docs/screens/P2'
@@ -157,6 +157,7 @@ test.describe('@screens P2', () => {
     await signIn(page, account('aru@binom.test'))
     await page.goto('/me')
     await hydrated(page)
+    await closeMedals(page)
     await shot(page, 'me-student')
     await page.getByTestId('me-avatar').click()
     await shot(page, 'me-avatar', PHONE_AND_DESKTOP)
