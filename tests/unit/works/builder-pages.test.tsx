@@ -128,7 +128,9 @@ describe('/projects/[id]/edit', () => {
   it('answers a visit by address with a 404, and does not hold up a tap in the app', async () => {
     getWorkForm.mockResolvedValue(null)
     await expect(openLayout()).rejects.toThrow('NOT FOUND')
-    request = new Headers({ 'sec-fetch-dest': 'empty' })
+    request = new Headers({ 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'empty' }) // through the service worker
+    await expect(openLayout()).rejects.toThrow('NOT FOUND')
+    request = new Headers({ 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' })
     await expect(openLayout()).resolves.toBeTruthy()
   })
 })
