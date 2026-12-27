@@ -33,12 +33,18 @@ const found = (...groups: SearchGroup[]): Answer => ({ ok: true, data: groups })
 async function open(props: { sections?: SearchSection[]; student?: boolean } = {}) {
   vi.resetModules()
   const { SearchScreen } = await import('@/features/search/components/search-screen')
-  const ui = (
+  const pageOf = (viewerId: string) => (
     <Navigates>
-      <SearchScreen sections={props.sections ?? STUDENT} student={props.student ?? true} home="/home" />
+      <SearchScreen
+        viewerId={viewerId}
+        sections={props.sections ?? STUDENT}
+        student={props.student ?? true}
+        home="/home"
+      />
     </Navigates>
   )
-  return { ...renderWithIntl(ui), ui }
+  const ui = pageOf('aru')
+  return { ...renderWithIntl(ui), ui, pageOf }
 }
 const field = () => screen.getByTestId<HTMLInputElement>('search-input')
 const type = (value: string) => fireEvent.change(field(), { target: { value } })
@@ -370,6 +376,21 @@ describe('analytics', () => {
     expect(router.push.mock.calls[0]![0]).not.toContain('q=')
     unmount()
     expect(trackClientEvent.mock.calls[0]![1]).toMatchObject({ clicked: true })
+  })
+
+  it('somebody else who signs in without a new page finds nothing of it, and asks for themselves', async () => {
+    const { pageOf, unmount } = await open()
+    searchAll.mockResolvedValueOnce(found(works('secret')))
+    await search('омаров')
+    expect(titles()).toEqual(['secret'])
+    unmount()
+
+    searchAll.mockResolvedValueOnce(found())
+    renderWithIntl(pageOf('dana')) // Back, with the word still in the address
+    expect(titles()).toEqual([])
+    await wait(0)
+    expect(asked()).toEqual(['омаров', 'омаров'])
+    expect(titles()).toEqual([])
   })
 
   it('whoever comes back finds the list at once, without a question', async () => {

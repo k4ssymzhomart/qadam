@@ -36,6 +36,8 @@ const DEBOUNCE = 250 // docs/03 §15.1
 const FOUND = [0, 1, 3, 6, 11]
 
 type SearchScreenProps = {
+  /** Whose answers these are */
+  viewerId: string
   /** Where this person can find anything */
   sections: SearchSection[]
   /** Students are «ты», everybody else «вы» */
@@ -55,7 +57,7 @@ const isSame = (a: string, b: string) =>
  * /search (docs/02 §7.34) [F5.1]. The address holds the text and the chip, so a reload and Back give the same list; the
  * page itself is never asked again. What is typed goes to the search and to this device, nowhere else.
  */
-export function SearchScreen({ sections, student, home }: SearchScreenProps) {
+export function SearchScreen({ viewerId, sections, student, home }: SearchScreenProps) {
   const t = useTranslations('search')
   const tUi = useTranslations('ui')
   const tErrors = useTranslations('errors')
@@ -108,7 +110,7 @@ export function SearchScreen({ sections, student, home }: SearchScreenProps) {
     setRecent(rememberSearch(q, run.current?.kept))
     if (run.current) run.current.kept = q
   }
-  const { answer, asking, failed, retry } = useSearch(q, onAnswer)
+  const { answer, asking, failed, retry } = useSearch(viewerId, q, onAnswer)
 
   const settle = (typed: string) => {
     const next = tidySearch(typed)

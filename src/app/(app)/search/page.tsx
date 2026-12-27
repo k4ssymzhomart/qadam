@@ -13,5 +13,12 @@ export async function generateMetadata(): Promise<Metadata> {
 /** /search for every role (P5-S14). */
 export default async function SearchPage() {
   const viewer = await requireViewer()
-  return <SearchScreen sections={sectionsFor(viewer)} student={viewer.role === 'student'} home={roleHome(viewer)} />
+  return (
+    <SearchScreen
+      viewerId={viewer.id}
+      sections={sectionsFor(viewer)}
+      student={viewer.role === 'student'}
+      home={roleHome(viewer)}
+    />
+  )
 }

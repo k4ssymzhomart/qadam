@@ -9,16 +9,20 @@ import type { SearchGroup } from './types'
 /** Every section at once, so the chips answer without asking again */
 export type SearchAnswer = { q: string; groups: SearchGroup[] }
 
-/** For whoever comes back from a result: the list is there at once, and the page finds its place again. */
-let last: SearchAnswer | null = null
+/**
+ * For whoever comes back from a result: the list is there at once, and the page finds its place again. Only for them: when
+ * a session has ended, somebody else may sign in without a new page.
+ */
+let last: { viewerId: string; answer: SearchAnswer } | null = null
+const kept = (viewerId: string, q: string) => (last?.viewerId === viewerId && last.answer.q === q ? last.answer : null)
 
 /**
  * Asks for `q` when there is enough of it. One question is on its way at a time and only the newest waits, because Next
  * sends Server Actions one after another: on a slow network every word on the way would otherwise hold up the last one.
  */
-export function useSearch(q: string, onAnswer: (answer: SearchAnswer) => void) {
+export function useSearch(viewerId: string, q: string, onAnswer: (answer: SearchAnswer) => void) {
   const online = useOnline()
-  const [answer, setAnswer] = useState(() => (last?.q === q ? last : null))
+  const [answer, setAnswer] = useState(() => kept(viewerId, q))
   const [failed, setFailed] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const turn = useRef(Promise.resolve())
@@ -47,15 +51,16 @@ export function useSearch(q: string, onAnswer: (answer: SearchAnswer) => void) {
       })
       if (over) return // an older answer never replaces a newer one
       if (!result?.ok) return setFailed(wanted)
-      last = { q: wanted, groups: result.data }
-      setAnswer(last)
-      answered(last)
+      const next = { q: wanted, groups: result.data }
+      last = { viewerId, answer: next }
+      setAnswer(next)
+      answered(next)
     }
     turn.current = ask()
     return () => {
       over = true
     }
-  }, [wanted, open, online, attempt])
+  }, [viewerId, wanted, open, online, attempt])
 
   const lost = open && (!online || failed === wanted)
   return {
