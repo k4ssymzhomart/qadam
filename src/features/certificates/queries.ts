@@ -1,15 +1,16 @@
-// The reader's own certificates (P5 §6.2.12). The PDF, the link and the public page come in P7. The snapshot also holds the
-// legal name of whoever signed: only the school and the names of the partners leave the server.
+// The reader's own certificates (P5 §6.2.12, P7-S1). The snapshot also holds the legal name of whoever signed: only the
+// school, the partners with their seals and the place leave the server.
 import 'server-only'
 import type { Locale } from '@/i18n/locales'
 import type { Viewer } from '@/lib/auth/viewer'
 import { formatDateWithYear } from '@/lib/dates'
 import { createClient } from '@/lib/supabase/server'
-import type { Json } from '@/lib/supabase/types'
+import { fieldsOf, partnersIn, schoolIn } from './snapshot'
 import type { CertificateItem } from './types'
 
-async function readMine(id: string) {
-  const supabase = await createClient()
+type Client = Awaited<ReturnType<typeof createClient>>
+
+async function readMine(supabase: Client, id: string) {
   const { data, error } = await supabase
     .from('certificates')
     .select('id, code, kind, status, title, hours, issued_at, snapshot')
@@ -23,20 +24,11 @@ async function readMine(id: string) {
 }
 type Row = Awaited<ReturnType<typeof readMine>>[number]
 
-type Names = { [name: string]: Json | undefined }
-const isNames = (value: Json | undefined): value is Names =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-/** `private.issue_certificate` writes «ru, kk, en» for the school and «name_ru, …» for a partner; Russian is always there. */
-const nameIn = (names: Json | undefined, prefix: '' | 'name_', locale: Locale): string => {
-  if (!isNames(names)) return ''
-  const name = names[`${prefix}${locale}`] || names[`${prefix}ru`]
-  return typeof name === 'string' ? name : ''
-}
-
-function toItem(row: Row, locale: Locale): CertificateItem {
-  const snapshot = isNames(row.snapshot) ? row.snapshot : {}
-  const partners = Array.isArray(snapshot.partners) ? snapshot.partners : []
-  const school = nameIn(snapshot.school, '', locale)
+function toItem(row: Row, supabase: Client, locale: Locale): CertificateItem {
+  const snapshot = fieldsOf(row.snapshot)
+  const school = schoolIn(snapshot.school, locale)
+  const partners = partnersIn(supabase, snapshot.partners, locale)
+  const seal = partners.find(({ name }) => name === school)?.sealUrl ?? null
   return {
     id: row.id,
     code: row.code,
@@ -44,14 +36,17 @@ function toItem(row: Row, locale: Locale): CertificateItem {
     revoked: row.status === 'revoked',
     title: row.title,
     hours: row.hours,
+    place: typeof snapshot.place === 'number' ? snapshot.place : null,
     issuedOn: formatDateWithYear(row.issued_at, locale),
     school,
-    // The school stands among the partners as well, for its seal.
-    partners: partners.map((partner) => nameIn(partner, 'name_', locale)).filter((name) => name && name !== school),
+    partners: [{ name: school, sealUrl: seal }, ...partners.filter(({ name }) => name !== school)].filter(
+      ({ name }) => name,
+    ),
   }
 }
 
 /** Newest first, revoked ones too. The segments of the page are cut from it in the browser (`SEGMENT_KINDS`). */
 export async function getMyCertificates(viewer: Viewer, locale: Locale): Promise<CertificateItem[]> {
-  return (await readMine(viewer.id)).map((row) => toItem(row, locale))
+  const supabase = await createClient()
+  return (await readMine(supabase, viewer.id)).map((row) => toItem(row, supabase, locale))
 }

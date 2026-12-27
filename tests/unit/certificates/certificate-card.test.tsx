@@ -14,6 +14,7 @@ const certificate: CertificateItem = {
   revoked: false,
   title: 'Качество воды в реке Есиль',
   hours: null,
+  place: null,
   issuedOn: '18 декабря 2026 г.',
   school: 'BINOM School',
   partners: [],

@@ -8,6 +8,7 @@ import { defaultGrantExpiry } from '@/features/admin/grant-expiry'
 import { AttendanceBoard } from '@/features/attendance/components/attendance-board'
 import { NotCurator } from '@/features/attendance/components/not-curator'
 import { getAttendanceBoard } from '@/features/attendance/queries'
+import { getInitiativeCertificates } from '@/features/certificates/awards'
 import { InitiativeFormScreen } from '@/features/volunteer/components/initiative-form-screen'
 import { ProposalPage } from '@/features/volunteer/components/proposal-page'
 import { RefreshOnReturn } from '@/features/volunteer/components/refresh-on-return'
@@ -66,6 +67,11 @@ export default async function InitiativePage({ params, searchParams }: Props) {
       // for «Добавить без записи» and «Назначить координатора», which only an open action has
       students={view.status === 'published' ? await getSchoolStudents(viewer, locale) : []}
       untilLabel={until && `${formatDate(until, locale)}, ${formatTime(until, locale)}`}
+      certificates={
+        view.mode === 'curator' && view.certificatesIssued > 0
+          ? await getInitiativeCertificates(viewer, id, locale)
+          : undefined
+      }
     />
   )
 }

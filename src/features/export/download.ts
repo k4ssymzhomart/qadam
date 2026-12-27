@@ -18,7 +18,7 @@ export function fileNameOf(disposition: string | null): string | null {
 }
 
 /** Safari saves a Blob only from a link that stands in the page, and reads it after the click: the address stays a while. */
-function save(file: Blob, name: string) {
+export function save(file: Blob, name: string) {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(file)
   link.download = name

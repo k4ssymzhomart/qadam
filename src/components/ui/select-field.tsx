@@ -10,7 +10,14 @@ import { OptionRow } from './option-row'
 import { SearchField } from './search-field'
 import { Sheet } from './sheet'
 
-export type SelectOption = { value: string; label: string; description?: string; art?: ArtName }
+export type SelectOption = {
+  value: string
+  label: string
+  description?: string
+  art?: ArtName
+  /** In the list, so that nobody looks for it, but not to be chosen; `description` says why */
+  disabled?: boolean
+}
 
 type SelectFieldProps = {
   label: string
@@ -153,6 +160,7 @@ export function SelectField({
                     label={o.label}
                     description={o.description}
                     art={o.art}
+                    disabled={o.disabled}
                     inputValue={o.value}
                     checked={o.value === (marked ?? value)}
                     onChange={() => open && setMarked(o.value)}

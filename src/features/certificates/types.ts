@@ -1,4 +1,4 @@
-// Certificates of the person who holds them (P5; P7 adds the PDF, the link and the QR).
+// Certificates of the person who holds them (P5, P7).
 import type { Database } from '@/lib/supabase/types'
 
 export type CertificateKind = Database['public']['Enums']['certificate_kind']
@@ -11,6 +11,8 @@ export const SEGMENT_KINDS: Record<Exclude<CertificateSegment, 'all'>, readonly 
   projects: ['project_defense'],
   hackathons: ['hackathon'],
 }
+/** Without a seal `PartnerSeals` shows the name. */
+export type CertificatePartner = { name: string; sealUrl: string | null }
 /** docs/02 §5.7.6. School and partners as they were on the day of issue. */
 export type CertificateItem = {
   id: string
@@ -19,7 +21,10 @@ export type CertificateItem = {
   revoked: boolean
   title: string
   hours: number | null
+  /** «1 место», of an award for the winners of a hackathon */
+  place: number | null
   issuedOn: string
   school: string
-  partners: string[]
+  /** Whose seals it bears: the school first, although it may have none */
+  partners: CertificatePartner[]
 }

@@ -46,14 +46,14 @@ export function CertificatePicture({
   return (
     <div
       data-surface="violet"
-      // overflow-clip, not hidden: only so the picture may become taller than its ratio
+      // No overflow here: `hidden` would keep the picture at its ratio, and with `clip` Safari makes it 64 px too tall
       className={cn(
-        '@container relative isolate flex aspect-4/3 flex-col gap-2 overflow-clip rounded-option bg-violet p-4 text-white',
+        '@container relative isolate flex aspect-4/3 flex-col gap-2 rounded-option bg-violet p-4 text-white',
         className,
       )}
     >
       {/* Its quiet part begins under the medal at any height: in px, because the medal does not grow with the text */}
-      <RepsPattern scale="sm" quiet="bottom" className="bottom-auto h-[128px]" />
+      <RepsPattern scale="sm" quiet="bottom" className="bottom-auto h-[128px] rounded-option" />
       <Art name={CERTIFICATE_ART[kind]} size={ART} className="self-end" />
       <div className="mt-auto flex flex-col gap-0.5 @max-[14rem]:hyphens-auto">
         <p className="text-small-strong wrap-anywhere">{t(`kind.${kind}`)}</p>
