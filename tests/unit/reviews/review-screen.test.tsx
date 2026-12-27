@@ -363,6 +363,38 @@ describe('a review: from work to work', () => {
   })
 })
 
+describe('a review: the arrow in the header', () => {
+  const arrow = () => screen.getByRole('button', { name: ru.ui.back })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('leads back to where the teacher came from, with the filters of the list', async () => {
+    vi.stubGlobal('navigation', { canGoBack: true })
+    show()
+    await press(arrow())
+    expect(router.back).toHaveBeenCalledOnce()
+    expect(router.push).not.toHaveBeenCalled()
+  })
+
+  it('opened from a link there is nothing to go back to: it leads to the queue and never out of the app', async () => {
+    vi.stubGlobal('navigation', { canGoBack: false })
+    show()
+    await press(arrow())
+    expect(router.push).toHaveBeenCalledExactlyOnceWith('/teacher/reviews')
+    expect(router.back).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [1, 'push'],
+    [2, 'back'],
+  ] as const)('a browser that only counts its pages (Safari before 26): %i → %s', async (pages, way) => {
+    vi.stubGlobal('navigation', undefined)
+    vi.spyOn(window.history, 'length', 'get').mockReturnValue(pages)
+    show()
+    await press(arrow())
+    expect(router[way]).toHaveBeenCalledOnce()
+  })
+})
+
 describe('a review: a hidden work (G2)', () => {
   it('a teacher reads why; whoever moderates goes to the reports first', () => {
     const { refresh } = show({ hidden: 'reports' })
