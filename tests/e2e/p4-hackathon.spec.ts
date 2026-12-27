@@ -354,8 +354,7 @@ test('the keyboard goes through the form without a stop behind the bar below it'
       return {
         id: control.id || control.getAttribute('aria-label') || control.tagName,
         end: bar.contains(control),
-        // One pixel for Safari, which scrolls to the words in a field and not to its edge
-        hidden: control.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 1,
+        hidden: control.getBoundingClientRect().bottom > bar.getBoundingClientRect().top,
       }
     })
     done = end
