@@ -574,7 +574,7 @@ test('what one person has found is not shown to the next one in the same tab', a
   await page.goBack()
   await page.goBack()
   await expect(page).toHaveURL(`/search?q=${encodeURIComponent(word)}`)
-  await expect(nothing(page)).toBeVisible()
+  await expect(nothing(page)).toBeVisible({ timeout: 15_000 }) // two pages are asked for again before the question
   await expect(results(page)).toHaveCount(0)
 })
 

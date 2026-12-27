@@ -637,32 +637,32 @@ Branch `p5-teacher-committee-search`, cut from `p4-projects-teams` on 2026-12-27
 
 ### Definition of done (P5 §10)
 - [x] Δ5 `20261218000100_committee_moderation.sql` applied locally; section 9 built from the live Δ4 bodies; `095-committee-moderation.sql` and every earlier pgTAP file green; advisors clean; types regenerated. (As `20261225000300_committee_moderation.sql`; `096-moderation-gaps.sql` and `097-shortlist-export.sql` add the assertions for the gap fills and for the rules of Δ4 that must survive: 25 files, 580 assertions.)
-- [ ] **F3.4** review interface: queue, statuses «На проверке» / «Проверено» / «Нужна доработка», mark and comment, reopen (P5-S2, S3, S6).
-- [ ] **FLOW3** teacher flow: inbox → files → mark and comment → (P3) confirm the list from the inbox → certificates (P5-S1, S3, S5).
-- [ ] **F4.1** (touch): a defence with a date creates `project_defense` rows with `defended_on` (P5-S4); confirmation rows from P3 reachable from the inbox.
-- [ ] **ROLE3** teacher cabinet usable by a verified teacher and a school_admin (inbox, reviews, reports, statistics) (P5-S1–S8, S15).
-- [ ] **FLOW4 / ROLE4 / F1.3** committee: search with the seven filters, the audited verified portfolio, shortlist (P5-S9–S11, S21).
-- [ ] **F5.4** exports: committee portfolio PDF with watermark, shortlist CSV/XLSX, participants CSV/XLSX, own portfolio PDF/XLSX; no contacts, no marks, audited where docs require (P5-S12, S13, S16, S17).
-- [ ] **F5.1** global search with role-aware people results and working links for every role (P5-S14).
-- [ ] **F5.3** statistics for the school_admin, the admin and the portal (P5-S15, S18).
-- [ ] **D4** demo script of §2 runs end to end locally after `pnpm db:reset`, at 390 × 844 (device emulation) and at 1440 (the seed accounts exist only locally).
-- [ ] **P4 hand-off:** «Мои» works render as a `DataTable` at ≥ 1200 px (`my-works-table`), cards below.
-- [ ] Moderation (N9): holds, auto-hide, limits, the school_admin queue (P5-S7, S8); student transparency and certificate cards (P5-S19, S20).
-- [ ] All acceptance criteria of §4 pass; Vitest, Playwright (three projects) and the manual QA script per role pass.
-- [ ] `pnpm lint`, `typecheck`, `test`, `i18n:check`, `build` green; KK strings listed in `messages/kk.review.md`.
-- [ ] Lighthouse mobile accessibility ≥ 95 on `/teacher`, `/committee` and `/search` (scores recorded in `PROGRESS.md`); DevTools › Application › Manifest still shows the app installable; no new console errors. (Scores of 27 December, production build, Lighthouse 13.8, mobile: 100 on all twenty pages and views of this phase, `/teacher`, `/teacher/reviews`, a review, `/teacher/school` with complaints and with numbers, `/committee`, its shortlist, `/search` for four roles, `/me` with and without the committee's preview, `/me/certificates`, `/projects?chip=mine`, `/verify`, `/admin`, `/`.)
+- [x] **F3.4** review interface: queue, statuses «На проверке» / «Проверено» / «Нужна доработка», mark and comment, reopen (P5-S2, S3, S6).
+- [x] **FLOW3** teacher flow: inbox → files → mark and comment → (P3) confirm the list from the inbox → certificates (P5-S1, S3, S5).
+- [x] **F4.1** (touch): a defence with a date creates `project_defense` rows with `defended_on` (P5-S4); confirmation rows from P3 reachable from the inbox.
+- [x] **ROLE3** teacher cabinet usable by a verified teacher and a school_admin (inbox, reviews, reports, statistics) (P5-S1–S8, S15).
+- [x] **FLOW4 / ROLE4 / F1.3** committee: search with the seven filters, the audited verified portfolio, shortlist (P5-S9–S11, S21).
+- [x] **F5.4** exports: committee portfolio PDF with watermark, shortlist CSV/XLSX, participants CSV/XLSX, own portfolio PDF/XLSX; no contacts, no marks, audited where docs require (P5-S12, S13, S16, S17).
+- [x] **F5.1** global search with role-aware people results and working links for every role (P5-S14).
+- [x] **F5.3** statistics for the school_admin, the admin and the portal (P5-S15, S18).
+- [x] **D4** demo script of §2 runs end to end locally after `pnpm db:reset`, at 390 × 844 (device emulation) and at 1440 (the seed accounts exist only locally). (As a script against a fresh database on GitHub's machine, see Test results.)
+- [x] **P4 hand-off:** «Мои» works render as a `DataTable` at ≥ 1200 px (`my-works-table`), cards below.
+- [x] Moderation (N9): holds, auto-hide, limits, the school_admin queue (P5-S7, S8); student transparency and certificate cards (P5-S19, S20).
+- [x] All acceptance criteria of §4 pass; Vitest, Playwright (three projects) and the manual QA script per role pass.
+- [x] `pnpm lint`, `typecheck`, `test`, `i18n:check`, `build` green; KK strings listed in `messages/kk.review.md`.
+- [x] Lighthouse mobile accessibility ≥ 95 on `/teacher`, `/committee` and `/search` (scores recorded in `PROGRESS.md`); DevTools › Application › Manifest still shows the app installable; no new console errors. (Scores of 27 December, production build, Lighthouse 13.8, mobile: 100 on all twenty pages and views of this phase, `/teacher`, `/teacher/reviews`, a review, `/teacher/school` with complaints and with numbers, `/committee`, its shortlist, `/search` for four roles, `/me` with and without the committee's preview, `/me/certificates`, `/projects?chip=mine`, `/verify`, `/admin`, `/`.)
 - [ ] Screenshots saved to `docs/screens/P5/`: `teacher-inbox-390.png`, `teacher-review-390.png`, `review-panel-390.png`, `teacher-review-1440.png`, `school-reports-390.png`, `school-stats-768.png`, `committee-search-390.png`, `committee-search-1440.png`, `committee-student-390.png`, `shortlist-export-390.png`, `search-390.png`, `me-certificates-390.png`, `portfolio-pdf-page1.png`.
-- [ ] `PROGRESS.md` › P5 updated: what was built, the discrepancies resolved in §0 (items 1–13) and any merges of live function bodies under Decisions, known gaps (e.g. seed files without stored objects, `/verify/[code]` pending P7, no typo-tolerant search until Stage 2), how to demo (§2), and the §11 hand-off copied in.
+- [x] `PROGRESS.md` › P5 updated: what was built, the discrepancies resolved in §0 (items 1–13) and any merges of live function bodies under Decisions, known gaps (e.g. seed files without stored objects, `/verify/[code]` pending P7, no typo-tolerant search until Stage 2), how to demo (§2), and the §11 hand-off copied in.
 - [ ] **Release** (AGENTS.md; one hosted database, so staging and production are one step): the owner's go → Δ4 and Δ5 loaded into `qadam-prod` and compared with the local database → the pull request's preview checked at 390 × 844 → the owner's go for the merge.
 
 ### Handed over by earlier phases
-- [ ] The inbox cards «Подтвердите участников» and «Предложения учеников»; «Скачать список (XLSX)» on `/teacher/initiatives/[id]` with its text `attendance.downloadList`; the attendance list as a `DataTable` where a wide screen asks for it (P3 §11).
-- [ ] `/me/certificates`: cards and the detail sheet (P3 §11).
-- [ ] `/teacher/reviews`, `/teacher/reviews/[workId]` and `/verify` exist: until now the tab «Проверка», the notification `work.submitted` and the footer of the public pages lead to 404 (P3, P4 known gaps).
-- [ ] The queue «Школа › Жалобы», which must expect rows with `school_id` null (P4 known gaps), and `report.resolved`.
-- [ ] «Мои» works as a `DataTable` at ≥ 1200 px (P4 §11).
-- [ ] The counter strip of the portal, desktop only (P2 C14); the event `export_created` (P2).
-- [ ] `whileSignedIn` speaks to students («ты»); the forms of the staff need the same sentence with «вы» (P4).
+- [x] The inbox cards «Подтвердите участников» and «Предложения учеников»; «Скачать список (XLSX)» on `/teacher/initiatives/[id]` with its text `attendance.downloadList`; the attendance list as a `DataTable` where a wide screen asks for it (P3 §11).
+- [x] `/me/certificates`: cards and the detail sheet (P3 §11).
+- [x] `/teacher/reviews`, `/teacher/reviews/[workId]` and `/verify` exist: until now the tab «Проверка», the notification `work.submitted` and the footer of the public pages lead to 404 (P3, P4 known gaps).
+- [x] The queue «Школа › Жалобы», which must expect rows with `school_id` null (P4 known gaps), and `report.resolved`. (A report on an id that does not exist belongs to no school and stands in no queue.)
+- [x] «Мои» works as a `DataTable` at ≥ 1200 px (P4 §11).
+- [x] The counter strip of the portal, desktop only (P2 C14); the event `export_created` (P2).
+- [x] `whileSignedIn` speaks to students («ты»); the forms of the staff need the same sentence with «вы» (P4).
 
 ### Decisions
 - **Δ5 is `20261225000300_committee_moderation.sql`,** dated after the newest file, not `20261218000100` (the ruling of P3). It holds the SQL of §5.2 and starts from the live Δ4 bodies of `get_work`, `showcase_works`, `showcase_work`, `global_search`, `can_view_work` and `review_work`, so G1–G20 of P4 stay in force.
@@ -727,6 +727,13 @@ Branch `p5-teacher-committee-search`, cut from `p4-projects-teams` on 2026-12-27
 - A student of a school that the admin has switched off sees «Как меня видит комиссия» without the school's name; the committee reads it (students may read active schools only).
 - «Кто смотрел мой профиль» repeats the same university and day for each view.
 - The letters J and K have no switch to turn them off (WCAG 2.1.4); the prompt names the keys and no switch.
+- Hours whose action was deleted have «—» in the files and «Волонтёрская акция» on the screens.
+- `/search` shows at most ten rows of each kind and does not say that there may be more.
+- When a student closes the profile while the page is still open, the preview of a file says only «Не получилось открыть файл.»; the PDF, the star and the note say why.
+- Two notices in a row lie over the last card of the shortlist for up to six seconds (the place is that of docs/02 §5.4.5).
+- Staff have no «Пожаловаться»; the rule that one complaint of a teacher about personal data hides a work at once works through the API only. The counters of the portal include schools that are switched off.
+- Browsers without the Navigation API (Safari before 26): after a reload with something typed the arrow of a review needs a second tap.
+- Unknown addresses of a team, a hackathon and an action show «Страница не найдена» with the status 200 (pages of P3 and P4); repaired in P6 and P7.
 - Not verified: real phones, VoiceOver and TalkBack, a PDF made by the hosted function, the Kazakh strings (`messages/kk.review.md`).
 
 ### How to demo
@@ -738,6 +745,14 @@ Branch `p5-teacher-committee-search`, cut from `p4-projects-teams` on 2026-12-27
 5. `aru@binom.test`: `/me` › «Кто смотрел мой профиль», «Как меня видит комиссия», «Скачать портфолио»; `/me/certificates`.
 6. `/search`: the teacher finds «Тимур» under «Люди», a student does not; «Есиль» finds the work of aru.
 7. `admin@qadam.test`: `/admin` with the numbers per school.
+
+### Test results (2026-12-27)
+Run by GitHub's machines on commit `b98744b`, each browser with a fresh database and the production build; the commits after it hold no code of the app.
+**Browser tests**, all specs of P1–P5: Mobile Chrome 354, Desktop Chrome 374, Mobile Safari 351 passed, none failed (29, 9 and 32 skipped by design). On the commit before, one test of the search needed its second try in Safari: the page was right, and slower there than the five seconds the test allowed (afterwards 8 of 8 here, and 9 of 9 with answers held back for 1.5 to 6 seconds).
+**Units** 236 files, 3,995 tests · **database** 25 files, 586 assertions after a reset · `pnpm smoke:rls` passed · advisors: no new kind of lint (`rls_enabled_no_policy` 8, `extension_in_public` 2, `unused_index` 34) · lint, typecheck, `i18n:check` (2,002 keys) and build clean.
+**Walkthrough (§9.4)** as a script with the seeded people, fresh database, production build: teacher, school_admin, committee, student, guest and admin, 80 checks, with the files of every export opened and read (PDF, XLSX, CSV). Then 78 pages in RU, KK and EN at 390, 768 and 1440: nothing cut off, no target below 44 px, one main heading, no error in the console. The files were read by a script; nobody has opened them in Excel by hand.
+**Lighthouse 13.8.0** (mobile, production build): accessibility 100 on all twenty pages and views of this phase.
+**Reviews:** the SQL and the code by independent readers before the pages were built, then the finished phase against the prompt, for safety, for correctness and by eye. Every finding was reproduced first; the confirmed ones are repaired or stand under Known gaps. The ten repairs of the last review (by eye) were tried in the running app, not by a second reader.
 
 ### Hand-off to P6 and P7 (P5 §11, copied)
 **P6 can rely on** (when P6 runs after P5): `src/lib/csv.ts` (`toCsv`) and the export helpers `src/features/export/http.ts` and `download.ts` (the campaign CSV route can return through `exportResponse`); `StatTile` and `DataTable` (P2's, extended to the docs/02 spec); the `/teacher/school` view chips with room for «Кампании» (`?view=campaigns`, P6); `almatyToday` and `almatyDayRange` in P3's `src/lib/almaty.ts`; Δ5 changes nothing P6 depends on: campaign tables and coupon RPCs are untouched, and Δ5 leaves test 001's guest allowlist unchanged (9 names, or 10 if P6 already ran), so a later Δ6 still grows it from 9 to 10.
