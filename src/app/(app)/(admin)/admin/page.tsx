@@ -81,6 +81,12 @@ export default async function AdminPage() {
               href="/admin/invites"
               data-testid="admin-to-invites"
             />
+            <ListRow
+              leading={<Art name="megaphone" size={28} />}
+              label={tNav('campaigns')}
+              href="/admin/campaigns"
+              data-testid="admin-to-campaigns"
+            />
           </div>
         </BentoCard>
         <BentoCard

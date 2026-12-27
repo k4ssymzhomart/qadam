@@ -46,6 +46,9 @@ vi.mock('@/features/admin/components/teachers-view', () => ({ TeachersView: view
 vi.mock('@/features/admin/components/students-view', () => ({ StudentsView: view('students') }))
 vi.mock('@/features/admin/components/coordinators-view', () => ({ CoordinatorsView: view('coordinators') }))
 vi.mock('@/features/reports/components/reports-view', () => ({ ReportsView: view('reports') }))
+vi.mock('@/features/launch/components/admin/school-campaigns', () => ({ SchoolCampaigns: view('campaigns') }))
+const getCampaignList = vi.fn(async () => list())
+vi.mock('@/features/launch/queries', () => ({ getCampaignList }))
 vi.mock('@/features/stats/components/stats-view', () => ({ StatsView: view('stats') }))
 const reports = { countReported: vi.fn(), getReportQueue: vi.fn(async () => list()) }
 vi.mock('@/features/reports/queries', () => reports)
@@ -78,12 +81,15 @@ describe('the views', () => {
   it('stand in one row, with the number of what waits', async () => {
     await open('stats', { teachers: 2, students: 3, consent: 1, reports: 5 })
     const t = ru.teacher.school
-    expect(chips()).toEqual([`${t.teachers}2`, `${t.students}4`, t.coordinators, `${t.reports}5`, t.stats])
+    expect(chips()).toEqual([`${t.teachers}2`, `${t.students}4`, t.coordinators, `${t.reports}5`, t.stats, t.campaigns])
   })
 
-  it.each(['teachers', 'students', 'coordinators', 'reports', 'stats'])('?view=%s opens it', async (asked) => {
-    expect(await open(asked, { students: 1, teachers: 1, reports: 1 })).toBe(asked)
-  })
+  it.each(['teachers', 'students', 'coordinators', 'reports', 'stats', 'campaigns'])(
+    '?view=%s opens it',
+    async (asked) => {
+      expect(await open(asked, { students: 1, teachers: 1, reports: 1 })).toBe(asked)
+    },
+  )
 
   it.each([
     ['nothing waits', {}, 'students'],
@@ -100,6 +106,7 @@ describe('the views', () => {
     await open('students', { reports: 1 })
     expect(reports.getReportQueue).not.toHaveBeenCalled()
     expect(getSchoolStats).not.toHaveBeenCalled()
+    expect(getCampaignList).not.toHaveBeenCalled()
     await open('stats')
     expect(getSchoolStats.mock.calls).toEqual([['binom']])
   })
