@@ -349,7 +349,47 @@
     "certificatesCount": "Certificates · {n}",
     "forYou": "For you",
     "teamCalls": "Teams looking for people",
-    "downloadPortfolio": "Download portfolio (PDF)"
+    "downloadPortfolio": "Download portfolio (PDF)",
+    "medals": "Medals",
+    "medal": {
+      "firstStep": "First step",
+      "hours10": "10 hours",
+      "hours25": "25 hours",
+      "hours50": "50 hours",
+      "hours100": "100 hours",
+      "sent": "Sent",
+      "reviewed": "Reviewed",
+      "inTeam": "In a team",
+      "hackathon": "Hackathon",
+      "firstCertificate": "First certificate"
+    },
+    "medalNext": "Next: {name}",
+    "medalLocked": "{name}, not yet",
+    "medalNew": "{n, plural, =1 {New medal!} other {New medals!}}",
+    "medalsNote": "Only you see your medals.",
+    "shareCard": "Share my card",
+    "share": {
+      "story": "For a story",
+      "post": "For a post",
+      "showSchool": "Show my school",
+      "preview": "Card preview",
+      "note": "The card shows your first name and numbers, no last name or grade.",
+      "send": "Share",
+      "download": "Download",
+      "done": "Card saved",
+      "failed": "The card didn't work. Try again.",
+      "headline": "{hours, plural, one {# hour of volunteering.} other {# hours of volunteering.}}",
+      "headlineNew": "My first steps in volunteering.",
+      "labels": {
+        "hours": "Hours",
+        "actions": "Actions",
+        "works": "Works",
+        "certificates": "Certificates"
+      },
+      "autumn": "Autumn {year}",
+      "spring": "Spring {year}",
+      "summer": "Summer {year}"
+    }
   },
   "volunteer": {
     "feed": {
@@ -427,7 +467,9 @@
       "openOnPhone": "Open this page on your phone",
       "todayEvent": "{title} · today, {time}",
       "alt": "Participant QR code",
-      "renewed": "Code renewed."
+      "renewed": "Code renewed.",
+      "openTelegram": "Open in Telegram",
+      "telegramHint": "In the bot chat, send /qr."
     },
     "segment": {
       "all": "All",
@@ -585,7 +627,7 @@
       "reason": "Reason",
       "save": "Save",
       "reasonHint": "3–300 characters.",
-      "adjustNote": "The certificate stays as it is, with the previous hours."
+      "adjustNote": "The revoked certificate stays as it is. To issue a new one with these hours, use “Correct certificate”."
     },
     "empty": "Nobody has signed up yet.",
     "emptyBody": "Share the link with the class.",
@@ -1117,7 +1159,6 @@
     "leftDays": "{d} d {h} h",
     "leftHours": "{h} h {m} min",
     "leftMinutes": "{m} min",
-    "noResults": "Results aren't out yet.",
     "sizeHintOver": "Your team has {n}; you need {range}. Change who is in it.",
     "registrationFrom": "Registration opens {date}",
     "unconfirmed": "You can take part once your school confirms you.",
@@ -1128,7 +1169,24 @@
       "wait": "Wait"
     },
     "textLeftOut": "This text is not part of the materials.",
-    "fileFailed": "Some files didn't upload. Try again or remove them from the list."
+    "fileFailed": "Some files didn't upload. Try again or remove them from the list.",
+    "results": {
+      "hint": "You can leave a place empty. Only teams that handed in materials can be chosen.",
+      "noTeam": "Not chosen",
+      "duplicate": "One place per team.",
+      "noSubmission": "no materials",
+      "empty": "No team submitted materials, so no certificates are issued.",
+      "confirmTitle": "Finish the hackathon?",
+      "confirmBody": "Members of teams with final materials get certificates, winners get awards. Results cannot be changed.",
+      "leftOut": "{n, plural, one {# member won't get a certificate: their school hasn't confirmed them.} other {# members won't get certificates: their schools haven't confirmed them.}}",
+      "finishEmpty": "Finish the hackathon",
+      "confirmBodyEmpty": "There are no materials, so no certificates are issued. This can't be undone.",
+      "done": "Certificates issued: {n}",
+      "final": "Results are already published",
+      "noPlaces": "No places were awarded.",
+      "openCertificate": "Open certificate"
+    },
+    "finish": "Finish and issue certificates"
   },
   "teacher": {
     "pendingTitle": "Your school is checking your account.",
@@ -1629,7 +1687,78 @@
       "daysHint": "A whole number from 1 to 365."
     },
     "nameHint": "2–160 characters.",
-    "alreadyDecided": "Already decided. The list is updated."
+    "alreadyDecided": "Already decided. The list is updated.",
+    "partners": {
+      "title": "Partners",
+      "add": "Add partner",
+      "edit": "Edit partner",
+      "empty": "No partners yet.",
+      "slug": "Short name (Latin)",
+      "nameRu": "Name (RU)",
+      "nameKk": "Name (KK)",
+      "nameEn": "Name (EN)",
+      "kindLabel": "Type",
+      "kind": {
+        "school": "School",
+        "company": "Company",
+        "sports_club": "Sports club",
+        "venue": "Venue",
+        "other": "Other"
+      },
+      "website": "Website (https://)",
+      "order": "Order",
+      "orderHint": "A whole number from 0 to 999. Lower comes first.",
+      "active": "Active",
+      "seal": "Seal (PNG or JPEG, up to 1 MB)",
+      "logo": "Logo (PNG or JPEG, up to 1 MB)",
+      "onCertificates": "On certificates · {school}",
+      "snapshotNote": "New certificates get this seal. Issued certificates do not change.",
+      "badFile": "Use a PNG or JPEG up to 1 MB.",
+      "uploadSeal": "Upload seal",
+      "uploadLogo": "Upload logo",
+      "noSeal": "No seal",
+      "noLogo": "No logo",
+      "uploadFailed": "The file didn't upload. Try again.",
+      "added": "Partner added",
+      "orderTaken": "Another partner already has this number. Choose a different one.",
+      "change": "Edit",
+      "slugTaken": "This short name is taken."
+    },
+    "health": {
+      "title": "Health",
+      "ok": "All good",
+      "warning": "Needs a look",
+      "unavailable": "Not available right now.",
+      "jobs": "Scheduled tasks",
+      "lastRun": "{task}: {time}",
+      "never": "not run yet",
+      "task": {
+        "keepalive": "Database keep-alive",
+        "telegram_flush": "Telegram delivery",
+        "account_deletion": "Account deletion",
+        "retention": "Old data clean-up",
+        "orphans": "Stray file clean-up",
+        "staff_nudges": "Staff reminders",
+        "evening": "Evening reminders",
+        "reminders_2h": "2-hour reminders",
+        "digest": "Sunday digest"
+      },
+      "telegram": "Telegram: linked {linked}, queued {pending}, failed in 24 h {failed}",
+      "telegramOff": "Telegram isn't connected",
+      "blocked": "Blocked the bot: {n}",
+      "lastBot": "Last message to the bot: {time}",
+      "webhook": "Webhook: queued {pending}, last error {time}",
+      "webhookOk": "Webhook: queued {pending}, no errors",
+      "webhookOff": "Webhook not connected",
+      "errors": "Errors in 24 h: {n}",
+      "storage": "Files: {size}",
+      "nothing": "Nothing to do right now.",
+      "fixJobs": "Not run in the last 24 hours: {tasks}. Check the schedule in Vercel.",
+      "fixErrors": "More errors than usual: {n} in 24 hours. Check the logs in Vercel.",
+      "fixStorage": "Files take up {size} of the 1 GB in Supabase's free plan. Free up space or change the plan.",
+      "fixWebhook": "The bot gets no messages: its webhook isn't connected. Connect it with section 6 of the owner's guide.",
+      "webhookUnknown": "Telegram didn't answer, so the webhook wasn't checked."
+    }
   },
   "launch": {
     "admin": {
@@ -1794,6 +1923,7 @@
       "notEligibleCta": "Check my profile",
       "telegramCta": "Open settings",
       "reload": "Refresh",
+      "telegram": "Get it in Telegram",
       "usedBodyOn": "Redeemed on {date} at {time}.",
       "notStartedBodyOn": "Come back here on that day — your coupon will appear by itself."
     },
@@ -2081,14 +2211,110 @@
     "confirmedBy": "Confirmed by {school}",
     "segEmpty": "Nothing in this section yet.",
     "revokedNote": "This certificate is no longer valid. You can ask your school why.",
-    "code": "Code"
+    "code": "Code",
+    "download": "Download PDF",
+    "copyLink": "Copy verification link",
+    "showQr": "Show QR",
+    "qrTitle": "Verification QR code",
+    "qrHint": "Show this code: it opens the verification page.",
+    "qrAlt": "Certificate verification QR code",
+    "revokedPill": "Certificate revoked",
+    "place": "Place {place}",
+    "pdf": {
+      "kind": {
+        "participation": "Certificate of participation",
+        "volunteer_hours": "Volunteer certificate",
+        "project_defense": "Certificate of project defence",
+        "hackathon": "Hackathon participant certificate",
+        "award": "Award"
+      },
+      "lead": "Awarded to",
+      "body": {
+        "participation": "for taking part in the volunteer action “{title}”",
+        "volunteer_hours": "for {hours, plural, one {# hour} other {# hours}} of volunteer work in “{title}”",
+        "project_defense": "for successfully defending the work “{title}”",
+        "hackathon": "for taking part in the hackathon “{title}” and submitting a final solution",
+        "award": "{title}"
+      },
+      "date": "Issued on {date}",
+      "defendedOn": "Defended on {date}",
+      "verifyAt": "Verify at {url}"
+    },
+    "staff": {
+      "award": "Give an award",
+      "studentSearch": "Student's first or last name",
+      "searchHint": "Type at least 2 letters. Only confirmed students of your school are listed.",
+      "changeStudent": "Choose someone else",
+      "awardTitle": "Award title",
+      "awardHelp": "For example: “For the best talk at the school conference”. The certificate is dated the day it is issued.",
+      "awardSubmit": "Give",
+      "awardDone": "Award issued: {code}",
+      "myAwards": "Awards you issued",
+      "noAwards": "You haven't issued any awards yet.",
+      "empty": "No certificates yet.",
+      "openVerify": "Open verification",
+      "revoke": "Revoke certificate",
+      "revokeTitle": "Revoke this certificate?",
+      "revokeBody": "Verification will show “Certificate revoked”. The student is notified.",
+      "reason": "Reason",
+      "reasonHint": "3–500 characters.",
+      "revokedToast": "Certificate revoked",
+      "reinstate": "Reinstate",
+      "reinstateTitle": "Reinstate this certificate?",
+      "reinstateBody": "Verification will show “Certificate is valid” again.",
+      "reinstatedToast": "Certificate is valid again",
+      "reissue": "Correct certificate",
+      "reissueBody": "The old certificate is revoked and the student gets a new one with a new code.",
+      "window": "You can correct it until {date}.",
+      "hours": "Hours",
+      "hoursHint": "The hours in the student's profile change too. 0 means participation only.",
+      "titleLabel": "Certificate title",
+      "titleHint": "3–200 characters.",
+      "nothingChanged": "Change the hours or the title.",
+      "reissueSubmit": "Issue the corrected one",
+      "reissueDone": "New certificate: {code}",
+      "replaced": "Replaced by a new one",
+      "newName": "The name in the profile has changed. The new certificate will say: {name}.",
+      "nothingChangedTitle": "Change the title.",
+      "accountDeleted": "Account deleted",
+      "reissueRevokedBody": "This certificate stays revoked. The student gets a new one with a new code."
+    },
+    "copyByHand": "Couldn't copy it. Select the link and copy it.",
+    "fileReady": "The file is ready. Tap “Download PDF” again."
   },
   "verify": {
     "title": "Verify a certificate",
     "submit": "Verify",
     "lead": "Enter the code from the certificate. It starts with QDM.",
     "codeLabel": "Certificate code",
-    "wrongFormat": "Check the letters and digits."
+    "wrongFormat": "Check the letters and digits.",
+    "resultTitle": "Certificate check",
+    "valid": "Certificate is valid",
+    "revoked": "Certificate revoked",
+    "revokedOwner": "Revoked at the holder's request",
+    "revokedOn": "Revoked {date}",
+    "notFoundTitle": "Certificate not found",
+    "notFound": "Code not found. Check the letters and digits.",
+    "rateLimited": "Too many checks. Wait a minute.",
+    "checkedAt": "Checked {date}, {time} (Astana)",
+    "field": {
+      "holder": "Holder",
+      "hours": "Hours",
+      "date": "Date",
+      "issuer": "Issued by",
+      "signatory": "Confirmed by",
+      "partners": "Partners",
+      "code": "Code"
+    },
+    "another": "Verify another",
+    "how": "How it works",
+    "howBody": "Every {brand} certificate has a unique code. Enter it to see who issued it and when.",
+    "whatIsQadam": "What is {brand}?",
+    "check": "Check certificate",
+    "recent": "Recent checks",
+    "recentEmpty": "No checks yet.",
+    "recentNote": "This list stays on this device only.",
+    "unknown": "Not found"
   },
   "notifications": {
     "signup_registered": {
@@ -2226,7 +2452,140 @@
     "report_resolved": {
       "title": "Report reviewed",
       "body": "We've looked into it. Thank you."
+    },
+    "certificate_revoked": {
+      "title": "Certificate revoked",
+      "body": "Certificate “{title}” was revoked.",
+      "replaced": "“{title}” was corrected: the old certificate is revoked, the new one has a different code."
+    },
+    "initiative_reminder": {
+      "title": "Reminder",
+      "body": "{window, select, day_before {Reminder: “{title}”, {date}, {time}, {place}.} other {Reminder: “{title}” at {time}, {place}.}}",
+      "online": "online"
+    },
+    "review_overdue": {
+      "title": "Work waiting for review",
+      "body": "Waiting longer than {days} days: {count}."
+    },
+    "confirm_pending": {
+      "title": "Confirm participants",
+      "body": "“{title}” is over — confirm the participants."
+    },
+    "proposal_pending": {
+      "title": "Proposals waiting",
+      "body": "Student proposals waiting for a decision: {count}."
+    },
+    "membership_requested": {
+      "title": "Students waiting",
+      "body": "Students waiting for school confirmation: {count}."
+    },
+    "consent_requested": {
+      "title": "Parental consent",
+      "body": "Asking to record parental consent: {count}."
+    },
+    "team_recruiting": {
+      "title": "A team needs someone",
+      "body": "Team “{team}” needs someone: {role}."
+    },
+    "telegram_linked": {
+      "title": "Telegram connected",
+      "body": "Notifications now arrive in Telegram too."
     }
+  },
+  "telegram": {
+    "start": {
+      "welcome": "This is the {brand} bot. To get notifications, connect Telegram in the app: Profile › Settings.",
+      "settingsButton": "Open settings"
+    },
+    "link": {
+      "done": "Done, {name}! {brand} notifications will arrive here.",
+      "tokenInvalid": "This link has expired or was already used. Tap “Connect Telegram” in {brand} settings again."
+    },
+    "alreadyLinked": "This Telegram is already linked to another account.",
+    "help": "Commands: /qr — participant QR · /events — upcoming actions · /coupon — buffet coupon · /unlink — disconnect Telegram",
+    "qr": {
+      "caption": "Your participant QR. Show it to the organiser."
+    },
+    "events": {
+      "title": "Upcoming actions:",
+      "line": "{date}, {time} · {title} · {place}",
+      "waitlisted": "waitlist",
+      "online": "online",
+      "empty": "No signups yet. Find actions in {brand}."
+    },
+    "coupon": {
+      "caption": "{prize}\nCode: {code}\nWhere: {place}",
+      "open": "Open coupon",
+      "none": "No coupon.",
+      "test": "TEST",
+      "redeemed": "Coupon already used: {time}.",
+      "void": "This coupon is not valid. Talk to the organisers."
+    },
+    "unlink": {
+      "done": "Telegram disconnected. Notifications will no longer arrive here."
+    },
+    "commands": {
+      "qr": "My participant QR",
+      "events": "My upcoming actions",
+      "coupon": "Buffet coupon",
+      "help": "Help",
+      "unlink": "Disconnect Telegram"
+    },
+    "open": "Open",
+    "failed": "That didn't work. Try again in a minute.",
+    "merged": {
+      "title": "New in {brand}: {n}",
+      "more": "and {n} more"
+    },
+    "forYou": "{n, plural, one {For you: # new action or team.} other {For you: # new actions and teams.}}",
+    "digest": {
+      "title": "This week on {brand}:",
+      "open": "Open {brand}",
+      "newForYou": "{n, plural, one {# new action for you} other {# new actions for you}}",
+      "teamRole": "Team “{team}” needs someone: {role}",
+      "workReviewed": "“{title}” was reviewed",
+      "workNeedsRevision": "“{title}” needs changes",
+      "teamAccepted": "You're in the team “{team}”",
+      "certificates": "New certificates: {n}",
+      "teacher": "To review: {reviews} · Lists to confirm: {lists}"
+    },
+    "initiative_new": "New action: “{title}”, {date}.",
+    "team_recruiting": "Team “{team}” needs someone: {role}.",
+    "hackathon_registration_open": "Registration is open for the hackathon “{title}”.",
+    "signup_registered": "You're in: “{title}”, {date}.",
+    "signup_waitlisted": "You're on the waitlist for “{title}”. Place in line: {n}.",
+    "signup_promoted": "A spot opened up — you're in “{title}”.",
+    "initiative_changed": "“{title}” changed: {change}.",
+    "initiative_cancelled": "“{title}” is cancelled: {reason}.",
+    "initiative_approved": "Your action “{title}” was approved. Curator: {name}.",
+    "initiative_returned": "A teacher returned “{title}”: {reason}.",
+    "initiative_reminder": "{window, select, day_before {Reminder: “{title}”, {date}, {time}, {place}.} other {Reminder: “{title}” at {time}, {place}.}}",
+    "work_reviewed": "“{title}” was reviewed.",
+    "work_needs_revision": "“{title}” needs changes.",
+    "work_hidden": "“{title}” was hidden: {reason}.",
+    "team_application_new": "New application to “{team}”: {role}.",
+    "team_application_decided": "{decision, select, accepted {You're in team “{team}”.} other {The team chose someone else. Have a look at other teams.}}",
+    "hackathon_registered": "Team “{team}” is registered for “{title}”.",
+    "certificate_issued": "{kind, select, volunteer_hours {Your teacher confirmed it: +{hours} h for “{title}”.} other {New certificate: “{title}”.}}",
+    "certificate_revoked": "Certificate “{title}” was revoked.",
+    "coupon_issued": "Your buffet coupon is ready. Show the QR to a volunteer.",
+    "coordinator_granted": "You're a coordinator of “{title}” until {time}.",
+    "membership_verified": "Your school confirmed you study at {school}.",
+    "consent_recorded": "Parental consent is recorded. Turn on visibility for committees?",
+    "teacher_verification_requested": "A new teacher is waiting for approval: {name}.",
+    "teacher_verified": "Your account is confirmed. You can create actions and review work.",
+    "teacher_status_changed": "{status, select, rejected {Your school didn't confirm the account: {reason}} revoked {Access revoked: {reason}} other {Your account status changed.}}",
+    "role_changed": "{role, select, school_admin {You now have deputy principal rights.} other {Your deputy principal rights were removed.}}",
+    "work_submitted": "New work to review: “{title}”.",
+    "review_overdue": "Work waiting for review longer than {days} days: {count}.",
+    "confirm_pending": "“{title}” is over — confirm the participants.",
+    "proposal_pending": "Student proposals waiting for a decision: {count}.",
+    "initiative_proposed": "A student proposed “{title}”. Review and decide.",
+    "membership_requested": "Students waiting for school confirmation: {count}.",
+    "consent_requested": "Asking to record parental consent: {count}.",
+    "report_new": "New report: {reason}.",
+    "certificate_revoked_replaced": "“{title}” was corrected: the old certificate is revoked, the new one has a different code.",
+    "telegram_linked": "Telegram connected. Notifications will arrive here."
   },
   "settings": {
     "deletePendingTitle": "Your account will be deleted on {date}.",
@@ -2260,7 +2619,41 @@
     "contactsNote": "Guests and search engines never see your email or phone.",
     "nameHintCommittees": "The school and admissions committees see the last name and patronymic.",
     "nameHintOthers": "Others see your first and last name.",
-    "deletePendingTab": "Account deletion"
+    "deletePendingTab": "Account deletion",
+    "telegram": {
+      "connect": "Connect Telegram",
+      "connected": "Telegram connected",
+      "unlink": "Unlink",
+      "connectedAs": "Connected: @{username}",
+      "openTelegram": "Open Telegram",
+      "waiting": "Open Telegram and tap “Start”. The link works for 10 minutes.",
+      "scanHint": "No Telegram on this device? Scan the code with your phone.",
+      "qrAlt": "QR code of the bot link",
+      "expired": "The link has expired. Tap “Connect Telegram” again.",
+      "unlinkTitle": "Disconnect Telegram?",
+      "unlinkBody": "Notifications stay in the app.",
+      "unlinked": "Telegram disconnected",
+      "blocked": "The bot is blocked in Telegram, so messages don't arrive. Unlink Telegram and connect it again.",
+      "sentToTelegram": "Sent to Telegram",
+      "promo": "Get notifications in Telegram"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "telegramOn": "Send to Telegram",
+      "group": {
+        "forYou": "New actions",
+        "mySignups": "My signups",
+        "reminders": "Reminders",
+        "reviews": "Work reviews",
+        "teams": "Team applications",
+        "certificates": "Certificates",
+        "digest": "Sunday digest",
+        "staffDigest": "Sunday summary for teachers"
+      },
+      "inAppNote": "In the app, notifications always arrive."
+    },
+    "quietHours": "Quiet hours: 22:00–08:00. Telegram messages arrive in the morning.",
+    "exportHint": "The file links inside work for 10 minutes."
   },
   "privacy": {
     "signature": {
@@ -2622,7 +3015,7 @@
     "cannot_report_own": "You can't report your own content.",
     "email_domain_blocked": "Temporary inboxes aren't accepted. Sign in with Google or use your own email.",
     "live_data_exists": "Live coupons exist — you can't switch back to test mode.",
-    "correction_window_closed": "A certificate can be corrected within 7 days of issue. Now only the admin can do it.",
+    "correction_window_closed": "A certificate can be corrected within 7 days of issue.",
     "pseudonym_real_name": "Don't use your real name.",
     "pseudonym_taken": "That pseudonym is taken. Try another.",
     "noAccessRole": "This page is for a different role.",
@@ -2632,7 +3025,10 @@
     "workUnavailable": "This work isn't available",
     "fileUnavailable": "This file isn't available",
     "work_changed": "The student has sent a new version. Read it and decide again.",
-    "pdf_unavailable": "PDF isn't available yet. Try again later."
+    "pdf_unavailable": "PDF isn't available yet. Try again later.",
+    "telegram_unavailable": "Telegram isn't available right now. Try again later.",
+    "telegram_not_linked": "Telegram isn't connected yet. Tap “Connect Telegram” in settings.",
+    "telegram_blocked": "The bot is blocked in Telegram, so the message didn't arrive. Unblock it in the chat and try again."
   },
   "categories": {
     "ecology": "Ecology",
